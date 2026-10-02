@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { defaultInput, familyAllowance, won, type BonusGrade, type SalaryInput, type SpecialAllowanceKind } from '../calc'
-import { DateInput, NumberInput, Segmented, Select, YesNo, monthOptions } from './fields'
+import { DateInput, MoneyInput, NumberInput, Segmented, Select, YesNo, monthOptions } from './fields'
 import { Button, Disclosure } from './layout'
 
 type Set = (patch: Partial<SalaryInput>) => void
@@ -40,13 +40,11 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
 
       <Disclosure title="가족수당·급식비·연구비 등 수당" summary={input.familyAllowance ? `가족수당 ${won(input.familyAllowance)}` : undefined}>
         <FamilyHelper value={input.familyAllowance} onChange={(v) => set({ familyAllowance: v })} />
-        <NumberInput label="월 정액급식비" hint="2026년 월 16만 원" value={input.mealAllowance} step={10000} suffix="원" onChange={(v) => set({ mealAllowance: v })} />
-        <NumberInput
+        <MoneyInput label="월 정액급식비" hint="2026년 월 16만 원" value={input.mealAllowance} onChange={(v) => set({ mealAllowance: v })} />
+        <MoneyInput
           label="월 교원연구비 (재직 5년 이상일 때)"
           hint="학교급·직위에 따라 다릅니다. 재직 5년 미만은 자동으로 75,000원"
           value={input.researchAllowance}
-          step={5000}
-          suffix="원"
           onChange={(v) => set({ researchAllowance: v })}
         />
         <Select<SpecialAllowanceKind>
@@ -64,9 +62,9 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
           ]}
         />
         <YesNo label="원로교사수당 대상인가요?" hint="교육경력 30년 이상이고 만 55세 생일이 지난 다음 달부터 월 5만 원" value={input.seniorTeacher} onChange={(v) => set({ seniorTeacher: v })} />
-        <NumberInput label="월 보전·직책수당" hint="해당되는 분만 입력" value={input.positionSupplement} step={5000} suffix="원" onChange={(v) => set({ positionSupplement: v })} />
-        <NumberInput label="그 밖에 매월 받는 수당 1" value={input.otherAllowance1} step={10000} suffix="원" onChange={(v) => set({ otherAllowance1: v })} />
-        <NumberInput label="그 밖에 매월 받는 수당 2" value={input.otherAllowance2} step={10000} suffix="원" onChange={(v) => set({ otherAllowance2: v })} />
+        <MoneyInput label="월 보전·직책수당" hint="해당되는 분만 입력" value={input.positionSupplement} onChange={(v) => set({ positionSupplement: v })} />
+        <MoneyInput label="그 밖에 매월 받는 수당 1" value={input.otherAllowance1} onChange={(v) => set({ otherAllowance1: v })} />
+        <MoneyInput label="그 밖에 매월 받는 수당 2" value={input.otherAllowance2} onChange={(v) => set({ otherAllowance2: v })} />
       </Disclosure>
 
       <Disclosure title="성과상여금" summary={input.bonusGrade && input.bonusMonth ? `${input.bonusGrade}등급 · ${input.bonusMonth}월` : '없음'}>
@@ -137,10 +135,10 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
         {input.teacherType !== 'fixedTerm' ? (
           <YesNo label="연금 기여금을 33년 모두 냈나요?" hint="다 냈다면 기여금이 빠집니다" value={input.pensionDone} onChange={(v) => set({ pensionDone: v })} />
         ) : null}
-        <NumberInput label="월 교직원공제회비" value={input.deductMutual} step={10000} suffix="원" onChange={(v) => set({ deductMutual: v })} />
-        <NumberInput label="월 학교 급식비" value={input.deductSchoolMeal} step={10000} suffix="원" onChange={(v) => set({ deductSchoolMeal: v })} />
-        <NumberInput label="월 상조회비" value={input.deductClub} step={1000} suffix="원" onChange={(v) => set({ deductClub: v })} />
-        <NumberInput label="그 밖의 월 공제" hint="교직원 장학금 등 학교별 공제" value={input.deductOther} step={1000} suffix="원" onChange={(v) => set({ deductOther: v })} />
+        <MoneyInput label="월 교직원공제회비" value={input.deductMutual} onChange={(v) => set({ deductMutual: v })} />
+        <MoneyInput label="월 학교 급식비" value={input.deductSchoolMeal} onChange={(v) => set({ deductSchoolMeal: v })} />
+        <MoneyInput label="월 상조회비" value={input.deductClub} onChange={(v) => set({ deductClub: v })} />
+        <MoneyInput label="그 밖의 월 공제" hint="교직원 장학금 등 학교별 공제" value={input.deductOther} onChange={(v) => set({ deductOther: v })} />
       </Disclosure>
     </div>
   )
@@ -154,7 +152,7 @@ function FamilyHelper({ value, onChange }: { value: number; onChange: (v: number
   const computed = familyAllowance({ spouse, children, others })
   return (
     <div className="flex flex-col gap-2 sm:col-span-2">
-      <NumberInput label="월 가족수당" hint="배우자 4만·첫째 5만·둘째 8만·셋째부터 12만·그 밖의 부양가족 2만 원" value={value} step={10000} suffix="원" onChange={onChange} />
+      <MoneyInput label="월 가족수당" hint="배우자 4만·첫째 5만·둘째 8만·셋째부터 12만·그 밖의 부양가족 2만 원" value={value} onChange={onChange} />
       <button type="button" className="self-start text-sm font-medium text-accent underline-offset-4 hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
         {open ? '계산 도우미 닫기' : '가족 구성으로 계산하기'}
       </button>
@@ -188,47 +186,50 @@ function MonthlyGrid({ input, set }: { input: SalaryInput; set: Set }) {
         각 달 급여에는 <strong className="text-ink">지난달</strong> 출근일수와 초과근무시간이 반영됩니다. 출근일수가 15일 이상이면 정액분(10시간)을 모두 받습니다.
         조퇴·외출·지각한 날은 빼고 셉니다. 기본값은 방학을 반영한 예시입니다.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="tabular w-full min-w-[640px] text-sm">
-          <thead className="bg-sunken text-ink-soft">
-            <tr>
-              <th className="sticky-col bg-sunken px-3 py-2 text-left font-medium">급여 받는 달</th>
-              {MONTH_LABELS.slice(1).map((m) => (
-                <th key={m} className="px-1 py-2 text-center font-medium">
-                  {m}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[MONTH_LABELS.slice(1, 7), MONTH_LABELS.slice(7)].map((group, gi) => (
+          <table key={gi} className="tabular w-full overflow-hidden rounded-xl text-sm ring-1 ring-line">
+            <thead className="bg-sunken text-ink-soft">
+              <tr>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-left font-medium">
+                  급여
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {(
-              [
-                ['attendance', '전월 출근일수'],
-                ['overtimeHours', '전월 초과근무(시간)'],
-              ] as const
-            ).map(([key, label]) => (
-              <tr key={key} className="border-t border-line">
-                <th scope="row" className="sticky-col whitespace-nowrap px-3 py-1.5 text-left font-medium text-ink">
-                  {label}
+                <th scope="col" className="whitespace-nowrap px-2 py-2 text-center font-medium">
+                  지난달 출근일
                 </th>
-                {MONTH_LABELS.slice(1).map((m, j) => (
-                  <td key={m} className="px-1 py-1.5">
-                    <input
-                      aria-label={`${m} ${label}`}
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={key === 'attendance' ? 31 : 200}
-                      className="h-9 w-full min-w-11 rounded-md border border-line bg-surface px-1 text-center text-ink outline-none focus:border-accent"
-                      value={input[key][j + 1]}
-                      onChange={(e) => update(key, j + 1, Number(e.target.value || 0))}
-                    />
-                  </td>
-                ))}
+                <th scope="col" className="whitespace-nowrap px-2 py-2 text-center font-medium">
+                  지난달 초과근무
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {group.map((m) => {
+                const i = MONTH_LABELS.indexOf(m)
+                return (
+                  <tr key={m} className="border-t border-line">
+                    <th scope="row" className="px-3 py-1.5 text-left font-medium text-ink">
+                      {m}
+                    </th>
+                    {(['attendance', 'overtimeHours'] as const).map((key) => (
+                      <td key={key} className="px-2 py-1.5">
+                        <input
+                          aria-label={`${m} 급여의 ${key === 'attendance' ? '전월 출근일수' : '전월 초과근무시간'}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={key === 'attendance' ? 31 : 200}
+                          className="h-10 w-full rounded-md border border-line bg-surface px-2 text-center text-base text-ink outline-none focus:border-accent"
+                          value={input[key][i]}
+                          onChange={(e) => update(key, i, Math.min(key === 'attendance' ? 31 : 200, Number(e.target.value || 0)))}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        ))}
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button onClick={() => set({ attendance: def.attendance })}>출근일수 예시값으로</Button>

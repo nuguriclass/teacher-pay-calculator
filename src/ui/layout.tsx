@@ -29,7 +29,7 @@ export function Disclosure({ title, summary, children, defaultOpen = false }: { 
           </svg>
         </span>
       </summary>
-      <div className="grid gap-4 pb-5 sm:grid-cols-2">{children}</div>
+      <div className="grid gap-4 pb-5 sm:grid-cols-2 [&>*]:min-w-0">{children}</div>
     </details>
   )
 }

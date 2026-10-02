@@ -168,3 +168,29 @@ export function monthOptions(none?: string) {
   const opts: { value: number; label: string }[] = MONTHS.map((m) => ({ value: m, label: `${m}월` }))
   return none ? [{ value: 0, label: none }, ...opts] : opts
 }
+
+/** 금액 입력: 천 단위 쉼표로 보여주고 숫자만 받는다 */
+export function MoneyInput({ label, hint, value, onChange, max = 100000000 }: { label: string; hint?: ReactNode; value: number; onChange: (v: number) => void; max?: number }) {
+  const id = useId()
+  return (
+    <Field label={label} hint={hint} htmlFor={id}>
+      <div className="relative">
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          className={`${inputCls} tabular pr-10`}
+          value={value ? value.toLocaleString('ko-KR') : ''}
+          placeholder="0"
+          onChange={(e) => {
+            const digits = e.target.value.replace(/[^0-9]/g, '')
+            const v = digits ? Math.min(max, Number(digits)) : 0
+            onChange(v)
+          }}
+        />
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-ink-soft">원</span>
+      </div>
+    </Field>
+  )
+}

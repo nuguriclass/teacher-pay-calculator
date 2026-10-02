@@ -12,6 +12,7 @@ export default function Verification() {
   const checked = cases.reduce((a, c) => a + c.checked, 0)
   const matched = cases.reduce((a, c) => a + c.matched, 0)
   const allOk = checked === matched
+  const items = cases.length ? Math.round(cases[0].checked / 12) : 0
 
   return (
     <div className="space-y-4">
@@ -20,36 +21,25 @@ export default function Verification() {
           {allOk ? '✓ ' : '✕ '}엑셀 값 {num(checked)}개 중 {num(matched)}개가 1원까지 같습니다
         </p>
         <p className="mt-1 text-sm text-ink-soft">
-          엑셀 「2026년 교원봉급표 급여명세서프로그램 ver19」에 아래 30가지 조건을 넣고 계산한 12개월 × 35개 항목 값을, 지금 이 브라우저에서 다시 계산해 비교했습니다 ({ms}ms).
+          엑셀 「2026년 교원봉급표 급여명세서프로그램 ver19」에 아래 30가지 조건을 넣고 계산한 12개월 × {items}개 항목 값을, 지금 이 브라우저에서 다시 계산해 비교했습니다 ({ms}ms).
         </p>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="tabular w-full min-w-[560px] text-sm">
-          <thead className="bg-sunken text-ink-soft">
-            <tr>
-              <th className="px-3 py-2 text-left font-medium">조건</th>
-              <th className="px-3 py-2 text-right font-medium">엑셀 연 실수령</th>
-              <th className="px-3 py-2 text-right font-medium">이 사이트</th>
-              <th className="px-3 py-2 text-center font-medium">일치</th>
-            </tr>
-          </thead>
-          <tbody>
-            {cases.map((c) => (
-              <tr key={c.id} className="border-t border-line">
-                <td className="px-3 py-2 text-ink">
-                  <span className="mr-2 text-ink-soft">{c.id}</span>
-                  {c.name}
-                </td>
-                <td className="px-3 py-2 text-right">{won(c.excelNetTotal)}</td>
-                <td className="px-3 py-2 text-right">{won(c.appNetTotal)}</td>
-                <td className={`px-3 py-2 text-center font-medium ${c.mismatches.length ? 'text-bad' : 'text-good'}`}>
-                  {c.mismatches.length ? `${c.mismatches.length}개 다름` : `${c.matched}/${c.checked}`}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="divide-y divide-line rounded-xl border border-line">
+        {cases.map((c) => (
+          <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+            <span className="min-w-0 text-ink">
+              <span className="mr-2 text-ink-soft">{c.id}</span>
+              {c.name}
+            </span>
+            <span className="shrink-0 text-right">
+              <span className="tabular block text-ink">{won(c.appNetTotal)}</span>
+              <span className={`block text-xs font-medium ${c.mismatches.length ? 'text-bad' : 'text-good'}`}>
+                {c.mismatches.length ? `엑셀 ${won(c.excelNetTotal)} · ${c.mismatches.length}개 다름` : `엑셀과 일치 ${c.matched}/${c.checked}`}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
