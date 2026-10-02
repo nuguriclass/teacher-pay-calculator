@@ -336,9 +336,9 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     const O24 = sum(pay.positionSupplement)
     const cnt = b.slice(1).filter((x) => x > 1).length
     const factors = d.income_tax.excel_monthly_factor
-    const childCut = childTaxDeduction(d, input.taxChildren)
     for (let i = 0; i < M; i++) {
       if (b[i] === 0) continue
+      const childCut = childTaxDeduction(d, input.taxChildren, i)
       const x = i === 0 ? (annual - 1200000 - O26 - O27 - O24) / 12 : (annual - 100000 * cnt - O26 - O27 - O24) / cnt
       taxBase[i] = xl(x)
       const t = simplifiedTax(d, x, input.taxDependents)
@@ -358,19 +358,25 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     //    (정기급여 + 상여 ÷ 기간)의 세액 × 기간 − 정기급여 세액 × 기간 만큼 더 걷는다.
     //    지급대상기간: 정근수당 6개월, 성과상여금 12개월, 명절휴가비(기간 없음) 1월~그 달
     let over = false
-    const childCut = childTaxDeduction(d, input.taxChildren)
+    let childCut = 0
     const T = (x: number) => {
       if (x > 10000000) over = true
       const t = simplifiedTax(d, x, input.taxDependents)
       return Number.isNaN(t) ? 0 : Math.max(0, t - childCut)
     }
+    const startIdx = Math.max(0, Number(input.workStart.slice(5, 7)) - 1)
+    let lastBonus = -1
     for (let i = 0; i < M; i++) {
       if (b[i] === 0) continue
+      childCut = childTaxDeduction(d, input.taxChildren, i)
+      // 지급대상기간이 없는 상여(명절휴가비): 직전 상여를 받은 다음 달(또는 근무 시작 달)부터 이번 달까지
+      const holidayPeriod = Math.max(1, i - Math.max(lastBonus + 1, startIdx) + 1)
       const bonuses: [number, number][] = [
         [pay.longevity[i], 6],
         [pay.performanceBonus[i], 12],
-        [pay.holidayBonus[i], i + 1],
+        [pay.holidayBonus[i], holidayPeriod],
       ]
+      if (bonuses.some(([v]) => v > 0)) lastBonus = i
       const bonusSum = bonuses.reduce((a, [v]) => a + v, 0)
       const regular = Math.max(0, taxable[i] - bonusSum)
       taxBase[i] = regular
@@ -404,9 +410,14 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
       else if (type !== 'fixedTerm') ded.pension[i] = roundDown(pensionContribution(d, g[i], i < 4 ? 'janApr' : 'mayDec'), -1)
       else {
         // 국민연금: 기준소득월액(근무월 과세급여 평균, 천원 미만 절사, 상·하한 적용) × 근로자 4.75%
-        const npr = d.official.national_pension
-        const base = Math.min(npr.income_cap_by_month[i], Math.max(npr.income_floor_by_month[i], Math.floor(monthlyWage / 1000) * 1000))
-        ded.pension[i] = roundDown(base * npr.employee_rate, -1)
+        // 취득일이 1일이 아니면 취득한 달은 내지 않는다 (건강보험과 같은 원칙)
+        const sm = Number(input.workStart.slice(5, 7)) - 1
+        if (i === sm && Number(input.workStart.slice(8, 10)) !== 1) ded.pension[i] = 0
+        else {
+          const npr = d.official.national_pension
+          const base = Math.min(npr.income_cap_by_month[i], Math.max(npr.income_floor_by_month[i], Math.floor(monthlyWage / 1000) * 1000))
+          ded.pension[i] = roundDown(base * npr.employee_rate, -1)
+        }
       }
       continue
     }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { defaultInput, familyAllowance, won, type BonusGrade, type SalaryInput, type SpecialAllowanceKind } from '../calc'
+import { defaultInput, familyAllowance, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
 import { DateInput, MoneyInput, NumberInput, Segmented, Select, YesNo } from './fields'
-import { monthOptions } from './util'
+import { currentMonthIndex, monthOptions, reanchor } from './util'
 import { Button, Disclosure } from './layout'
 
 type Set = (patch: Partial<SalaryInput>) => void
@@ -10,7 +10,7 @@ const md = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8,
 
 const MONTH_LABELS = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월']
 
-export function DetailSettings({ input, set }: { input: SalaryInput; set: Set }) {
+export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: Set; mode: CalcMode }) {
   const year = input.year
   return (
     <div>
@@ -19,7 +19,7 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
           label="1급 정교사 자격으로 호봉이 오르는 달"
           hint="1정 연수를 마치고 호봉이 1 더 오르는 달. 1월에 올랐다면 1월 1일 호봉에 이미 들어 있으니 '해당 없음'"
           value={input.cert1Month ?? 0}
-          onChange={(v) => set({ cert1Month: v === 0 ? null : v })}
+          onChange={(v) => set(reanchor(input, { cert1Month: v === 0 ? null : v }, currentMonthIndex(input.year), mode))}
           options={monthOptions('해당 없음').filter((o) => o.value !== 1)}
         />
         <Select<number>
@@ -124,7 +124,7 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
         />
         <NumberInput
           label="8세 이상 20세 이하 자녀 수"
-          hint="2024년 3월부터 간이세액표에서 자녀 1명 12,500원, 2명 29,160원(3명부터 1명당 25,000원 더)을 뺍니다. 원래 엑셀에는 없는 항목"
+          hint="간이세액표에서 자녀 수만큼 소득세를 뺍니다(2026년 3월부터 1명 20,830원, 2명 45,830원, 3명부터 1명당 33,330원 더). 원래 엑셀에는 없는 항목"
           value={input.taxChildren}
           max={10}
           suffix="명"
@@ -143,7 +143,14 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
         />
         {input.teacherType !== 'fixedTerm' ? (
           <YesNo label="연금 기여금을 33년 모두 냈나요?" hint="다 냈다면 기여금이 빠집니다" value={input.pensionDone} onChange={(v) => set({ pensionDone: v })} />
-        ) : null}
+        ) : (
+          <YesNo
+            label="국민연금을 내지 않나요?"
+            hint="만 60세 이상이거나 공무원연금을 받는 퇴직 교원 등은 국민연금 대상이 아닙니다"
+            value={input.pensionDone}
+            onChange={(v) => set({ pensionDone: v })}
+          />
+        )}
         <MoneyInput label="월 교직원공제회비" value={input.deductMutual} onChange={(v) => set({ deductMutual: v })} />
         <MoneyInput label="월 학교 급식비" value={input.deductSchoolMeal} onChange={(v) => set({ deductSchoolMeal: v })} />
         <MoneyInput label="월 상조회비" value={input.deductClub} onChange={(v) => set({ deductClub: v })} />

@@ -70,7 +70,7 @@ export interface YearData {
     collection_rate_options: number[]
     simplified_table_year: number
     simplified_table: TaxRow[]
-    child_deduction: { one: number; two: number; per_extra: number; source: string }
+    child_deduction: { periods: { from_month: number; one: number; two: number; per_extra: number }[]; source: string }
   }
   calendar: { seol_month: number; chuseok_month: number; days_in_month: number[] }
   /** 월별 실제 방식에서 쓰는 현행 규정 값 (엑셀과 다른 부분) */
@@ -187,11 +187,12 @@ export function overtimeUnit(d: YearData, type: TeacherType, grade: number): num
   return u.grade_le_19
 }
 
-/** 간이세액표 자녀 세액 차감 (8세 이상 20세 이하 자녀 수) */
-export function childTaxDeduction(d: YearData, children: number): number {
-  const c = d.income_tax.child_deduction
+/** 간이세액표 자녀 세액 차감 (8세 이상 20세 이하 자녀 수, 그 달에 적용되는 개정표 기준) */
+export function childTaxDeduction(d: YearData, children: number, monthIndex: number): number {
   const n = Math.max(0, Math.floor(children))
   if (n === 0) return 0
+  let c = d.income_tax.child_deduction.periods[0]
+  for (const p of d.income_tax.child_deduction.periods) if (monthIndex + 1 >= p.from_month) c = p
   if (n === 1) return c.one
   return c.two + (n - 2) * c.per_extra
 }

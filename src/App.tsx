@@ -99,7 +99,8 @@ export default function App() {
   }
 
   const reset = () => {
-    const prev = { input, mode }
+    // 공유받은 조건을 보는 중이면 '내 입력'을 되돌릴 대상으로 삼는다
+    const prev = linkView ? (loadLocal() ?? { input: defaultInput(), mode: 'compat' as CalcMode }) : { input, mode }
     clearLocal()
     setLinkView(false)
     setInput(defaultInput())
@@ -190,7 +191,7 @@ export default function App() {
           {printDate}
         </p>
         <Card id="basic" className="no-print" title="내 조건" subtitle="네 가지만 답하면 바로 계산됩니다. 나머지는 아래 '자세히 설정'에서 바꿀 수 있습니다">
-          <BasicForm input={input} set={set} />
+          <BasicForm input={input} set={set} mode={mode} />
         </Card>
 
         <Card id="summary" title={`${input.year}년 내 월급 한눈에`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '월별 실제 방식으로 계산 (참고값)'}>
@@ -208,7 +209,7 @@ export default function App() {
         </Card>
 
         <Card id="settings" className="no-print" title="자세히 설정" subtitle="급여명세서와 맞춰 보려면 여기 값을 조정하세요">
-          <DetailSettings input={input} set={set} />
+          <DetailSettings input={input} set={set} mode={mode} />
         </Card>
 
         <Card id="payslip-anchor" title={`${month + 1}월 급여명세서`} subtitle="항목 아래 작은 글씨가 그 금액이 나온 이유입니다">

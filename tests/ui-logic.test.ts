@@ -1,0 +1,72 @@
+/** 화면의 '지금 호봉' 변환 등 순수 함수 검사 */
+import { describe, expect, it } from 'vitest'
+import { calculate, defaultInput, monthlyGrades, type SalaryInput } from '../src/calc'
+import { janGradeFor, janYearsFor, reachableGrades, reanchor, yearsFor } from '../src/ui/util'
+
+const variants: Partial<SalaryInput>[] = [
+  { stepMonth: 3 },
+  { stepMonth: null },
+  { stepMonth: 12 },
+  { stepMonth: 3, cert1Month: 9 },
+  { stepMonth: 9, cert1Month: 9 },
+  { stepMonth: 2, grade: 50 },
+  { stepMonth: 3, grade: 8 },
+]
+
+describe('지금 호봉 ↔ 1월 호봉 변환', () => {
+  for (const v of variants) {
+    for (const cur of [0, 2, 9, 11]) {
+      it(`${JSON.stringify(v)} · ${cur + 1}월: 고른 호봉이 그대로 보인다`, () => {
+        const input = { ...defaultInput(), ...v }
+        for (const target of reachableGrades(input, cur)) {
+          const g0 = janGradeFor(input, cur, target)
+          expect(g0, `target ${target}`).not.toBeNull()
+          expect(monthlyGrades({ ...input, grade: g0! })[cur]).toBe(target)
+        }
+      })
+    }
+  }
+  it('재직년수도 고른 값이 그대로 보인다 (두 방식)', () => {
+    for (const mode of ['compat', 'standard'] as const) {
+      const input = { ...defaultInput(), stepMonth: 3 }
+      for (const target of [1, 5, 10, 30]) {
+        const y0 = janYearsFor(input, 9, target, mode)
+        expect(y0).not.toBeNull()
+        expect(yearsFor({ ...input, years: y0! }, mode)[9]).toBe(target)
+      }
+    }
+  })
+  it('승급월·1정 반영월을 바꿔도 지금 호봉은 그대로다', () => {
+    const input = { ...defaultInput(), grade: 29, stepMonth: 3 }
+    const before = monthlyGrades(input)[9]
+    for (const patch of [{ stepMonth: null }, { stepMonth: 11 }, { cert1Month: 9 }, { cert1Month: 5 }] as Partial<SalaryInput>[]) {
+      const next = { ...input, ...reanchor(input, patch, 9, 'compat') }
+      expect(monthlyGrades(next)[9], JSON.stringify(patch)).toBe(before)
+    }
+  })
+})
+
+describe('3차 검토 반영: 실제 방식 세부', () => {
+  const base = defaultInput()
+  it('자녀 차감은 2026년 3월부터 커진다', () => {
+    const a = calculate({ ...base, taxDependents: 3, taxChildren: 1 }, 'standard')
+    const b = calculate({ ...base, taxDependents: 3, taxChildren: 0 }, 'standard')
+    expect(b.deductions.incomeTax.months[1] - a.deductions.incomeTax.months[1]).toBeLessThanOrEqual(12500)
+    expect(b.deductions.incomeTax.months[9] - a.deductions.incomeTax.months[9]).toBeGreaterThan(12500)
+  })
+  it('기간제가 3일에 임용되면 그 달 국민연금·건강보험이 없다', () => {
+    const r = calculate({ ...base, teacherType: 'fixedTerm', grade: 14, years: 3, workStart: '2026-03-03' }, 'standard')
+    expect(r.deductions.pension.months[2]).toBe(0)
+    expect(r.deductions.health.months[2]).toBe(0)
+    expect(r.deductions.pension.months[3]).toBeGreaterThan(0)
+  })
+  it('기간제가 국민연금 대상이 아니면 0', () => {
+    const r = calculate({ ...base, teacherType: 'fixedTerm', pensionDone: true }, 'standard')
+    expect(r.deductions.pension.total).toBe(0)
+  })
+  it('추석 명절휴가비 세금은 7월 정근수당 이후 기간으로 나눠 계산한다 (1월부터 나눌 때보다 많다)', () => {
+    const r = calculate(base, 'standard')
+    expect(r.pay.holidayBonus.months[8]).toBeGreaterThan(0)
+    expect(r.deductions.incomeTax.months[8]).toBeGreaterThan(r.deductions.incomeTax.months[9])
+  })
+})
