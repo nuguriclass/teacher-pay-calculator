@@ -79,6 +79,7 @@ export function sanitize(partial: unknown, year?: number): SalaryInput {
   const kinds = ['none', 'special', 'counselor', 'health', 'nutrition', 'librarian', 'practical']
   if (kinds.includes(src.specialAllowance as string)) r.specialAllowance = src.specialAllowance as SalaryInput['specialAllowance']
   r.taxDependents = numOr('taxDependents', 1, 11, base.taxDependents)
+  r.taxChildren = numOr('taxChildren', 0, 10, base.taxChildren)
   r.taxRate = [0.8, 1, 1.2].includes(src.taxRate as number) ? (src.taxRate as number) : base.taxRate
   const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v.startsWith(`${y}-`)
   if (isDate(src.workStart)) r.workStart = src.workStart as string

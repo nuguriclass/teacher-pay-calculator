@@ -113,13 +113,21 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
         </Disclosure>
       ) : null}
 
-      <Disclosure title="세금·보험·학교 공제" summary={`공제가족 ${input.taxDependents}명 · ${Math.round(input.taxRate * 100)}%`}>
+      <Disclosure title="세금·보험·학교 공제" summary={`공제가족 ${input.taxDependents}명${input.taxChildren ? ` · 자녀 ${input.taxChildren}` : ''} · ${Math.round(input.taxRate * 100)}%`}>
         <Select<number>
           label="소득세 공제대상 가족 수 (본인 포함)"
           hint="연말정산 때 기본공제 받는 가족 수. 급여명세서 소득세가 다르면 이 값을 조정하세요"
           value={input.taxDependents}
           onChange={(v) => set({ taxDependents: v })}
           options={Array.from({ length: 11 }, (_, i) => ({ value: i + 1, label: `${i + 1}명` }))}
+        />
+        <NumberInput
+          label="8세 이상 20세 이하 자녀 수"
+          hint="2024년 3월부터 간이세액표에서 자녀 1명 12,500원, 2명 29,160원(3명부터 1명당 25,000원 더)을 뺍니다. 원래 엑셀에는 없는 항목"
+          value={input.taxChildren}
+          max={10}
+          suffix="명"
+          onChange={(v) => set({ taxChildren: Math.round(v) })}
         />
         <Segmented<number>
           label="소득세 원천징수 비율"

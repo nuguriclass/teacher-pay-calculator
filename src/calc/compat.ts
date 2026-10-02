@@ -10,6 +10,7 @@ import {
   pensionContribution,
   performanceBonus,
   simplifiedTax,
+  childTaxDeduction,
   type YearData,
 } from './data'
 import { round, roundDown, sum, xl } from './round'
@@ -329,6 +330,7 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     const O24 = sum(pay.positionSupplement)
     const cnt = b.slice(1).filter((x) => x > 1).length
     const factors = d.income_tax.excel_monthly_factor
+    const childCut = childTaxDeduction(d, input.taxChildren)
     for (let i = 0; i < M; i++) {
       if (b[i] === 0) continue
       const x = i === 0 ? (annual - 1200000 - O26 - O27 - O24) / 12 : (annual - 100000 * cnt - O26 - O27 - O24) / cnt
@@ -338,7 +340,8 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
         warnings.push({ code: 'tax-below-table', message: `${i + 1}월 소득세 기준액이 간이세액표 최저 구간보다 낮아 0원으로 계산했습니다`, month: i + 1 })
         continue
       }
-      ded.incomeTax[i] = round(t * factors[i] * input.taxRate, -1)
+      // 자녀 차감은 엑셀에 없는 입력 (0명이면 엑셀과 같다)
+      ded.incomeTax[i] = round(Math.max(0, t - childCut) * factors[i] * input.taxRate, -1)
       // 38 지방소득세
       ded.localTax[i] = roundDown(ded.incomeTax[i] * d.income_tax.local_tax_rate, -1)
     }
@@ -349,10 +352,11 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     //    (정기급여 + 상여 ÷ 기간)의 세액 × 기간 − 정기급여 세액 × 기간 만큼 더 걷는다.
     //    지급대상기간: 정근수당 6개월, 성과상여금 12개월, 명절휴가비(기간 없음) 1월~그 달
     let over = false
+    const childCut = childTaxDeduction(d, input.taxChildren)
     const T = (x: number) => {
       if (x > 10000000) over = true
       const t = simplifiedTax(d, x, input.taxDependents)
-      return Number.isNaN(t) ? 0 : t
+      return Number.isNaN(t) ? 0 : Math.max(0, t - childCut)
     }
     for (let i = 0; i < M; i++) {
       if (b[i] === 0) continue

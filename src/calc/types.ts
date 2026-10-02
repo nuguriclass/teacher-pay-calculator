@@ -58,6 +58,8 @@ export interface SalaryInput {
   specialAllowance: SpecialAllowanceKind
   /** 소득세 공제대상 가족 수 (본인 포함) 1~11 */
   taxDependents: number
+  /** 간이세액표 자녀 차감용: 8세 이상 20세 이하 자녀 수 (엑셀에 없는 입력, 0이면 엑셀과 같음) */
+  taxChildren: number
   /** 소득세 원천징수 비율 0.8 / 1 / 1.2 */
   taxRate: number
   /** 근무 시작일 YYYY-MM-DD */

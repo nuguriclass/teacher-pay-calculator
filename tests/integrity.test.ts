@@ -217,3 +217,14 @@ describe('저장값 범위 점검', () => {
     expect(() => calculate(r)).not.toThrow()
   })
 })
+
+describe('간이세액표 자녀 차감 (2024.3 개정)', () => {
+  it('자녀가 있으면 매달 소득세가 줄고, 0명이면 그대로다', () => {
+    for (const mode of ['compat', 'standard'] as const) {
+      const a = calculate({ ...defaultInput(), taxDependents: 4, taxChildren: 0 }, mode)
+      const b = calculate({ ...defaultInput(), taxDependents: 4, taxChildren: 2 }, mode)
+      for (let i = 0; i < 12; i++) expect(b.deductions.incomeTax.months[i]).toBeLessThanOrEqual(a.deductions.incomeTax.months[i])
+      expect(b.deductions.incomeTax.total).toBeLessThan(a.deductions.incomeTax.total)
+    }
+  })
+})

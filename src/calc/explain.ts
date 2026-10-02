@@ -171,7 +171,7 @@ export function explainDeduction(item: DeductionItem, r: SalaryResult, i: number
   const d = getYearData(r.input.year)
   const v = r.deductions[item].months[i]
   if (!v) return ''
-  const rate = r.input.taxRate === 1 ? '' : ` × 징수율 ${pct(r.input.taxRate)}`
+  const rate = (r.input.taxChildren ? `, 자녀 ${r.input.taxChildren}명 차감` : '') + (r.input.taxRate === 1 ? '' : ` × 징수율 ${pct(r.input.taxRate)}`)
   switch (item) {
     case 'incomeTax':
       return r.mode === 'compat'

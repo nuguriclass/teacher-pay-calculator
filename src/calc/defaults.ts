@@ -38,6 +38,7 @@ export function defaultInput(year = 2026): SalaryInput {
     positionSupplement: 0,
     specialAllowance: 'none',
     taxDependents: 1,
+    taxChildren: 0,
     taxRate: 1,
     workStart: `${year}-01-01`,
     workEnd: `${year}-12-31`,
