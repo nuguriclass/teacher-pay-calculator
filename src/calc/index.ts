@@ -9,6 +9,7 @@ export { payLabel, deductionLabel, explainPay, explainDeduction, monthHighlights
 export { won, num, man, pct, gradeLabel } from './format'
 export { AVAILABLE_YEARS, MIN_GRADE, MAX_GRADE, getYearData, baseSalary } from './data'
 export { calculateCompat, calculateStandard }
+export { monthlyGrades, monthlyYears } from './compat'
 
 export function calculate(input: SalaryInput, mode: CalcMode = 'compat'): SalaryResult {
   return mode === 'compat' ? calculateCompat(input) : calculateStandard(input)
@@ -60,6 +61,11 @@ export const SCENARIOS: Scenario[] = [
     apply: (x) => (x.teacherType === 'regular' || x.teacherType === 'fixedTerm') && !x.departmentHead ? { ...x, departmentHead: true } : null,
   },
   {
+    id: 'no-head',
+    label: '부장을 안 맡으면',
+    apply: (x) => (x.teacherType === 'regular' || x.teacherType === 'fixedTerm') && x.departmentHead ? { ...x, departmentHead: false } : null,
+  },
+  {
     id: 'bonus-S',
     label: '성과급 S등급이면',
     apply: (x) => (x.bonusGrade !== 'S' ? { ...x, bonusGrade: 'S', bonusMonth: x.bonusMonth ?? 4 } : null),
@@ -100,4 +106,4 @@ export function runScenarios(input: SalaryInput, mode: CalcMode): ScenarioResult
   return out
 }
 
-export { compareWithActual, suggestTaxSettings, SLIP_FIELDS, SLIP_LABEL, type ActualSlip, type SlipField, type SlipDiff, type TaxSuggestion } from './match'
+export { compareWithActual, slipLabel, slipValue, suggestTaxSettings, SLIP_FIELDS, SLIP_LABEL, type ActualSlip, type SlipField, type SlipDiff, type TaxSuggestion } from './match'

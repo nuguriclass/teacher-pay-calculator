@@ -119,11 +119,11 @@ export function explainPay(item: PayItem, r: SalaryResult, i: number): string {
         return `본봉 × ${pct(longevityRate(y))}(재직 ${y}년) × 전년 7~12월 근무 ${r.input.prevH2Months ?? 0}개월 ÷ 6. 1월·7월에 받습니다`
       return `본봉 × ${pct(longevityRate(y))}(재직 ${y}년) × 1~6월 중 15일 이상 근무한 달 수 ÷ 6. 1월·7월에 받습니다`
     case 'longevityAddon':
-      return r.mode === 'compat'
-        ? y < 5
-          ? '재직 5년 미만: 월 3만 원'
-          : `재직 ${y}년 구간 월 가산금${prorate(r, i)} (엑셀: 5년 5만·10년 6만·15년 8만·20년 10만)`
-        : `재직 ${y}년 구간 월 가산금${prorate(r, i)} (5년 미만 3만·5년 4만·7년 5만·10년 6만·15년 8만·20년 10만)`
+      if (r.mode === 'compat') {
+        if (y < 5) return '재직 5년 미만: 월 3만 원'
+        if (y < 7) return `재직 5~6년: 월 5만 원${prorate(r, i)} (엑셀 기준. 현행 규정은 4만 원이며 '실제 방식'에 반영)`
+      }
+      return `재직 ${y}년 구간 월 가산금${prorate(r, i)} (5년 미만 3만·5년 4만·7년 5만·10년 6만·15년 8만·20년 10만)`
     case 'longevityExtra':
       return (y >= 25 ? '재직 25년 이상: 월 3만 원' : '재직 20년 이상: 월 1만 원') + (r.mode === 'compat' ? '' : prorate(r, i))
     case 'performanceBonus':
@@ -175,7 +175,7 @@ export function explainDeduction(item: DeductionItem, r: SalaryResult, i: number
   switch (item) {
     case 'incomeTax':
       return r.mode === 'compat'
-        ? `연간 지급액을 월 평균한 ${won(r.taxBase[i])}을 ${d.income_tax.simplified_table_year}년 간이세액표(공제가족 ${r.input.taxDependents}명)에 대입 × 월별 보정계수 ${d.income_tax.excel_monthly_factor[i]}${rate}`
+        ? `1년 지급액을 달마다 고르게 나눈 ${won(r.taxBase[i])}을 근로소득 간이세액표(${d.income_tax.simplified_table_year}년 개정, 공제가족 ${r.input.taxDependents}명)에 넣은 엑셀 방식${rate}`
         : r.pay.longevity.months[i] || r.pay.holidayBonus.months[i] || r.pay.performanceBonus.months[i]
           ? `정기 급여 ${won(r.taxBase[i])}의 세액 + 상여(정근수당·명절휴가비·성과상여금)를 지급대상기간으로 나눠 더 걷는 세액 (공제가족 ${r.input.taxDependents}명${rate})`
           : `이달 과세급여 ${won(r.taxBase[i])}(식대·연구비 비과세 제외)을 간이세액표(공제가족 ${r.input.taxDependents}명)에 대입${rate}`
@@ -183,11 +183,11 @@ export function explainDeduction(item: DeductionItem, r: SalaryResult, i: number
       return '소득세 × 10%'
     case 'pension':
       if (r.input.teacherType === 'fixedTerm')
-        return r.mode === 'compat' ? '엑셀 4대보험 시트 방식 (기여금표 ÷ 2, 상한 218,700원)' : '기준소득월액(과세급여 평균, 상·하한 적용) × 4.75% (2026년 국민연금 본인 부담)'
+        return r.mode === 'compat' ? '국민연금 (엑셀 방식: 1월 호봉 기준 4.5%)' : '기준소득월액(과세급여 평균, 상·하한 적용) × 4.75% (2026년 국민연금 본인 부담)'
       return r.mode === 'compat' ? '호봉별 기여금표 금액 (기준소득월액 × 9%)' : `호봉별 기여금표 금액 (기준소득월액 × 9%, ${i < 4 ? '1~4월' : '5~12월'} 기준)`
     case 'health':
       return r.mode === 'compat'
-        ? '엑셀 근사식: 기여금 × 96% × 7.19% ÷ 2 × 12'
+        ? `건강보험료율 본인 3.595% (엑셀 방식: ${r.input.teacherType === 'fixedTerm' ? '국민연금' : '연금'} 기준소득으로 보수월액을 어림)`
         : '보수월액(근무한 달 과세급여 평균) × 3.595%'
     case 'longTermCare':
       return '건강보험료 × 13.14%'

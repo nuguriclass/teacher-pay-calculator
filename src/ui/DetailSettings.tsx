@@ -5,20 +5,15 @@ import { Button, Disclosure } from './layout'
 
 type Set = (patch: Partial<SalaryInput>) => void
 
+const md = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일`
+
 const MONTH_LABELS = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월']
 
 export function DetailSettings({ input, set }: { input: SalaryInput; set: Set }) {
   const year = input.year
   return (
     <div>
-      <Disclosure title="호봉·경력 변화" summary={input.stepMonth ? `${input.stepMonth}월 승급` : '승급 없음'}>
-        <Select<number>
-          label="올해 정기승급하는 달"
-          hint="그 달부터 호봉이 하나 오르고 재직년수도 1년 늘어납니다"
-          value={input.stepMonth ?? 0}
-          onChange={(v) => set({ stepMonth: v === 0 ? null : v })}
-          options={[{ value: 0, label: '올해 승급 없음' }, ...monthOptions().filter((o) => o.value >= 2)]}
-        />
+      <Disclosure title="1정 호봉·작년 근무" summary={input.cert1Month ? `1정 ${input.cert1Month}월` : undefined}>
         <Select<number>
           label="1급 정교사 자격으로 호봉이 오르는 달"
           hint="1정 연수를 마치고 호봉이 1 더 오르는 달. 1월에 올랐다면 1월 1일 호봉에 이미 들어 있으니 '해당 없음'"
@@ -43,7 +38,7 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
         <MoneyInput label="월 정액급식비" hint="2026년 월 16만 원" value={input.mealAllowance} onChange={(v) => set({ mealAllowance: v })} />
         <MoneyInput
           label="월 교원연구비 (재직 5년 이상일 때)"
-          hint="학교급·직위에 따라 다릅니다. 재직 5년 미만은 자동으로 75,000원"
+          hint="2023년 3월부터 교사 월 6만 원(재직 5년 미만은 자동으로 7만 5천 원). 교감·교장·보직 등은 명세서 금액을 넣으세요"
           value={input.researchAllowance}
           onChange={(v) => set({ researchAllowance: v })}
         />
@@ -103,9 +98,13 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
         <Select<number> label="추석이 있는 달" hint="본봉의 60%를 받습니다" value={input.chuseokMonth} onChange={(v) => set({ chuseokMonth: v })} options={monthOptions().filter((o) => o.value >= 7)} />
       </Disclosure>
 
-      <Disclosure title="근무 기간" summary={input.workStart === `${year}-01-01` && input.workEnd === `${year}-12-31` ? '1년 내내' : `${input.workStart.slice(5)} ~ ${input.workEnd.slice(5)}`}>
-        <DateInput label="올해 근무 시작일" hint="중간에 발령·복직했다면 그 날짜" value={input.workStart} min={`${year}-01-01`} max={`${year}-12-31`} onChange={(v) => set({ workStart: v })} />
-        <DateInput label="올해 근무 종료일" hint="중간에 퇴직·휴직한다면 마지막 근무일" value={input.workEnd} min={`${year}-01-01`} max={`${year}-12-31`} onChange={(v) => set({ workEnd: v })} />
+      <Disclosure title="근무 기간" summary={input.workStart === `${year}-01-01` && input.workEnd === `${year}-12-31` ? '1년 내내' : `${md(input.workStart)}~${md(input.workEnd)}`}>
+        <DateInput label="발령일(임용·복직일)" hint="3월 2일에 첫 출근해도 발령일이 3월 1일이면 3월 1일. 1년 내내 근무했다면 그대로 두세요" value={input.workStart} min={`${year}-01-01`} max={`${year}-12-31`} onChange={(v) => {
+            // 발령 전 달의 출근일수는 0으로 (시간외 정액분이 생기지 않도록)
+            const startIdx = Number(v.slice(5, 7)) - 1
+            set({ workStart: v, attendance: input.attendance.map((a, i) => (i <= startIdx ? 0 : a)) })
+          }} />
+        <DateInput label="마지막 근무일(퇴직·휴직 전날)" hint="연말까지 근무한다면 그대로 두세요" value={input.workEnd} min={`${year}-01-01`} max={`${year}-12-31`} onChange={(v) => set({ workEnd: v })} />
       </Disclosure>
 
       {input.teacherType !== 'principal' ? (

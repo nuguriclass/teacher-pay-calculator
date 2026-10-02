@@ -75,6 +75,8 @@ export function validateInput(input: SalaryInput): CalcWarning[] {
     w.push({ code: 'step-cert1', message: `정기승급과 1정 호봉 반영이 같은 달(${input.stepMonth}월)이면 그 달 호봉이 2 오릅니다. 맞는지 확인해 주세요` })
   if (input.years > input.grade + 5) w.push({ code: 'years-grade', message: '재직년수가 호봉에 비해 많습니다. 1월 1일 기준 값인지 확인해 주세요' })
   if (input.bonusGrade && input.bonusMonth === null) w.push({ code: 'bonus-month', message: '성과상여금 등급은 골랐지만 지급되는 달이 없어 계산에 넣지 않았습니다' })
+  if (input.bonusGrade && input.workStart > `${input.year}-01-01` && input.workStart <= y1)
+    w.push({ code: 'bonus-midyear', message: '올해 중간에 발령받았다면 전년도 근무 기간에 따라 성과상여금이 없거나 줄 수 있습니다. 성과상여금 설정을 확인해 주세요' })
   return w
 }
 
@@ -282,8 +284,8 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     // 29 특수교사 등 수당 (일할 없음)
     if (b[i] !== 0) pay.special[i] = excel ? specialAmount(input.specialAllowance, g[i]) : roundDown(specialAmount(input.specialAllowance, g[i]) * r, -1)
     // 31 시간외 정액수당 (2~12월, 전월 호봉·전월 출근일수) — [엑셀 특이점] 6월은 ×2
-    if (i >= 1 && b[i] !== 0 && type !== 'principal') {
-      // 정액분은 출근 15일 이상이면 10시간 전부 (엑셀 입력칸은 0~15 선택식이라 상한이 없다)
+    if (i >= 1 && b[i] !== 0 && type !== 'principal' && (excel || b[i - 1] !== 0)) {
+      // 월별 실제 방식은 지난달에 근무한 경우에만. 정액분은 출근 15일 이상이면 10시간 전부 (엑셀 입력칸은 0~15 선택식이라 상한이 없다)
       const att = excel ? (input.attendance[i] ?? 0) : Math.min(15, input.attendance[i] ?? 0)
       const unit = overtimeUnit(d, type, g[i - 1])
       // 6월 ×2는 엑셀 작성자가 6월 열에만 일부러 넣은 값이라 두 방식 모두 따른다 (근거 확인 필요)

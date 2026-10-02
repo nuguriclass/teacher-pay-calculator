@@ -1,12 +1,45 @@
-import { MAX_GRADE, MIN_GRADE, type SalaryInput, type TeacherType } from '../calc'
-import { NumberInput, Segmented, Select, YesNo } from './fields'
+import { MAX_GRADE, MIN_GRADE, monthlyGrades, monthlyYears, type SalaryInput, type TeacherType } from '../calc'
+import { Segmented, Select, YesNo, NumberInput, monthOptions } from './fields'
 
 type Set = (patch: Partial<SalaryInput>) => void
 
 const GRADES = Array.from({ length: MAX_GRADE - MIN_GRADE + 1 }, (_, i) => MIN_GRADE + i)
+const gradeOpt = (g: number) => ({ value: g, label: g <= 40 ? `${g}호봉` : `40호봉 + 근속가봉 ${g - 40}회` })
 
+/** 오늘이 계산 연도 안이면 이번 달, 아니면 1월 */
+export function currentMonthIndex(year: number): number {
+  const now = new Date()
+  return now.getFullYear() === year ? now.getMonth() : 0
+}
+
+/**
+ * 교사는 '1월 1일 호봉'보다 '지금 호봉'을 안다. 화면에서는 지금 호봉·지금 재직년수를 묻고,
+ * 계산 엔진에는 1월 1일 기준 값으로 바꿔 넘긴다.
+ */
 export function BasicForm({ input, set }: { input: SalaryInput; set: Set }) {
   const isTeacher = input.teacherType === 'regular' || input.teacherType === 'fixedTerm'
+  const cur = currentMonthIndex(input.year)
+  const g = monthlyGrades(input)
+  const y = monthlyYears(input, g)
+  const curGrade = g[cur]
+  const curYears = y[cur]
+  const label = cur === 0 ? '1월 1일' : `지금(${cur + 1}월)`
+
+  // 지금 값을 바꾸면 같은 차이만큼 1월 값을 옮긴다
+  const setCurrentGrade = (v: number) => set({ grade: Math.min(MAX_GRADE, Math.max(MIN_GRADE, input.grade + (v - curGrade))) })
+  const setCurrentYears = (v: number) => set({ years: Math.max(0, input.years + (v - curYears)) })
+  // 승급월을 바꿔도 '지금 호봉'은 그대로 두고 1월 호봉을 다시 맞춘다
+  const setStep = (m: number | null) => {
+    const next = { ...input, stepMonth: m }
+    const ng = monthlyGrades(next)
+    const ny = monthlyYears(next, ng)
+    set({
+      stepMonth: m,
+      grade: Math.min(MAX_GRADE, Math.max(MIN_GRADE, input.grade + (curGrade - ng[cur]))),
+      years: Math.max(0, input.years + (curYears - ny[cur])),
+    })
+  }
+
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <div className="sm:col-span-2">
@@ -31,27 +64,34 @@ export function BasicForm({ input, set }: { input: SalaryInput; set: Set }) {
         />
       </div>
       <Select<number>
-        label="1월 1일 기준 호봉"
-        hint="급여명세서나 나이스 인사기록에서 확인할 수 있습니다. 교원 최고 호봉은 40호봉이고, 그 뒤로는 근속가봉(월 81,000원)이 최대 10회 붙습니다"
-        value={input.grade}
-        onChange={(v) => set({ grade: v })}
-        options={GRADES.map((g) => ({ value: g, label: g <= 40 ? `${g}호봉` : `40호봉 + 근속가봉 ${g - 40}회` }))}
+        label={`${label} 호봉`}
+        hint="급여명세서 맨 위나 나이스 인사기록에서 확인할 수 있습니다. 40호봉 다음은 근속가봉(월 81,000원)이 최대 10회 붙습니다"
+        value={curGrade}
+        onChange={setCurrentGrade}
+        options={GRADES.map(gradeOpt)}
+      />
+      <Select<number>
+        label="올해 호봉이 오르는(오른) 달"
+        hint="해마다 정해진 달에 1호봉씩 오릅니다. 보통 3월에 발령받았다면 3월입니다"
+        value={input.stepMonth ?? 0}
+        onChange={(v) => setStep(v === 0 ? null : v)}
+        options={[{ value: 0, label: '올해는 오르지 않음' }, ...monthOptions().filter((o) => o.value >= 2)]}
       />
       <NumberInput
-        label="1월 1일 기준 재직년수"
+        label={`${label} 교육경력(재직년수)`}
         hint={
           <>
-            정근수당·가산금 계산에 씁니다 (교육경력 연수).{' '}
-            <button type="button" className="font-medium text-accent underline-offset-4 hover:underline" onClick={() => set({ years: Math.max(0, input.grade - 9) })}>
+            정근수당·가산금 계산에 씁니다.{' '}
+            <button type="button" className="inline-flex min-h-8 items-center font-medium text-accent underline underline-offset-4" onClick={() => setCurrentYears(Math.max(0, curGrade - 9))}>
               모르면 호봉으로 어림잡기
             </button>
           </>
         }
-        value={input.years}
+        value={curYears}
         min={0}
         max={45}
         suffix="년"
-        onChange={(v) => set({ years: Math.round(v) })}
+        onChange={(v) => setCurrentYears(Math.round(v))}
       />
       {isTeacher ? (
         <>

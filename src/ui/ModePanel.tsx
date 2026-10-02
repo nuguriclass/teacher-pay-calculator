@@ -16,8 +16,8 @@ export function ModePanel({ input, mode, onMode }: { input: SalaryInput; mode: C
         value={mode}
         onChange={onMode}
         options={[
-          { value: 'compat', label: '엑셀과 같게 (기본)' },
-          { value: 'standard', label: '월별 실제 방식 (참고)' },
+          { value: 'compat', label: '엑셀과 같게' },
+          { value: 'standard', label: '실제 방식(참고)' },
         ]}
       />
       <div className="space-y-2 text-sm leading-relaxed text-ink-soft">

@@ -2,14 +2,15 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { calculate, defaultInput, gradeLabel, man, TEACHER_TYPE_LABEL, won, type CalcMode, type SalaryInput } from './calc'
 import { BasicForm } from './ui/BasicForm'
 import { DetailSettings } from './ui/DetailSettings'
-import { Badge, Button, Card } from './ui/layout'
+import { Button, Card } from './ui/layout'
 import { ModePanel } from './ui/ModePanel'
 import { MonthlyChart } from './ui/MonthlyChart'
 import { MonthTable } from './ui/MonthTable'
 import { MonthPicker, Payslip } from './ui/Payslip'
 import { Scenarios } from './ui/Scenarios'
 import { SlipMatch } from './ui/SlipMatch'
-import { Summary } from './ui/Summary'
+import { Summary, typicalNet } from './ui/Summary'
+import { currentMonthIndex } from './ui/BasicForm'
 import { About } from './ui/About'
 import { clearLocal, loadLocal, readFromUrl, saveLocal, shareUrl } from './ui/persist'
 import { SITE } from './ui/site'
@@ -36,23 +37,25 @@ export default function App() {
   const init = useRef(initialState())
   const [input, setInput] = useState<SalaryInput>(init.current.input)
   const [mode, setMode] = useState<CalcMode>(init.current.mode)
-  const [month, setMonth] = useState(() => {
-    const now = new Date()
-    return now.getFullYear() === init.current.input.year ? now.getMonth() : 0
-  })
+  const [month, setMonth] = useState(() => currentMonthIndex(init.current.input.year))
   const [showVerify, setShowVerify] = useState(false)
-  const [toast, setToast] = useState<string | null>(init.current.fromLink ? '공유받은 조건으로 계산했습니다' : null)
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
+  // 공유 링크로 들어온 경우: 내 저장값을 덮어쓰지 않고 보기만 한다 (수정하거나 '내 것으로'를 누르면 저장)
+  const [linkView, setLinkView] = useState(init.current.fromLink)
 
   const result = useMemo(() => calculate(input, mode), [input, mode])
-  const set = useCallback((patch: Partial<SalaryInput>) => setInput((prev) => ({ ...prev, ...patch })), [])
+  const set = useCallback((patch: Partial<SalaryInput>) => {
+    setLinkView(false)
+    setInput((prev) => ({ ...prev, ...patch }))
+  }, [])
 
   useEffect(() => {
-    saveLocal({ input, mode })
-  }, [input, mode])
+    if (!linkView) saveLocal({ input, mode })
+  }, [input, mode, linkView])
 
   useEffect(() => {
     if (!toast) return
-    const t = window.setTimeout(() => setToast(null), 2600)
+    const t = window.setTimeout(() => setToast(null), toast.undo ? 6000 : 2600)
     return () => window.clearTimeout(t)
   }, [toast])
 
@@ -60,15 +63,15 @@ export default function App() {
     document.title = `${SITE.name} · 월평균 ${man(result.averageNetPay)}원`
   }, [result.averageNetPay])
 
-  const share = async () => {
-    const url = shareUrl({ input, mode })
+  const share = async (withInput: boolean) => {
+    const url = withInput ? shareUrl({ input, mode }) : window.location.href.split('#')[0]
     try {
       if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
-        await navigator.share({ title: SITE.name, text: `내 조건의 ${input.year}년 월급 계산`, url })
+        await navigator.share({ title: SITE.name, text: withInput ? `내 조건으로 계산한 ${input.year}년 월급` : SITE.tagline, url })
         return
       }
       await navigator.clipboard.writeText(url)
-      setToast('링크를 복사했습니다. 붙여넣어 공유하세요')
+      setToast({ text: withInput ? '내 조건이 담긴 링크를 복사했습니다' : '계산기 링크를 복사했습니다' })
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return // 공유 창을 닫은 경우
       window.prompt('아래 링크를 복사하세요', url)
@@ -76,11 +79,26 @@ export default function App() {
   }
 
   const reset = () => {
+    const prev = { input, mode }
     clearLocal()
-    history.replaceState(null, '', window.location.pathname + window.location.search)
+    setLinkView(false)
     setInput(defaultInput())
     setMode('compat')
-    setToast('처음 상태로 되돌렸습니다')
+    setToast({
+      text: '입력을 모두 지웠습니다',
+      undo: () => {
+        setInput(prev.input)
+        setMode(prev.mode)
+        setToast(null)
+      },
+    })
+  }
+
+  const backToMine = () => {
+    const local = loadLocal()
+    setInput(local?.input ?? defaultInput())
+    setMode(local?.mode ?? 'compat')
+    setLinkView(false)
   }
 
   return (
@@ -89,24 +107,32 @@ export default function App() {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{SITE.name}</h1>
-            <p className="text-sm text-ink-soft">{SITE.tagline}</p>
+            <p className="text-balance text-sm text-ink-soft">{SITE.tagline}</p>
           </div>
           <div className="no-print flex flex-wrap gap-2">
-            <Button variant="primary" onClick={share}>
-              링크로 공유
-            </Button>
+            <details className="relative">
+              <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-lg bg-accent px-3.5 text-sm font-medium text-white [&::-webkit-details-marker]:hidden">공유</summary>
+              <div className="absolute left-0 z-40 mt-2 w-64 rounded-xl border border-line bg-surface p-2 shadow-lg sm:left-auto sm:right-0">
+                <button type="button" className="block min-h-11 w-full rounded-lg px-3 text-left text-sm text-ink hover:bg-sunken" onClick={(e) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; void share(false) }}>
+                  계산기만 공유
+                </button>
+                <button type="button" className="block min-h-11 w-full rounded-lg px-3 text-left text-sm text-ink hover:bg-sunken" onClick={(e) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; void share(true) }}>
+                  내 조건 포함 공유
+                  <span className="block text-xs text-ink-soft">호봉·수당·공제 입력값이 링크에 담깁니다</span>
+                </button>
+              </div>
+            </details>
             <Button onClick={() => window.print()}>인쇄·PDF</Button>
             <Button onClick={reset}>처음부터</Button>
           </div>
         </div>
-        <div className="mx-auto flex max-w-5xl flex-wrap gap-2 px-4 pb-4 sm:px-6">
-          <Badge tone="accent">{input.year}년 봉급표 기준</Badge>
-          {mode === 'compat' ? <Badge tone="good">엑셀 ver19와 1원까지 일치 검증</Badge> : <Badge>월별 실제 방식(참고값)</Badge>}
-          <Badge>입력값은 이 기기에만 저장</Badge>
-        </div>
+        <p className="mx-auto max-w-5xl px-4 pb-3 text-xs text-ink-soft sm:px-6">
+          {input.year}년 봉급표 ·{' '}
+          {mode === 'compat' ? <span className="font-medium text-good">교사용 엑셀(ver19)과 같은 결과</span> : <span className="font-medium text-ink">월별 실제 방식(참고값)</span>} · 입력값은 이 기기에만 저장
+        </p>
       </header>
       <nav aria-label="바로 가기" className="no-print sticky top-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 py-2 text-sm sm:px-5">
+        <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 py-1 text-sm [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:px-5 sm:[mask-image:none]">
           {[
             ['basic', '내 조건'],
             ['summary', '한눈에'],
@@ -116,12 +142,26 @@ export default function App() {
             ['compare', '비교'],
             ['verify', '검증'],
           ].map(([id, label]) => (
-            <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="shrink-0 rounded-full px-3 py-1.5 text-ink-soft hover:bg-sunken hover:text-ink">
+            <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="inline-flex min-h-10 shrink-0 items-center rounded-full px-3 text-ink-soft hover:bg-sunken hover:text-ink">
               {label}
             </a>
           ))}
         </div>
       </nav>
+
+      {linkView ? (
+        <div className="no-print mx-auto mt-4 max-w-5xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent-soft p-3 text-sm text-ink">
+            <span>공유받은 조건으로 보고 있습니다. 내 입력은 그대로 보관되어 있습니다.</span>
+            <span className="flex gap-2">
+              <Button onClick={backToMine}>내 입력으로 돌아가기</Button>
+              <Button variant="primary" onClick={() => setLinkView(false)}>
+                이 조건을 내 것으로
+              </Button>
+            </span>
+          </div>
+        </div>
+      ) : null}
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
         <p className="hidden text-sm print:block">
@@ -159,7 +199,7 @@ export default function App() {
           <details className="no-print mt-5 rounded-xl border border-line px-4">
             <summary className="flex min-h-12 cursor-pointer items-center font-medium text-ink">내 명세서와 맞춰보기</summary>
             <div className="pb-4">
-              <SlipMatch r={result} month={month} input={input} mode={mode} set={set} />
+              <SlipMatch r={result} month={month} input={input} mode={mode} set={set} onMode={setMode} />
             </div>
           </details>
         </Card>
@@ -213,17 +253,27 @@ export default function App() {
         {SITE.name} v{SITE.version} · 연간 실수령 {won(result.netPay.total)} · 계산은 모두 이 브라우저 안에서 이뤄집니다
       </footer>
 
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 py-2.5 backdrop-blur sm:hidden" aria-live="polite">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-xs text-ink-soft">월평균 실수령</span>
-          <span className="tabular text-lg font-semibold text-ink">{won(result.averageNetPay)}</span>
-          <span className="tabular text-xs text-ink-soft">연 {man(result.netPay.total)}원</span>
+      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 py-2 backdrop-blur sm:hidden" aria-live="polite">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-ink-soft">
+            {month + 1}월 실수령
+            <span className="tabular block text-lg font-semibold text-ink">{won(result.netPay.months[month])}</span>
+          </span>
+          <span className="text-right text-xs text-ink-soft">
+            보통 달
+            <span className="tabular block text-sm font-medium text-ink">{won(typicalNet(result))}</span>
+          </span>
         </div>
       </div>
 
       {toast ? (
-        <div role="status" aria-live="polite" className="no-print fixed inset-x-0 bottom-20 z-50 sm:bottom-4 mx-auto w-fit max-w-[90vw] rounded-full bg-ink px-4 py-2.5 text-sm text-surface shadow-lg">
-          {toast}
+        <div role="status" aria-live="polite" className="no-print fixed inset-x-0 bottom-20 z-50 mx-auto flex w-fit max-w-[90vw] items-center gap-3 rounded-full bg-ink px-4 py-2.5 text-sm text-surface shadow-lg sm:bottom-4">
+          {toast.text}
+          {toast.undo ? (
+            <button type="button" className="min-h-8 rounded-full px-2 font-semibold underline underline-offset-4" onClick={toast.undo}>
+              되돌리기
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

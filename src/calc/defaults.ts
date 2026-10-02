@@ -9,6 +9,8 @@ export const DEFAULT_BONUS_MONTH = 4
  * 엑셀 ver19 기본 설정을 따르되, 1월 정근수당 계산에 쓰는 '전년 7~12월 급여 개월'은
  * 계속 근무하는 교사가 대부분이므로 6개월로 둔다(엑셀 기본값 7 = 정근수당 없음).
  * 성과급은 정교사 대부분이 받으므로 A등급·4월 지급을 기본으로 둔다(엑셀 기본값은 '해당없음').
+ * 정기승급월은 3월 임용자가 가장 많아 3월로 둔다(엑셀 기본값은 '승급 없음').
+ * 교원연구비(재직 5년 이상)는 2023.3.1부터 월 6만 원(엑셀 기본값 7.5만 원은 5년 미만 금액).
  * 전월 출근일수 기본값은 엑셀 예시값(방학 반영: 1월분 0일, 7월분 10일, 8월분 7일 등)이다.
  */
 export function defaultInput(year = 2026): SalaryInput {
@@ -18,7 +20,7 @@ export function defaultInput(year = 2026): SalaryInput {
     teacherType: 'regular',
     grade: 20,
     years: 10,
-    stepMonth: null,
+    stepMonth: 3,
     cert1Month: null,
     prevH2Months: 6,
     bonusGrade: 'A',
@@ -31,7 +33,7 @@ export function defaultInput(year = 2026): SalaryInput {
     seniorTeacher: false,
     pensionDone: false,
     familyAllowance: 0,
-    researchAllowance: 75000,
+    researchAllowance: 60000,
     mealAllowance: 160000,
     positionSupplement: 0,
     specialAllowance: 'none',

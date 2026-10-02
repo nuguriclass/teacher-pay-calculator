@@ -7,7 +7,7 @@ export function Card({ title, subtitle, children, actions, id, className = '' }:
         <header className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
             {title ? <h2 className="text-lg font-semibold tracking-tight text-ink">{title}</h2> : null}
-            {subtitle ? <p className="mt-0.5 text-sm text-ink-soft">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-0.5 text-balance text-sm text-ink-soft">{subtitle}</p> : null}
           </div>
           {actions}
         </header>
@@ -21,13 +21,13 @@ export function Disclosure({ title, summary, children, defaultOpen = false }: { 
   return (
     <details className="group border-b border-line last:border-b-0" open={defaultOpen}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
-        <span className="font-medium text-ink">{title}</span>
-        <span className="flex items-center gap-2 text-sm text-ink-soft">
-          {summary}
-          <svg className="size-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <span className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+          <span className="whitespace-nowrap font-medium text-ink">{title}</span>
+          {summary ? <span className="truncate text-sm text-ink-soft">{summary}</span> : null}
         </span>
+        <svg className="size-4 shrink-0 text-ink-soft transition group-open:rotate-180" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </summary>
       <div className="grid gap-4 pb-5 sm:grid-cols-2 [&>*]:min-w-0">{children}</div>
     </details>

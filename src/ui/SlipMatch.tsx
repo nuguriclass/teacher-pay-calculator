@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { compareWithActual, pct, suggestTaxSettings, won, SLIP_FIELDS, SLIP_LABEL, type ActualSlip, type CalcMode, type SalaryInput, type SalaryResult } from '../calc'
+import { calculate, compareWithActual, pct, slipLabel, slipValue, suggestTaxSettings, won, SLIP_FIELDS, type ActualSlip, type CalcMode, type SalaryInput, type SalaryResult } from '../calc'
 import { MoneyInput } from './fields'
 import { Button } from './layout'
 
 /** 실제 급여명세서 금액을 넣어 계산과 맞춰보는 도우미. 입력값은 저장하지 않는다 */
-export function SlipMatch({ r, month, input, mode, set }: { r: SalaryResult; month: number; input: SalaryInput; mode: CalcMode; set: (p: Partial<SalaryInput>) => void }) {
+export function SlipMatch({ r, month, input, mode, set, onMode }: { r: SalaryResult; month: number; input: SalaryInput; mode: CalcMode; set: (p: Partial<SalaryInput>) => void; onMode: (m: CalcMode) => void }) {
   const [actual, setActual] = useState<Record<number, ActualSlip>>({})
   const cur = actual[month] ?? {}
   const diffs = compareWithActual(r, month, cur)
@@ -12,6 +12,11 @@ export function SlipMatch({ r, month, input, mode, set }: { r: SalaryResult; mon
   const suggestions = taxDiff && taxDiff.diff !== 0 ? suggestTaxSettings(input, mode, month, taxDiff.actual) : []
   const best = suggestions[0]
   const canImprove = best && Math.abs(best.diff) < Math.abs(taxDiff?.diff ?? 0)
+  // 다른 계산 방식이 명세서와 더 가까운지 (입력한 항목들의 차이 합으로 비교)
+  const other: CalcMode = mode === 'compat' ? 'standard' : 'compat'
+  const otherR = diffs.length ? calculate(input, other) : null
+  const gap = (res: SalaryResult) => diffs.reduce((a, d) => a + Math.abs(slipValue(res, d.field, month) - d.actual), 0)
+  const otherCloser = otherR && gap(otherR) + 10 < gap(r)
 
   return (
     <div className="space-y-4">
@@ -20,7 +25,7 @@ export function SlipMatch({ r, month, input, mode, set }: { r: SalaryResult; mon
       </p>
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {SLIP_FIELDS.map((f) => (
-          <MoneyInput key={f} label={`명세서 ${SLIP_LABEL[f]}`} value={cur[f] ?? 0} onChange={(v) => setActual((a) => ({ ...a, [month]: { ...a[month], [f]: v } }))} />
+          <MoneyInput key={f} label={`명세서 ${slipLabel(f, r)}`} value={cur[f] ?? 0} onChange={(v) => setActual((a) => ({ ...a, [month]: { ...a[month], [f]: v } }))} />
         ))}
       </div>
       {diffs.length ? (
@@ -32,14 +37,25 @@ export function SlipMatch({ r, month, input, mode, set }: { r: SalaryResult; mon
                 <span className="text-ink">{d.label}</span>
                 <span className="text-right">
                   <span className="text-ink-soft">계산 {won(d.calc)} · 명세서 {won(d.actual)}</span>{' '}
-                  <span className={`font-semibold ${ok ? 'text-good' : 'text-bad'}`}>{ok ? '일치' : `${d.diff > 0 ? '+' : '−'}${won(Math.abs(d.diff))}`}</span>
+                  <span className={`font-semibold ${ok ? 'text-good' : 'text-bad'}`}>{ok ? '일치' : `계산이 ${won(Math.abs(d.diff))} ${d.diff > 0 ? '많음' : '적음'}`}</span>
                 </span>
               </li>
             )
           })}
         </ul>
       ) : null}
-      {canImprove ? (
+      {otherCloser ? (
+        <div className="rounded-xl bg-accent-soft p-4 text-sm">
+          <p className="text-ink">
+            {other === 'standard' ? '실제 방식' : '엑셀과 같은 방식'}으로 계산하면 이 명세서와 더 가깝습니다. 차이는 대부분 계산 방식에서 생깁니다.
+          </p>
+          <div className="mt-3">
+            <Button variant="primary" onClick={() => onMode(other)}>
+              {other === 'standard' ? '실제 방식으로 보기' : '엑셀 방식으로 보기'}
+            </Button>
+          </div>
+        </div>
+      ) : canImprove ? (
         <div className="rounded-xl bg-accent-soft p-4 text-sm">
           <p className="text-ink">
             소득세 공제가족을 <strong>{best.taxDependents}명</strong>, 징수 비율을 <strong>{pct(best.taxRate)}</strong>로 바꾸면 {month + 1}월 소득세가 {won(best.tax)}

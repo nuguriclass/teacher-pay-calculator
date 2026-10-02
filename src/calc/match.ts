@@ -40,11 +40,15 @@ export interface SlipDiff {
   diff: number
 }
 
+export function slipLabel(f: SlipField, r: SalaryResult): string {
+  return f === 'pension' && r.input.teacherType === 'fixedTerm' ? '국민연금' : SLIP_LABEL[f]
+}
+
 export function compareWithActual(r: SalaryResult, i: number, actual: ActualSlip): SlipDiff[] {
   return SLIP_FIELDS.filter((f) => typeof actual[f] === 'number' && (actual[f] as number) > 0).map((f) => {
     const calc = slipValue(r, f, i)
     const a = actual[f] as number
-    return { field: f, label: SLIP_LABEL[f], calc, actual: a, diff: calc - a }
+    return { field: f, label: slipLabel(f, r), calc, actual: a, diff: calc - a }
   })
 }
 
@@ -58,7 +62,8 @@ export interface TaxSuggestion {
 /** 그 달 소득세가 명세서와 가장 가까워지는 공제가족 수(1~11) × 징수율(80/100/120%) 조합 상위 3개 */
 export function suggestTaxSettings(input: SalaryInput, mode: CalcMode, i: number, actualTax: number): TaxSuggestion[] {
   const out: TaxSuggestion[] = []
-  for (let dep = 1; dep <= 11; dep++) {
+  // 현실적인 범위만: 지금 공제가족 수에서 −1 ~ +2명
+  for (let dep = Math.max(1, input.taxDependents - 1); dep <= Math.min(11, input.taxDependents + 2); dep++) {
     for (const rate of [1, 0.8, 1.2]) {
       const x = { ...input, taxDependents: dep, taxRate: rate }
       const r = mode === 'compat' ? calculateCompat(x) : calculateStandard(x)

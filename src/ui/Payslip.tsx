@@ -41,7 +41,8 @@ export function Payslip({ r, month }: { r: SalaryResult; month: number }) {
   if (r.pay.base.months[i] === 0) {
     return <p className="rounded-xl bg-sunken p-4 text-sm text-ink-soft">{i + 1}월은 근무 기간이 아니어서 받는 급여가 없습니다.</p>
   }
-  const pays = PAY_ITEMS.filter((k) => r.pay[k].months[i] !== 0)
+  // 엑셀 합산 차이(초과근무 시간 수)는 명세서에 없는 항목이라 숨긴다 (지급 합계에는 포함)
+  const pays = PAY_ITEMS.filter((k) => k !== 'overtimeHoursRaw' && r.pay[k].months[i] !== 0)
   const deds = DEDUCTION_ITEMS.filter((k) => r.deductions[k].months[i] !== 0)
   return (
     <div className="grid gap-4 md:grid-cols-2">

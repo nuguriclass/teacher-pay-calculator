@@ -17,7 +17,7 @@ export function MonthTable({ r, selected, onSelect }: { r: SalaryResult; selecte
             </th>
             {r.netPay.months.map((_, i) => (
               <th key={i} scope="col" className={`px-2 py-2 text-right font-medium ${i === selected ? 'bg-accent-soft text-ink' : ''}`}>
-                <button type="button" className="hover:text-accent" onClick={() => onSelect(i)} aria-label={`${i + 1}월 명세서 보기`}>
+                <button type="button" className="-mx-2 -my-2 inline-flex min-h-10 min-w-10 items-center justify-end px-2 hover:text-accent" onClick={() => onSelect(i)} aria-label={`${i + 1}월 명세서 보기`}>
                   {i + 1}월
                 </button>
               </th>

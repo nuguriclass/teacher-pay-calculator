@@ -165,7 +165,8 @@ describe('월별 실제 방식: 현행 규정 반영 (2026-10-03 검토 반영)'
   it('명절휴가비는 그 달 일부만 근무해도 월봉급액 60%', () => {
     const x = { ...base, workStart: '2026-09-25' }
     const s = calculate(x, 'standard')
-    expect(s.pay.holidayBonus.months[8]).toBe(Math.floor((3481000 * 0.6) / 10) * 10)
+    const full = s.pay.base.months[9] // 10월은 만근 → 9월과 같은 호봉의 일할 전 본봉
+    expect(s.pay.holidayBonus.months[8]).toBe(Math.floor((full * 0.6) / 10) * 10)
   })
   it('1일이 아닌 날 임용되면 그 달 건강보험료는 없다', () => {
     const s = calculate({ ...base, workStart: '2026-03-31' }, 'standard')
@@ -205,7 +206,7 @@ describe('저장값 범위 점검', () => {
   it('범위 밖 값은 고치거나 기본값으로 돌린다', () => {
     const r = sanitize({ prevH2Months: 60, stepMonth: 99, bonusMonth: 30, seolMonth: 0, bonusMonths: 0, mealAllowance: -500000, cert1Month: 'x', specialAllowance: 'hack', year: 2027 }, 2027)
     expect(r.prevH2Months).toBe(6)
-    expect(r.stepMonth).toBeNull()
+    expect(r.stepMonth).toBe(defaultInput().stepMonth)
     expect(r.bonusMonth).toBe(4)
     expect(r.seolMonth).toBe(1)
     expect(r.bonusMonths).toBe(1)
