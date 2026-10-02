@@ -1,8 +1,7 @@
 // 화면 동작 점검: 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
 import { chromium } from 'playwright'
 const URL = process.argv[2] || 'http://localhost:4173/'
-const exe = process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'
-const b = await chromium.launch({ executablePath: exe })
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR', permissions: ['clipboard-read', 'clipboard-write'] })
 const p = await ctx.newPage()
 const errors = []

@@ -36,7 +36,8 @@ npm run preview    # 빌드 결과를 http://localhost:4173 에서 확인
 ```bash
 npm i -D playwright && npx playwright install chromium
 npm run build && npx vite preview --port 4173 &
-CHROME=$(node -e "console.log(require('playwright').chromium.executablePath())") node tools/e2e.mjs
+node tools/e2e.mjs            # 동작 13항목
+npm i -D axe-core && node tools/a11y.mjs   # 접근성 (위반 0건이 기준)
 ```
 
 ## 배포 (하나 고르기)
