@@ -1,0 +1,131 @@
+/**
+ * 엑셀 정답지가 없는 영역의 무결성 검사.
+ * 모든 호봉 × 직위 × 두 계산 방식에서 NaN·음수 없이 계산되고, 상식적인 관계가 성립하는지 본다.
+ */
+import { describe, expect, it } from 'vitest'
+import { calculate, defaultInput, familyAllowance, runScenarios, DEDUCTION_ITEMS, PAY_ITEMS, type CalcMode, type SalaryInput, type TeacherType } from '../src/calc'
+import { decodeShare, encodeShare, sanitize } from '../src/ui/persist'
+
+const TYPES: TeacherType[] = ['regular', 'fixedTerm', 'vicePrincipal', 'principal']
+const MODES: CalcMode[] = ['compat', 'standard']
+
+function allFinite(r: ReturnType<typeof calculate>): boolean {
+  const rows = [...PAY_ITEMS.map((k) => r.pay[k]), ...DEDUCTION_ITEMS.map((k) => r.deductions[k]), r.grossPay, r.totalDeductions, r.netPay]
+  return rows.every((x) => x.months.every(Number.isFinite) && Number.isFinite(x.total)) && Number.isFinite(r.averageNetPay)
+}
+
+describe('전 호봉 × 직위 × 계산 방식 무결성', () => {
+  for (const mode of MODES) {
+    for (const t of TYPES) {
+      it(`${mode} ${t}: 8~50호봉 모두 유한값, 지급≥0, 실수령<지급`, () => {
+        for (let g = 8; g <= 50; g++) {
+          const input: SalaryInput = { ...defaultInput(), teacherType: t, grade: g, years: Math.max(0, g - 9) }
+          const r = calculate(input, mode)
+          expect(allFinite(r), `${g}호봉`).toBe(true)
+          for (const k of PAY_ITEMS) expect(Math.min(...r.pay[k].months), `${g}호봉 ${k}`).toBeGreaterThanOrEqual(0)
+          for (let i = 0; i < 12; i++) expect(r.netPay.months[i]).toBeLessThanOrEqual(r.grossPay.months[i])
+          expect(r.netPay.total).toBeGreaterThan(0)
+        }
+      })
+    }
+  }
+
+  it('호봉이 오르면 연간 지급액이 줄지 않는다 (정교사)', () => {
+    for (const mode of MODES) {
+      let prev = 0
+      for (let g = 8; g <= 50; g++) {
+        const r = calculate({ ...defaultInput(), grade: g }, mode)
+        expect(r.grossPay.total, `${mode} ${g}호봉`).toBeGreaterThanOrEqual(prev)
+        prev = r.grossPay.total
+      }
+    }
+  })
+})
+
+describe('월별 실제 방식은 엑셀 특이점을 고친다', () => {
+  const base = defaultInput()
+  it('초과근무 시간 수가 지급액에 더해지지 않는다', () => {
+    const r = calculate({ ...base, overtimeHours: Array(12).fill(20) }, 'standard')
+    expect(r.pay.overtimeHoursRaw.total).toBe(0)
+    const c = calculate({ ...base, overtimeHours: Array(12).fill(20) }, 'compat')
+    expect(c.pay.overtimeHoursRaw.total).toBe(220)
+  })
+  it('2월 보전·직책수당과 2월 초과근무수당이 계산된다', () => {
+    const x = { ...base, positionSupplement: 30000, overtimeHours: Array(12).fill(10) }
+    const s = calculate(x, 'standard')
+    const c = calculate(x, 'compat')
+    expect(s.pay.positionSupplement.months[1]).toBe(30000)
+    expect(c.pay.positionSupplement.months[1]).toBe(0)
+    expect(s.pay.overtime.months[1]).toBeGreaterThan(0)
+    expect(c.pay.overtime.months[1]).toBe(0)
+  })
+  it('근무 종료일이 1일이면 그 달은 하루만 근무한 것으로 본다', () => {
+    const x = { ...base, workEnd: '2026-08-01' }
+    expect(calculate(x, 'standard').workDays[7]).toBe(1)
+    expect(calculate(x, 'compat').workDays[7]).toBe(31)
+  })
+  it('시작일과 종료일이 같은 달이면 그 사이만 근무로 센다', () => {
+    const x = { ...base, workStart: '2026-03-10', workEnd: '2026-03-20' }
+    expect(calculate(x, 'standard').workDays[2]).toBe(11)
+  })
+  it('설이 7월 이후여도 명절휴가비가 나온다', () => {
+    const x = { ...base, seolMonth: 1, chuseokMonth: 9 }
+    const s = calculate(x, 'standard')
+    expect(s.pay.holidayBonus.months[0]).toBeGreaterThan(0)
+    expect(s.pay.holidayBonus.months[8]).toBeGreaterThan(0)
+  })
+  it('건강보험은 과세급여 평균 × 3.595% 근처다', () => {
+    const s = calculate(base, 'standard')
+    const worked = s.grossPay.months.filter((_, i) => s.pay.base.months[i] > 0)
+    const avgGross = worked.reduce((a, b) => a + b, 0) / worked.length
+    const h = s.deductions.health.months[5]
+    expect(h).toBeGreaterThan(avgGross * 0.03595 * 0.9)
+    expect(h).toBeLessThanOrEqual(avgGross * 0.03595)
+  })
+  it('소득세는 그 달 지급액이 많을수록 많다', () => {
+    const s = calculate(base, 'standard')
+    const i = s.grossPay.months.indexOf(Math.max(...s.grossPay.months))
+    const j = s.grossPay.months.indexOf(Math.min(...s.grossPay.months.filter((v) => v > 0)))
+    expect(s.deductions.incomeTax.months[i]).toBeGreaterThan(s.deductions.incomeTax.months[j])
+  })
+})
+
+describe('가족수당 도우미', () => {
+  it('인사혁신처 금액표대로 더한다', () => {
+    expect(familyAllowance({ spouse: false, children: 0, others: 0 })).toBe(0)
+    expect(familyAllowance({ spouse: true, children: 0, others: 0 })).toBe(40000)
+    expect(familyAllowance({ spouse: true, children: 2, others: 0 })).toBe(40000 + 50000 + 80000)
+    expect(familyAllowance({ spouse: true, children: 4, others: 1 })).toBe(40000 + 50000 + 80000 + 2 * 120000 + 20000)
+    // 자녀 외 부양가족은 배우자 포함 4명까지
+    expect(familyAllowance({ spouse: true, children: 0, others: 6 })).toBe(40000 + 3 * 20000)
+  })
+})
+
+describe('공유 링크·저장값 복원', () => {
+  it('인코딩 → 디코딩이 같은 입력을 돌려준다', () => {
+    const input: SalaryInput = { ...defaultInput(), grade: 33, years: 21, departmentHead: true, overtimeHours: [0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 12] }
+    const back = decodeShare(encodeShare({ input, mode: 'standard' }))
+    expect(back?.input).toEqual(input)
+    expect(back?.mode).toBe('standard')
+  })
+  it('망가진 값은 안전한 기본값으로 고친다', () => {
+    const r = sanitize({ grade: 999, years: -3, taxRate: 7, teacherType: 'hacker', attendance: [1, 2], workStart: 'x' })
+    expect(r.grade).toBe(50)
+    expect(r.years).toBe(0)
+    expect(r.taxRate).toBe(1)
+    expect(r.teacherType).toBe('regular')
+    expect(r.attendance).toHaveLength(12)
+    expect(r.workStart).toBe('2026-01-01')
+  })
+  it('알 수 없는 코드는 null', () => {
+    expect(decodeShare('!!!')).toBeNull()
+  })
+})
+
+describe('시나리오', () => {
+  it('담임을 그만두면 실수령이 줄고, 부장을 맡으면 는다', () => {
+    const rows = runScenarios(defaultInput(), 'compat')
+    expect(rows.find((r) => r.id === 'no-homeroom')!.annualNetDiff).toBeLessThan(0)
+    expect(rows.find((r) => r.id === 'head')!.annualNetDiff).toBeGreaterThan(0)
+  })
+})

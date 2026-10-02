@@ -1,91 +1,109 @@
-import { useEffect, useState } from 'react'
-import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useEffect, useRef, useState } from 'react'
 import { man, monthHighlights, won, type SalaryResult } from '../calc'
 
-interface Datum {
-  month: string
-  net: number
-  gross: number
-  why: string
-  idx: number
-  special: boolean
-}
-
-function useNarrow(px = 640) {
-  const get = () => typeof window !== 'undefined' && window.innerWidth < px
-  const [narrow, setNarrow] = useState(get)
-  useEffect(() => {
-    const on = () => setNarrow(get())
-    window.addEventListener('resize', on)
-    return () => window.removeEventListener('resize', on)
-  })
-  return narrow
-}
-
+/**
+ * 월별 실수령액 막대그래프 (외부 차트 라이브러리 없이 SVG).
+ * 파란 막대 = 정근수당·명절휴가비·성과상여금이 붙은 달, 회색 = 평달, 점선 = 월평균.
+ */
 export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selected: number; onSelect: (i: number) => void }) {
-  const data: Datum[] = r.netPay.months.map((net, i) => {
-    const why = monthHighlights(r, i)
-    return { month: `${i + 1}월`, net, gross: r.grossPay.months[i], why: why.join('·'), idx: i, special: why.length > 0 }
-  })
-  const max = Math.max(...data.map((d) => d.net), 1)
-  const narrow = useNarrow()
+  const [hover, setHover] = useState<number | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const [W, setW] = useState(720)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const update = () => setW(Math.max(280, Math.round(el.clientWidth)))
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const narrow = W < 520
+  const H = narrow ? 210 : 260
+  const fs = narrow ? 10.5 : 13
+  const top = 28
+  const bottom = 28
+  const left = 4
+  const right = 4
+  const n = 12
+  const band = (W - left - right) / n
+  const bw = Math.min(44, band * (narrow ? 0.72 : 0.6))
+  const net = r.netPay.months
+  const max = Math.max(...net, 1) * 1.08
+  const y = (v: number) => top + (H - top - bottom) * (1 - Math.max(0, v) / max)
+  const x = (i: number) => left + band * i + (band - bw) / 2
+  const base = H - bottom
+  const avgY = y(r.averageNetPay)
+  const show = hover ?? selected
 
   return (
     <figure>
-      <div className="h-64 w-full sm:h-72" role="img" aria-label={`월별 실수령액 막대그래프. 월평균 ${won(r.averageNetPay)}`}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 24, right: 4, bottom: 0, left: 4 }}>
-            <XAxis dataKey="month" tickLine={false} axisLine={{ stroke: 'var(--c-line)' }} tick={{ fill: 'var(--c-ink-soft)', fontSize: narrow ? 11 : 12 }} tickFormatter={(v: string) => (narrow ? v.replace('월', '') : v)} interval={0} />
-            <YAxis hide domain={[0, max * 1.12]} />
-            <Tooltip
-              cursor={{ fill: 'var(--c-sunken)' }}
-              content={({ active, payload }) => {
-                if (!active || !payload?.length) return null
-                const d = payload[0].payload as Datum
-                return (
-                  <div className="rounded-lg border border-line bg-surface px-3 py-2 text-sm shadow-lg">
-                    <div className="font-semibold text-ink">{d.month}</div>
-                    <div className="tabular text-ink">실수령 {won(d.net)}</div>
-                    <div className="tabular text-ink-soft">세전 {won(d.gross)}</div>
-                    {d.why ? <div className="mt-1 text-accent">+ {d.why}</div> : null}
-                  </div>
-                )
-              }}
-            />
-            <ReferenceLine y={r.averageNetPay} stroke="var(--c-ink-soft)" strokeDasharray="4 4" strokeOpacity={0.6} />
-            <Bar dataKey="net" radius={[6, 6, 0, 0]} onClick={(_, i) => onSelect(i)} cursor="pointer" isAnimationActive={false}>
-              {data.map((d) => (
-                <Cell
-                  key={d.idx}
-                  fill={d.special ? 'var(--c-accent)' : 'var(--chart-muted)'}
-                  fillOpacity={d.idx === selected ? 1 : d.special ? 0.85 : 0.9}
-                  stroke={d.idx === selected ? 'var(--c-ink)' : 'none'}
-                  strokeWidth={d.idx === selected ? 1.5 : 0}
-                />
-              ))}
-              <LabelList
-                dataKey="net"
-                position="top"
-                content={(props) => {
-                  const { x, y, width, value, index } = props as { x: number; y: number; width: number; value: number; index: number }
-                  if (!data[index]?.special) return null
-                  return (
-                    <text x={x + width / 2} y={y - 6} textAnchor="middle" fontSize={11} fontWeight={600} fill="var(--c-ink)">
-                      {man(value)}
-                    </text>
-                  )
+      <div className="relative" ref={box}>
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" role="group" aria-label={`월별 실수령액 막대그래프. 월평균 ${won(r.averageNetPay)}`}>
+          <line x1={left} x2={W - right} y1={base} y2={base} stroke="var(--c-line)" />
+          {net.map((v, i) => {
+            const why = monthHighlights(r, i)
+            const special = why.length > 0
+            const active = i === selected
+            const h = Math.max(0, base - y(v))
+            return (
+              <g
+                key={i}
+                role="button"
+                tabIndex={0}
+                aria-label={`${i + 1}월 실수령 ${won(v)}${special ? `, ${why.join('·')} 포함` : ''}. 눌러서 명세서 보기`}
+                aria-pressed={active}
+                className="cursor-pointer outline-none"
+                onClick={() => onSelect(i)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onSelect(i)
+                  } else if (e.key === 'ArrowRight') onSelect(Math.min(11, i + 1))
+                  else if (e.key === 'ArrowLeft') onSelect(Math.max(0, i - 1))
                 }}
-              />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+                onMouseEnter={() => setHover(i)}
+                onMouseLeave={() => setHover(null)}
+                onFocus={() => setHover(i)}
+                onBlur={() => setHover(null)}
+              >
+                <rect x={left + band * i} y={top - 20} width={band} height={H - top + 20} fill={hover === i ? 'var(--c-sunken)' : 'transparent'} rx={6} />
+                <rect
+                  x={x(i)}
+                  y={base - h}
+                  width={bw}
+                  height={h}
+                  rx={5}
+                  fill={special ? 'var(--c-accent)' : 'var(--chart-muted)'}
+                  stroke={active ? 'var(--c-ink)' : 'none'}
+                  strokeWidth={active ? 2 : 0}
+                />
+                {(narrow ? active || v === Math.max(...net) : special || active) ? (
+                  <text x={x(i) + bw / 2} y={base - h - 6} textAnchor="middle" fontSize={fs} fontWeight={600} fill="var(--c-ink)" letterSpacing={narrow ? -0.4 : 0}>
+                    {man(v)}
+                  </text>
+                ) : null}
+                <text x={x(i) + bw / 2} y={H - 8} textAnchor="middle" fontSize={narrow ? 12 : 13} fill={active ? 'var(--c-ink)' : 'var(--c-ink-soft)'} fontWeight={active ? 600 : 400}>
+                  {narrow ? i + 1 : `${i + 1}월`}
+                </text>
+              </g>
+            )
+          })}
+          <line x1={left} x2={W - right} y1={avgY} y2={avgY} stroke="var(--c-ink-soft)" strokeDasharray="4 4" strokeOpacity={0.7} pointerEvents="none" />
+        </svg>
+      </div>
+      <div className="mt-2 min-h-10 rounded-lg bg-sunken px-3 py-2 text-sm" aria-live="polite">
+        <span className="font-semibold text-ink">{show + 1}월</span>{' '}
+        <span className="tabular text-ink">실수령 {won(net[show])}</span>
+        <span className="tabular text-ink-soft"> · 세전 {won(r.grossPay.months[show])}</span>
+        {monthHighlights(r, show).length ? <span className="text-accent"> · {monthHighlights(r, show).join('·')} 포함</span> : null}
       </div>
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-sm bg-accent" /> 정근수당·명절휴가비·성과상여금이 더해진 달
+          <span className="inline-block size-2.5 rounded-sm bg-accent" /> 정근수당·명절휴가비·성과상여금이 붙은 달
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-0 w-4 border-t border-dashed border-ink-soft" /> 월평균 {man(r.averageNetPay)}
+          <span className="inline-block w-4 border-t border-dashed border-ink-soft" /> 월평균 {man(r.averageNetPay)}
         </span>
         <span>막대를 누르면 그 달 명세서를 봅니다</span>
       </figcaption>

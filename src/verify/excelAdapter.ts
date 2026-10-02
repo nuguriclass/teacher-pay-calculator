@@ -2,7 +2,7 @@
  * fixtures의 엑셀 입력 코드 → 계산 엔진 입력(SalaryInput) 변환.
  * 엑셀 셀 의미는 tools/make_samples.py 의 MAP 참고.
  */
-import type { SalaryInput, SpecialAllowanceKind, TeacherType } from '../src/calc/types'
+import type { SalaryInput, SpecialAllowanceKind, TeacherType } from '../calc/types'
 
 export interface ExcelInputs {
   teacher_type: number
@@ -102,7 +102,7 @@ export function fromExcel(x: ExcelInputs): SalaryInput {
 }
 
 /** fixtures 한글 행 이름 → 엔진 결과 접근 */
-export const ROW_MAP: Record<string, (r: import('../src/calc/types').SalaryResult) => { months: number[]; total: number }> = {
+export const ROW_MAP: Record<string, (r: import('../calc/types').SalaryResult) => { months: number[]; total: number }> = {
   기본급: (r) => r.pay.base,
   정근수당: (r) => r.pay.longevity,
   정근수당가산금: (r) => r.pay.longevityAddon,

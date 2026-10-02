@@ -1,11 +1,11 @@
 /**
  * 엑셀 ver19 1원 일치 테스트.
- * 정답지: tests/excel_fixtures.json (엑셀 파일에 입력 30세트를 넣고 LibreOffice로 재계산한 값)
+ * 정답지: src/verify/excel_fixtures.json (엑셀 파일에 입력 30세트를 넣고 LibreOffice로 재계산한 값)
  */
 import { describe, expect, it } from 'vitest'
-import fixtures from './excel_fixtures.json'
+import fixtures from '../src/verify/excel_fixtures.json'
 import { calculateCompat } from '../src/calc/compat'
-import { fromExcel, ROW_MAP, type ExcelInputs } from './excelAdapter'
+import { fromExcel, ROW_MAP, type ExcelInputs } from '../src/verify/excelAdapter'
 
 interface Fixture {
   id: string

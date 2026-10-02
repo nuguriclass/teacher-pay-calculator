@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { calculate, defaultInput, man, won, type CalcMode, type SalaryInput } from './calc'
 import { BasicForm } from './ui/BasicForm'
 import { DetailSettings } from './ui/DetailSettings'
@@ -12,6 +12,8 @@ import { Summary } from './ui/Summary'
 import { About } from './ui/About'
 import { clearLocal, loadLocal, readFromUrl, saveLocal, shareUrl } from './ui/persist'
 import { SITE } from './ui/site'
+
+const Verification = lazy(() => import('./ui/Verification'))
 
 function initialState(): { input: SalaryInput; mode: CalcMode; fromLink: boolean } {
   const fromUrl = readFromUrl()
@@ -29,6 +31,7 @@ export default function App() {
     const now = new Date()
     return now.getFullYear() === init.current.input.year ? now.getMonth() : 0
   })
+  const [showVerify, setShowVerify] = useState(false)
   const [toast, setToast] = useState<string | null>(init.current.fromLink ? '공유받은 조건으로 계산했습니다' : null)
 
   const result = useMemo(() => calculate(input, mode), [input, mode])
@@ -142,6 +145,27 @@ export default function App() {
             <ModePanel input={input} mode={mode} onMode={setMode} />
           </Card>
         </div>
+
+        <Card
+          id="verify"
+          title="엑셀과 정말 같은가요?"
+          subtitle="엑셀 파일로 계산한 정답 30세트를 이 기기에서 바로 다시 계산해 확인합니다"
+          actions={
+            !showVerify ? (
+              <Button variant="primary" onClick={() => setShowVerify(true)}>
+                지금 확인하기
+              </Button>
+            ) : null
+          }
+        >
+          {showVerify ? (
+            <Suspense fallback={<p className="text-sm text-ink-soft">불러오는 중…</p>}>
+              <Verification />
+            </Suspense>
+          ) : (
+            <p className="text-sm text-ink-soft">신규 1년차부터 50호봉, 교감·교장·기간제, 성과급 S·A·B, 중도 발령·퇴직, 초과근무, 학교 공제까지 30가지 조건을 담았습니다.</p>
+          )}
+        </Card>
 
         <About />
       </main>
