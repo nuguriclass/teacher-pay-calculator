@@ -1,0 +1,73 @@
+/**
+ * 실제 급여명세서와 맞춰보기.
+ * 사용자가 명세서 금액 몇 개를 넣으면 차이를 보여주고, 소득세 차이는 공제가족 수·징수율 조합으로 맞춰 본다.
+ */
+import { calculateCompat, calculateStandard } from './compat'
+import type { CalcMode, SalaryInput, SalaryResult } from './types'
+
+export const SLIP_FIELDS = ['gross', 'incomeTax', 'pension', 'health', 'net'] as const
+export type SlipField = (typeof SLIP_FIELDS)[number]
+export type ActualSlip = Partial<Record<SlipField, number>>
+
+export const SLIP_LABEL: Record<SlipField, string> = {
+  gross: '지급 합계',
+  incomeTax: '소득세',
+  pension: '일반기여금(연금)',
+  health: '건강보험',
+  net: '실수령액',
+}
+
+export function slipValue(r: SalaryResult, field: SlipField, i: number): number {
+  switch (field) {
+    case 'gross':
+      return r.grossPay.months[i]
+    case 'incomeTax':
+      return r.deductions.incomeTax.months[i]
+    case 'pension':
+      return r.deductions.pension.months[i]
+    case 'health':
+      return r.deductions.health.months[i]
+    case 'net':
+      return r.netPay.months[i]
+  }
+}
+
+export interface SlipDiff {
+  field: SlipField
+  label: string
+  calc: number
+  actual: number
+  diff: number
+}
+
+export function compareWithActual(r: SalaryResult, i: number, actual: ActualSlip): SlipDiff[] {
+  return SLIP_FIELDS.filter((f) => typeof actual[f] === 'number' && (actual[f] as number) > 0).map((f) => {
+    const calc = slipValue(r, f, i)
+    const a = actual[f] as number
+    return { field: f, label: SLIP_LABEL[f], calc, actual: a, diff: calc - a }
+  })
+}
+
+export interface TaxSuggestion {
+  taxDependents: number
+  taxRate: number
+  tax: number
+  diff: number
+}
+
+/** 그 달 소득세가 명세서와 가장 가까워지는 공제가족 수(1~11) × 징수율(80/100/120%) 조합 상위 3개 */
+export function suggestTaxSettings(input: SalaryInput, mode: CalcMode, i: number, actualTax: number): TaxSuggestion[] {
+  const out: TaxSuggestion[] = []
+  for (let dep = 1; dep <= 11; dep++) {
+    for (const rate of [1, 0.8, 1.2]) {
+      const x = { ...input, taxDependents: dep, taxRate: rate }
+      const r = mode === 'compat' ? calculateCompat(x) : calculateStandard(x)
+      const tax = r.deductions.incomeTax.months[i]
+      out.push({ taxDependents: dep, taxRate: rate, tax, diff: tax - actualTax })
+    }
+  }
+  // 차이가 작은 순. 징수율 80·120%는 따로 신청해야 하는 드문 경우라 5,000원 차이만큼 덜 선호한다
+  const score = (x: TaxSuggestion) => Math.abs(x.diff) + (x.taxRate === 1 ? 0 : 5000)
+  out.sort((a, b) => score(a) - score(b) || Math.abs(a.taxDependents - input.taxDependents) - Math.abs(b.taxDependents - input.taxDependents))
+  return out.slice(0, 3)
+}

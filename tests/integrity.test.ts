@@ -140,3 +140,16 @@ describe('입력 점검 안내', () => {
     expect(codes({ bonusMonth: null })).toContain('bonus-month')
   })
 })
+
+describe('명세서 맞춰보기', () => {
+  it('실제 소득세를 넣으면 같은 세액이 나오는 설정을 찾는다', async () => {
+    const { suggestTaxSettings, compareWithActual } = await import('../src/calc')
+    const truth = calculate({ ...defaultInput(), taxDependents: 3, taxRate: 1 }, 'compat')
+    const actualTax = truth.deductions.incomeTax.months[5]
+    const best = suggestTaxSettings(defaultInput(), 'compat', 5, actualTax)[0]
+    expect(best.diff).toBe(0)
+    const d = compareWithActual(truth, 5, { incomeTax: actualTax, net: truth.netPay.months[5] + 100 })
+    expect(d.find((x) => x.field === 'incomeTax')!.diff).toBe(0)
+    expect(d.find((x) => x.field === 'net')!.diff).toBe(-100)
+  })
+})

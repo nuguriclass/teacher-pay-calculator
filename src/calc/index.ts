@@ -99,3 +99,5 @@ export function runScenarios(input: SalaryInput, mode: CalcMode): ScenarioResult
   }
   return out
 }
+
+export { compareWithActual, suggestTaxSettings, SLIP_FIELDS, SLIP_LABEL, type ActualSlip, type SlipField, type SlipDiff, type TaxSuggestion } from './match'

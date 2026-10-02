@@ -8,6 +8,7 @@ import { MonthlyChart } from './ui/MonthlyChart'
 import { MonthTable } from './ui/MonthTable'
 import { MonthPicker, Payslip } from './ui/Payslip'
 import { Scenarios } from './ui/Scenarios'
+import { SlipMatch } from './ui/SlipMatch'
 import { Summary } from './ui/Summary'
 import { About } from './ui/About'
 import { clearLocal, loadLocal, readFromUrl, saveLocal, shareUrl } from './ui/persist'
@@ -124,6 +125,12 @@ export default function App() {
           <div className="mt-4">
             <Payslip r={result} month={month} />
           </div>
+          <details className="no-print mt-5 rounded-xl border border-line px-4">
+            <summary className="flex min-h-12 cursor-pointer items-center font-medium text-ink">내 명세서와 맞춰보기</summary>
+            <div className="pb-4">
+              <SlipMatch r={result} month={month} input={input} mode={mode} set={set} />
+            </div>
+          </details>
         </Card>
 
         <Card title="12개월 전체 표" subtitle="월 이름을 누르면 그 달 명세서로 이동합니다. 옆으로 밀어서 보세요" className="print-break">
