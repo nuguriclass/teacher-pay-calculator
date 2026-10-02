@@ -7,8 +7,8 @@ export function MonthTable({ r, selected, onSelect }: { r: SalaryResult; selecte
   const colCls = (i: number) => `px-2 py-1.5 text-right ${i === selected ? 'bg-accent-soft' : ''}`
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-line">
-      <table className="tabular w-full min-w-[980px] text-sm">
+    <div className="overflow-x-auto rounded-xl border border-line print:overflow-visible">
+      <table className="tabular w-full min-w-[980px] text-sm print:min-w-0 print:text-[7.5px]">
         <caption className="sr-only">월별 지급·공제·실수령 표 (단위: 원)</caption>
         <thead className="bg-sunken text-ink-soft">
           <tr>

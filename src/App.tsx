@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { calculate, defaultInput, man, won, type CalcMode, type SalaryInput } from './calc'
+import { calculate, defaultInput, gradeLabel, man, TEACHER_TYPE_LABEL, won, type CalcMode, type SalaryInput } from './calc'
 import { BasicForm } from './ui/BasicForm'
 import { DetailSettings } from './ui/DetailSettings'
 import { Badge, Button, Card } from './ui/layout'
@@ -124,7 +124,12 @@ export default function App() {
       </nav>
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
-        <Card id="basic" title="내 조건" subtitle="네 가지만 답하면 바로 계산됩니다. 나머지는 아래 '자세히 설정'에서 바꿀 수 있습니다">
+        <p className="hidden text-sm print:block">
+          {TEACHER_TYPE_LABEL[input.teacherType]} · 1월 {gradeLabel(input.grade)} · 재직 {input.years}년 · {input.homeroom ? '담임' : '비담임'}
+          {input.departmentHead ? ' · 부장' : ''} · 성과급 {input.bonusGrade ? `${input.bonusGrade}등급` : '없음'} · {mode === 'compat' ? '엑셀 호환 계산' : '월별 실제 방식(참고)'} · 출력일{' '}
+          {new Date().toLocaleDateString('ko-KR')}
+        </p>
+        <Card id="basic" className="no-print" title="내 조건" subtitle="네 가지만 답하면 바로 계산됩니다. 나머지는 아래 '자세히 설정'에서 바꿀 수 있습니다">
           <BasicForm input={input} set={set} />
         </Card>
 
@@ -142,7 +147,7 @@ export default function App() {
           </div>
         </Card>
 
-        <Card id="settings" title="자세히 설정" subtitle="급여명세서와 맞춰 보려면 여기 값을 조정하세요">
+        <Card id="settings" className="no-print" title="자세히 설정" subtitle="급여명세서와 맞춰 보려면 여기 값을 조정하세요">
           <DetailSettings input={input} set={set} />
         </Card>
 
@@ -170,7 +175,7 @@ export default function App() {
           />
         </Card>
 
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="no-print grid gap-5 md:grid-cols-2">
           <Card id="compare" title="이렇게 바뀌면?" subtitle="지금 조건에서 하나만 바꿨을 때 연간 실수령액 차이">
             <Scenarios input={input} mode={mode} />
           </Card>
@@ -181,6 +186,7 @@ export default function App() {
 
         <Card
           id="verify"
+          className="no-print"
           title="엑셀과 정말 같은가요?"
           subtitle="엑셀 파일에 30가지 조건을 넣어 얻은 정답을 이 기기에서 바로 다시 계산해 확인합니다"
           actions={

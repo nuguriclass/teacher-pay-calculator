@@ -100,6 +100,17 @@ body {
 }
 
 @media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  .sticky-col {
+    position: static;
+  }
+  section {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
   body {
     background: #fff;
     color: #000;
