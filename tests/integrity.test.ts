@@ -260,3 +260,31 @@ describe('경계 상황', () => {
     expect(r.grades[10]).toBe(21)
   })
 })
+
+describe('설명 문장 품질', () => {
+  it('어떤 입력에서도 설명에 undefined·NaN·null이 섞이지 않는다', async () => {
+    const { explainPay, explainDeduction, payLabel, deductionLabel, PAY_ITEMS: P, DEDUCTION_ITEMS: D } = await import('../src/calc')
+    const cases: Partial<SalaryInput>[] = [
+      {},
+      { teacherType: 'fixedTerm', grade: 12, years: 2, workStart: '2026-03-02' },
+      { teacherType: 'vicePrincipal', grade: 31, years: 25, overtimeHours: Array(12).fill(12) },
+      { teacherType: 'principal', grade: 45, years: 33, specialAllowance: 'practical', seniorTeacher: true },
+      { positionSupplement: 30000, familyAllowance: 170000, taxChildren: 2, taxDependents: 4, taxRate: 1.2, workEnd: '2026-08-15' },
+    ]
+    for (const c of cases) {
+      for (const mode of ['compat', 'standard'] as const) {
+        const r = calculate({ ...defaultInput(), ...c }, mode)
+        for (let i = 0; i < 12; i++) {
+          for (const k of P) {
+            const t = explainPay(k, r, i) + payLabel(k, r)
+            expect(t, `${mode} ${k} ${i + 1}월`).not.toMatch(/undefined|NaN|null/)
+          }
+          for (const k of D) {
+            const t = explainDeduction(k, r, i) + deductionLabel(k, r)
+            expect(t, `${mode} ${k} ${i + 1}월`).not.toMatch(/undefined|NaN|null/)
+          }
+        }
+      }
+    }
+  })
+})
