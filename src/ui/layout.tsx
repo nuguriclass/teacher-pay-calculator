@@ -52,7 +52,7 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
 export function Button({ children, onClick, variant = 'ghost', type = 'button', ariaLabel }: { children: ReactNode; onClick?: () => void; variant?: 'ghost' | 'primary'; type?: 'button' | 'submit'; ariaLabel?: string }) {
   const cls =
     variant === 'primary'
-      ? 'bg-accent text-white hover:opacity-90'
+      ? 'bg-accent text-on-accent hover:opacity-90'
       : 'bg-surface text-ink ring-1 ring-line hover:bg-sunken'
   return (
     <button type={type} aria-label={ariaLabel} onClick={onClick} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 text-sm font-medium transition ${cls}`}>

@@ -27,7 +27,7 @@ export function About() {
               <a className="text-accent underline underline-offset-2" href="https://www.law.go.kr/LSW//flDownload.do?gubun=&flSeq=160426233&bylClsCd=110201" target="_blank" rel="noreferrer">
                 공무원수당 등에 관한 규정 별표 2
               </a>
-              를 따릅니다. 엑셀은 재직 5~6년 가산금을 5만 원으로 계산하지만 현행 규정은 4만 원입니다(월별 실제 방식에 반영).
+              를 따릅니다. 엑셀은 재직 5~6년 가산금을 5만 원으로 계산하지만 현행 규정은 4만 원입니다('실제 방식'에 반영).
             </li>
             <li>
               가족수당 도우미는 인사혁신처 안내 금액(배우자 4만·첫째 5만·둘째 8만·셋째부터 12만 원)을 씁니다 (

@@ -12,6 +12,7 @@
   --color-good: var(--c-good);
   --color-warn: var(--c-warn);
   --color-bad: var(--c-bad);
+  --color-on-accent: var(--c-on-accent);
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
 }
 
@@ -24,7 +25,8 @@
   --c-ink-soft: #5d6773;
   --c-accent: #2f6fde;
   --c-accent-soft: #e8f0fd;
-  --c-good: #1f8a5b;
+  --c-good: #1b7a50;
+  --c-on-accent: #ffffff;
   --c-warn: #b7791f;
   --c-bad: #c2413b;
   --chart-muted: #c9ced6;
@@ -42,6 +44,7 @@
     --c-accent: #6a9cf0;
     --c-accent-soft: #1d2a40;
     --c-good: #49b583;
+    --c-on-accent: #0f1318;
     --c-warn: #d9a441;
     --c-bad: #e5736d;
     --chart-muted: #3a4350;
@@ -59,6 +62,7 @@
   --c-accent: #6a9cf0;
   --c-accent-soft: #1d2a40;
   --c-good: #49b583;
+  --c-on-accent: #0f1318;
   --c-warn: #d9a441;
   --c-bad: #e5736d;
   --chart-muted: #3a4350;

@@ -132,7 +132,7 @@ export default function App() {
           </div>
           <div className="no-print flex flex-wrap gap-2">
             <details className="relative">
-              <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-lg bg-accent px-3.5 text-sm font-medium text-white [&::-webkit-details-marker]:hidden">공유</summary>
+              <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent [&::-webkit-details-marker]:hidden">공유</summary>
               <div className="absolute left-0 z-40 mt-2 w-64 rounded-xl border border-line bg-surface p-2 shadow-lg sm:left-auto sm:right-0">
                 <button type="button" className="block min-h-11 w-full rounded-lg px-3 text-left text-sm text-ink hover:bg-sunken" onClick={(e) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; void share(false) }}>
                   계산기만 공유
@@ -149,7 +149,7 @@ export default function App() {
         </div>
         <p className="mx-auto max-w-5xl px-4 pb-3 text-xs text-ink-soft sm:px-6">
           {input.year}년 봉급표 ·{' '}
-          {mode === 'compat' ? <span className="font-medium text-good">교사용 엑셀(ver19)과 같은 결과</span> : <span className="font-medium text-ink">월별 실제 방식(참고값)</span>} · 입력값은 이 기기에만 저장
+          {mode === 'compat' ? <span className="font-medium text-good">교사용 엑셀(ver19)과 같은 결과</span> : <span className="font-medium text-ink">실제 방식(참고값)</span>} · 입력값은 이 기기에만 저장
         </p>
       </header>
       <nav aria-label="바로 가기" className="no-print sticky top-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
@@ -187,14 +187,14 @@ export default function App() {
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
         <p className="hidden text-sm print:block">
           {TEACHER_TYPE_LABEL[input.teacherType]} · 1월 {gradeLabel(input.grade)} · 재직 {input.years}년 · {input.homeroom ? '담임' : '비담임'}
-          {input.departmentHead ? ' · 부장' : ''} · 성과급 {input.bonusGrade ? `${input.bonusGrade}등급` : '없음'} · {mode === 'compat' ? '엑셀 호환 계산' : '월별 실제 방식(참고)'} · 출력일{' '}
+          {input.departmentHead ? ' · 부장' : ''} · 성과급 {input.bonusGrade ? `${input.bonusGrade}등급` : '없음'} · {mode === 'compat' ? '엑셀 호환 계산' : '실제 방식(참고)'} · 출력일{' '}
           {printDate}
         </p>
         <Card id="basic" className="no-print" title="내 조건" subtitle="네 가지만 답하면 바로 계산됩니다. 나머지는 아래 '자세히 설정'에서 바꿀 수 있습니다">
           <BasicForm input={input} set={set} mode={mode} />
         </Card>
 
-        <Card id="summary" title={`${input.year}년 내 월급 한눈에`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '월별 실제 방식으로 계산 (참고값)'}>
+        <Card id="summary" title={`${input.year}년 내 월급 한눈에`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '실제 방식으로 계산 (참고값)'}>
           <Summary r={result} />
           {result.warnings.length ? (
             <ul className="mt-4 space-y-1 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm text-ink" role="status">
@@ -263,7 +263,7 @@ export default function App() {
               <Verification />
             </Suspense>
           ) : (
-            <p className="text-sm text-ink-soft">신규 1년차부터 50호봉, 교감·교장·기간제, 성과급 S·A·B, 중도 발령·퇴직, 초과근무, 학교 공제까지 30가지 조건을 담았습니다.</p>
+            <p className="text-sm text-ink-soft">신규 1년차부터 40호봉 근속가봉, 교감·교장·기간제, 성과급 S·A·B, 중도 발령·퇴직, 초과근무, 학교 공제까지 30가지 조건을 담았습니다.</p>
           )}
         </Card>
 
