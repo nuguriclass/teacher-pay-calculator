@@ -65,6 +65,7 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
         <MoneyInput label="월 보전·직책수당" hint="해당되는 분만 입력" value={input.positionSupplement} onChange={(v) => set({ positionSupplement: v })} />
         <MoneyInput label="그 밖에 매월 받는 수당 1" value={input.otherAllowance1} onChange={(v) => set({ otherAllowance1: v })} />
         <MoneyInput label="그 밖에 매월 받는 수당 2" value={input.otherAllowance2} onChange={(v) => set({ otherAllowance2: v })} />
+        <OtherPayGrid input={input} set={set} />
       </Disclosure>
 
       <Disclosure title="성과상여금" summary={input.bonusGrade && input.bonusMonth ? `${input.bonusGrade}등급 · ${input.bonusMonth}월` : '없음'}>
@@ -236,6 +237,33 @@ function MonthlyGrid({ input, set }: { input: SalaryInput; set: Set }) {
         <Button onClick={() => set({ attendance: [0, ...Array(11).fill(15)] })}>모든 달 15일 이상</Button>
         <Button onClick={() => set({ overtimeHours: Array(12).fill(0) })}>초과근무 모두 0</Button>
       </div>
+    </div>
+  )
+}
+
+function OtherPayGrid({ input, set }: { input: SalaryInput; set: Set }) {
+  const [open, setOpen] = useState(input.otherPay.some((v) => v > 0))
+  return (
+    <div className="flex flex-col gap-2 sm:col-span-2">
+      <button type="button" className="self-start text-sm font-medium text-accent underline-offset-4 hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
+        {open ? '달마다 다른 기타 지급 닫기' : '달마다 다른 기타 지급 넣기 (소급분·연가보상비 등)'}
+      </button>
+      {open ? (
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-sunken p-3 sm:grid-cols-4 lg:grid-cols-6">
+          {MONTH_LABELS.map((m, i) => (
+            <MoneyInput
+              key={m}
+              label={m}
+              value={input.otherPay[i]}
+              onChange={(v) => {
+                const next = [...input.otherPay]
+                next[i] = v
+                set({ otherPay: next })
+              }}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }

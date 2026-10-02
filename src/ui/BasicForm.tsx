@@ -39,7 +39,14 @@ export function BasicForm({ input, set }: { input: SalaryInput; set: Set }) {
       />
       <NumberInput
         label="1월 1일 기준 재직년수"
-        hint="정근수당·가산금 계산에 씁니다 (교육경력 연수)"
+        hint={
+          <>
+            정근수당·가산금 계산에 씁니다 (교육경력 연수).{' '}
+            <button type="button" className="font-medium text-accent underline-offset-4 hover:underline" onClick={() => set({ years: Math.max(0, input.grade - 9) })}>
+              모르면 호봉으로 어림잡기
+            </button>
+          </>
+        }
         value={input.years}
         min={0}
         max={45}
