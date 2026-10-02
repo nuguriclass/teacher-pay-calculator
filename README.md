@@ -8,7 +8,8 @@
 
 - 엑셀 정답지 30세트 × 33개 항목 × 12개월 = 11,880개 값 1원 일치 (`npm test`)
 - 무결성 테스트: 8~50호봉 × 4개 직위 × 2개 계산 방식에서 NaN·음수 없음, 호봉 단조성, 공유 링크 왕복 등
-- 타입 검사·프로덕션 빌드 통과 (`npm run verify`)
+- 타입 검사·린트·프로덕션 빌드 통과 (`npm run verify`)
+- 실제 브라우저 동작 점검 13항목 통과 (`tools/e2e.mjs`)
 
 ## 처음 실행 (내 컴퓨터에서 보기)
 
@@ -26,6 +27,16 @@ npm test           # 엑셀 1원 일치 + 무결성 테스트
 npm run verify     # 테스트 + 타입 검사 + 빌드를 한 번에
 npm run build      # dist/ 폴더에 배포용 파일 생성
 npm run preview    # 빌드 결과를 http://localhost:4173 에서 확인
+```
+
+### 화면 동작 점검 (선택)
+
+`tools/e2e.mjs`는 실제 브라우저로 13가지 동작(호봉 변경, 저장 유지, 공유 링크, 되돌리기, 검증 화면 등)을 확인합니다. Playwright가 필요합니다.
+
+```bash
+npm i -D playwright && npx playwright install chromium
+npm run build && npx vite preview --port 4173 &
+CHROME=$(node -e "console.log(require('playwright').chromium.executablePath())") node tools/e2e.mjs
 ```
 
 ## 배포 (하나 고르기)

@@ -54,6 +54,24 @@ export default function App() {
     if (!linkView) saveLocal({ input, mode })
   }, [input, mode, linkView])
 
+  // 열린 탭에 공유 링크를 붙여넣은 경우(주소의 # 부분만 바뀜)에도 적용
+  useEffect(() => {
+    const onHash = () => {
+      const shared = readFromUrl()
+      if (!shared) return
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search)
+      } catch {
+        /* noop */
+      }
+      setInput(shared.input)
+      setMode(shared.mode)
+      setLinkView(true)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
   useEffect(() => {
     if (!toast) return
     const t = window.setTimeout(() => setToast(null), toast.undo ? 6000 : 2600)
