@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 
 export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
@@ -58,7 +58,6 @@ export function NumberInput({
   onChange,
   min = 0,
   max,
-  step = 1,
   suffix,
 }: {
   label: string
@@ -71,24 +70,33 @@ export function NumberInput({
   suffix?: string
 }) {
   const id = useId()
+  // 입력 중에는 글자 그대로 두고(지우고 다시 쓰기 가능), 범위 맞추기는 칸을 벗어날 때
+  const [text, setText] = useState(String(value))
+  useEffect(() => setText(String(value)), [value])
+  const commit = (raw: string) => {
+    const n = Number(raw)
+    const v = raw.trim() === '' || !Number.isFinite(n) ? min : n
+    const c = Math.max(min, max !== undefined ? Math.min(max, v) : v)
+    setText(String(c))
+    if (c !== value) onChange(c)
+  }
   return (
     <Field label={label} hint={hint} htmlFor={id}>
       <div className="relative">
         <input
           id={id}
-          type="number"
+          type="text"
           inputMode="numeric"
-          className={`${inputCls} ${suffix ? 'pr-10' : ''}`}
-          value={Number.isFinite(value) ? value : ''}
-          min={min}
-          max={max}
-          step={step}
+          autoComplete="off"
+          className={`${inputCls} tabular ${suffix ? 'pr-10' : ''}`}
+          value={text}
           onChange={(e) => {
-            const v = e.target.value === '' ? 0 : Number(e.target.value)
-            if (!Number.isFinite(v)) return
-            const lo = Math.max(min, v)
-            onChange(max !== undefined ? Math.min(max, lo) : lo)
+            const raw = e.target.value.replace(/[^0-9]/g, '')
+            setText(raw)
+            const n = Number(raw)
+            if (raw !== '' && n >= min && (max === undefined || n <= max)) onChange(n)
           }}
+          onBlur={(e) => commit(e.target.value)}
         />
         {suffix ? <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-ink-soft">{suffix}</span> : null}
       </div>

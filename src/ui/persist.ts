@@ -2,7 +2,7 @@
  * 입력값 보관: URL(공유 링크)과 브라우저 저장소(다시 열었을 때 복원).
  * 서버로는 아무것도 보내지 않는다 (CLAUDE.md 규칙 5).
  */
-import { defaultInput, type CalcMode, type SalaryInput } from '../calc'
+import { AVAILABLE_YEARS, defaultInput, type CalcMode, type SalaryInput } from '../calc'
 
 const STORAGE_KEY = 'teacher-pay:v1'
 
@@ -35,31 +35,63 @@ function diffFromDefault(input: SalaryInput): Partial<SalaryInput> {
   return out as Partial<SalaryInput>
 }
 
-/** 저장된 값을 현재 스키마에 맞춰 안전하게 복원 (모르는 키·잘못된 타입은 버린다) */
+/** 저장된 값을 현재 스키마에 맞춰 안전하게 복원 (모르는 키·잘못된 타입·범위 밖 값은 기본값으로) */
 export function sanitize(partial: unknown, year?: number): SalaryInput {
-  const base = defaultInput(year ?? 2026)
+  const y = year && AVAILABLE_YEARS.includes(year) ? year : AVAILABLE_YEARS[AVAILABLE_YEARS.length - 1]
+  const base = defaultInput(y)
   if (!partial || typeof partial !== 'object') return base
   const src = partial as Record<string, unknown>
-  const out = { ...base } as unknown as Record<string, unknown>
-  for (const [k, def] of Object.entries(base)) {
+  const r = { ...base }
+  const numOr = (k: string, lo: number, hi: number, def: number) => {
     const v = src[k]
-    if (v === undefined) continue
-    if (Array.isArray(def)) {
-      if (Array.isArray(v) && v.length === def.length && v.every((x) => typeof x === 'number' && Number.isFinite(x))) out[k] = v
-    } else if (def === null || typeof def === typeof v || v === null) {
-      if (typeof v === 'number' && !Number.isFinite(v)) continue
-      out[k] = v
-    }
+    return typeof v === 'number' && Number.isFinite(v) ? clamp(Math.round(v), lo, hi) : def
   }
-  const r = out as unknown as SalaryInput
-  r.grade = clamp(Math.round(r.grade), 8, 50)
-  r.years = clamp(Math.round(r.years), 0, 45)
-  r.taxDependents = clamp(Math.round(r.taxDependents), 1, 11)
-  if (![0.8, 1, 1.2].includes(r.taxRate)) r.taxRate = 1
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.workStart)) r.workStart = base.workStart
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.workEnd)) r.workEnd = base.workEnd
-  if (!['regular', 'fixedTerm', 'vicePrincipal', 'principal'].includes(r.teacherType)) r.teacherType = 'regular'
-  if (r.bonusGrade !== null && !['S', 'A', 'B'].includes(r.bonusGrade)) r.bonusGrade = null
+  const monthOrNull = (k: string, lo: number, def: number | null) => {
+    const v = src[k]
+    if (v === null) return null
+    return typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= 12 ? v : def
+  }
+  const bool = (k: string, def: boolean) => (typeof src[k] === 'boolean' ? (src[k] as boolean) : def)
+  const money = (k: string, def: number) => numOr(k, 0, 100000000, def)
+  const arr = (k: string, hi: number, def: number[]) => {
+    const v = src[k]
+    return Array.isArray(v) && v.length === 12 && v.every((x) => typeof x === 'number' && Number.isFinite(x)) ? v.map((x) => clamp(Math.round(x as number), 0, hi)) : def
+  }
+  if (['regular', 'fixedTerm', 'vicePrincipal', 'principal'].includes(src.teacherType as string)) r.teacherType = src.teacherType as SalaryInput['teacherType']
+  r.grade = numOr('grade', 8, 50, base.grade)
+  r.years = numOr('years', 0, 45, base.years)
+  r.stepMonth = monthOrNull('stepMonth', 2, base.stepMonth)
+  r.cert1Month = monthOrNull('cert1Month', 2, base.cert1Month)
+  r.prevH2Months = src.prevH2Months === null ? null : numOr('prevH2Months', 0, 6, base.prevH2Months ?? 6)
+  r.bonusGrade = src.bonusGrade === null ? null : ['S', 'A', 'B'].includes(src.bonusGrade as string) ? (src.bonusGrade as SalaryInput['bonusGrade']) : base.bonusGrade
+  r.bonusMonth = monthOrNull('bonusMonth', 1, base.bonusMonth)
+  r.bonusMonths = numOr('bonusMonths', 1, 12, base.bonusMonths)
+  r.seolMonth = numOr('seolMonth', 1, 6, base.seolMonth)
+  r.chuseokMonth = numOr('chuseokMonth', 7, 12, base.chuseokMonth)
+  r.homeroom = bool('homeroom', base.homeroom)
+  r.departmentHead = bool('departmentHead', base.departmentHead)
+  r.seniorTeacher = bool('seniorTeacher', base.seniorTeacher)
+  r.pensionDone = bool('pensionDone', base.pensionDone)
+  r.familyAllowance = money('familyAllowance', base.familyAllowance)
+  r.researchAllowance = money('researchAllowance', base.researchAllowance)
+  r.mealAllowance = money('mealAllowance', base.mealAllowance)
+  r.positionSupplement = money('positionSupplement', base.positionSupplement)
+  const kinds = ['none', 'special', 'counselor', 'health', 'nutrition', 'librarian', 'practical']
+  if (kinds.includes(src.specialAllowance as string)) r.specialAllowance = src.specialAllowance as SalaryInput['specialAllowance']
+  r.taxDependents = numOr('taxDependents', 1, 11, base.taxDependents)
+  r.taxRate = [0.8, 1, 1.2].includes(src.taxRate as number) ? (src.taxRate as number) : base.taxRate
+  const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v.startsWith(`${y}-`)
+  if (isDate(src.workStart)) r.workStart = src.workStart as string
+  if (isDate(src.workEnd)) r.workEnd = src.workEnd as string
+  r.attendance = arr('attendance', 15, base.attendance)
+  r.overtimeHours = arr('overtimeHours', 200, base.overtimeHours)
+  r.otherPay = arr('otherPay', 100000000, base.otherPay)
+  r.otherAllowance1 = money('otherAllowance1', base.otherAllowance1)
+  r.otherAllowance2 = money('otherAllowance2', base.otherAllowance2)
+  r.deductMutual = money('deductMutual', base.deductMutual)
+  r.deductSchoolMeal = money('deductSchoolMeal', base.deductSchoolMeal)
+  r.deductClub = money('deductClub', base.deductClub)
+  r.deductOther = money('deductOther', base.deductOther)
   return r
 }
 

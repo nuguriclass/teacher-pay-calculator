@@ -72,6 +72,13 @@ export interface YearData {
     simplified_table: TaxRow[]
   }
   calendar: { seol_month: number; chuseok_month: number; days_in_month: number[] }
+  /** 월별 실제 방식에서 쓰는 현행 규정 값 (엑셀과 다른 부분) */
+  official: {
+    longevity_addon: { min_years: number; amount: number }[]
+    longevity_extra: { min_years: number; amount: number }[]
+    national_pension: { employee_rate: number; income_cap_by_month: number[]; income_floor_by_month: number[] }
+    sources: Record<string, string>
+  }
 }
 
 const DATA: Record<number, YearData> = {

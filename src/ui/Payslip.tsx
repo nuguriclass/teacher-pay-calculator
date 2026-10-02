@@ -1,8 +1,8 @@
-import { DEDUCTION_ITEMS, PAY_ITEMS, deductionLabel, explainDeduction, explainPay, payLabel, won, type SalaryResult } from '../calc'
+import { DEDUCTION_ITEMS, PAY_ITEMS, deductionLabel, explainDeduction, explainPay, gradeLabel, payLabel, won, type SalaryResult } from '../calc'
 
 export function MonthPicker({ selected, onSelect, r }: { selected: number; onSelect: (i: number) => void; r: SalaryResult }) {
   return (
-    <div className="no-print grid grid-cols-6 gap-1 sm:grid-cols-12" role="tablist" aria-label="월 선택">
+    <div className="no-print grid grid-cols-6 gap-1 sm:grid-cols-12" role="group" aria-label="월 선택">
       {r.netPay.months.map((_, i) => {
         const active = i === selected
         const off = r.pay.base.months[i] === 0
@@ -10,8 +10,7 @@ export function MonthPicker({ selected, onSelect, r }: { selected: number; onSel
           <button
             key={i}
             type="button"
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
             onClick={() => onSelect(i)}
             className={`min-h-10 rounded-lg px-1 text-sm font-medium transition ${
               active ? 'bg-ink text-surface' : off ? 'text-ink-soft/60 hover:bg-sunken' : 'text-ink-soft hover:bg-sunken hover:text-ink'
@@ -48,7 +47,7 @@ export function Payslip({ r, month }: { r: SalaryResult; month: number }) {
     <div className="grid gap-4 md:grid-cols-2">
       <div className="rounded-xl border border-line p-4">
         <h3 className="mb-1 text-sm font-semibold text-ink-soft">
-          지급 · {r.grades[i]}호봉 · 재직 {r.years[i]}년
+          지급 · {gradeLabel(r.grades[i])} · 재직 {r.years[i]}년
         </h3>
         <ul className="divide-y divide-line">
           {pays.map((k) => (

@@ -6,7 +6,7 @@ export * from './types'
 export { defaultInput, DEFAULT_BONUS_MONTH } from './defaults'
 export { familyAllowance, FAMILY_RATES, type FamilyComposition } from './family'
 export { payLabel, deductionLabel, explainPay, explainDeduction, monthHighlights, TEACHER_TYPE_LABEL } from './explain'
-export { won, num, man, pct } from './format'
+export { won, num, man, pct, gradeLabel } from './format'
 export { AVAILABLE_YEARS, MIN_GRADE, MAX_GRADE, getYearData, baseSalary } from './data'
 export { calculateCompat, calculateStandard }
 

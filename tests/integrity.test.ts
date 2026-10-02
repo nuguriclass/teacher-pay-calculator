@@ -153,3 +153,66 @@ describe('명세서 맞춰보기', () => {
     expect(d.find((x) => x.field === 'net')!.diff).toBe(-100)
   })
 })
+
+describe('월별 실제 방식: 현행 규정 반영 (2026-10-03 검토 반영)', () => {
+  const base = defaultInput()
+  it('정근수당 가산금: 재직 5~6년은 4만 원(엑셀은 5만 원)', () => {
+    const x = { ...base, years: 5, grade: 14 }
+    expect(calculate(x, 'standard').pay.longevityAddon.months[5]).toBe(40000)
+    expect(calculate(x, 'compat').pay.longevityAddon.months[5]).toBe(50000)
+    expect(calculate({ ...x, years: 7 }, 'standard').pay.longevityAddon.months[5]).toBe(50000)
+  })
+  it('명절휴가비는 그 달 일부만 근무해도 월봉급액 60%', () => {
+    const x = { ...base, workStart: '2026-09-25' }
+    const s = calculate(x, 'standard')
+    expect(s.pay.holidayBonus.months[8]).toBe(Math.floor((3481000 * 0.6) / 10) * 10)
+  })
+  it('1일이 아닌 날 임용되면 그 달 건강보험료는 없다', () => {
+    const s = calculate({ ...base, workStart: '2026-03-31' }, 'standard')
+    expect(s.deductions.health.months[2]).toBe(0)
+    expect(s.deductions.health.months[3]).toBeGreaterThan(0)
+    expect(calculate({ ...base, workStart: '2026-03-01' }, 'standard').deductions.health.months[2]).toBeGreaterThan(0)
+  })
+  it('출근일수 15일 넘게 넣어도 정액분은 15일과 같다', () => {
+    const a = calculate({ ...base, attendance: [0, ...Array(11).fill(22)] }, 'standard')
+    const b = calculate({ ...base, attendance: [0, ...Array(11).fill(15)] }, 'standard')
+    expect(a.pay.overtimeFixed.months).toEqual(b.pay.overtimeFixed.months)
+  })
+  it('기간제 국민연금은 과세급여 평균 × 4.75% (상한 이하)', () => {
+    const s = calculate({ ...base, teacherType: 'fixedTerm', grade: 20 }, 'standard')
+    const p = s.deductions.pension.months[5]
+    expect(p).toBeGreaterThan(150000)
+    expect(p).toBeLessThanOrEqual(Math.floor(6370000 * 0.0475))
+  })
+  it('상여가 있는 달 소득세는 그 달 전체를 간이세액표에 넣는 것보다 적다', async () => {
+    const { getYearData } = await import('../src/calc')
+    const s = calculate(base, 'standard')
+    const i = s.pay.performanceBonus.months.findIndex((v) => v > 0)
+    const d = getYearData(2026)
+    const rows = d.income_tax.simplified_table
+    const taxable = s.grossPay.months[i] - Math.min(s.pay.meal.months[i], 200000) - Math.min(s.pay.research.months[i], 200000)
+    const naive = [...rows].reverse().find((r) => r.from_krw <= taxable)!.by_dependents[0]
+    expect(s.deductions.incomeTax.months[i]).toBeLessThan(naive)
+    expect(s.deductions.incomeTax.months[i]).toBeGreaterThan(s.deductions.incomeTax.months[i + 1])
+  })
+  it('근무일이 너무 적어 실수령이 마이너스면 안내한다', () => {
+    const s = calculate({ ...base, workStart: '2026-03-31', years: 0, grade: 9 }, 'compat')
+    expect(s.warnings.map((w) => w.code)).toContain('negative-net')
+  })
+})
+
+describe('저장값 범위 점검', () => {
+  it('범위 밖 값은 고치거나 기본값으로 돌린다', () => {
+    const r = sanitize({ prevH2Months: 60, stepMonth: 99, bonusMonth: 30, seolMonth: 0, bonusMonths: 0, mealAllowance: -500000, cert1Month: 'x', specialAllowance: 'hack', year: 2027 }, 2027)
+    expect(r.prevH2Months).toBe(6)
+    expect(r.stepMonth).toBeNull()
+    expect(r.bonusMonth).toBe(4)
+    expect(r.seolMonth).toBe(1)
+    expect(r.bonusMonths).toBe(1)
+    expect(r.mealAllowance).toBe(0)
+    expect(r.cert1Month).toBeNull()
+    expect(r.specialAllowance).toBe('none')
+    expect(r.year).toBe(2026)
+    expect(() => calculate(r)).not.toThrow()
+  })
+})

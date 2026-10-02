@@ -21,10 +21,10 @@ export function DetailSettings({ input, set }: { input: SalaryInput; set: Set })
         />
         <Select<number>
           label="1급 정교사 자격으로 호봉이 오르는 달"
-          hint="1정 연수를 마치고 호봉이 1 더 오르는 달. 해당 없으면 그대로 두세요"
+          hint="1정 연수를 마치고 호봉이 1 더 오르는 달. 1월에 올랐다면 1월 1일 호봉에 이미 들어 있으니 '해당 없음'"
           value={input.cert1Month ?? 0}
           onChange={(v) => set({ cert1Month: v === 0 ? null : v })}
-          options={monthOptions('해당 없음')}
+          options={monthOptions('해당 없음').filter((o) => o.value !== 1)}
         />
         <Select<number>
           label="작년 7~12월 중 급여를 받은 달 수"
@@ -183,7 +183,7 @@ function MonthlyGrid({ input, set }: { input: SalaryInput; set: Set }) {
   return (
     <div className="sm:col-span-2">
       <p className="mb-3 text-sm leading-relaxed text-ink-soft">
-        각 달 급여에는 <strong className="text-ink">지난달</strong> 출근일수와 초과근무시간이 반영됩니다. 출근일수가 15일 이상이면 정액분(10시간)을 모두 받습니다.
+        각 달 급여에는 <strong className="text-ink">지난달</strong> 출근일수와 초과근무시간이 반영됩니다. 출근일수는 15일 이상이면 15로 넣으세요(정액분 10시간을 모두 받습니다).
         조퇴·외출·지각한 날은 빼고 셉니다. 기본값은 방학을 반영한 예시입니다.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -217,10 +217,10 @@ function MonthlyGrid({ input, set }: { input: SalaryInput; set: Set }) {
                           type="number"
                           inputMode="numeric"
                           min={0}
-                          max={key === 'attendance' ? 31 : 200}
+                          max={key === 'attendance' ? 15 : 200}
                           className="h-10 w-full rounded-md border border-line bg-surface px-2 text-center text-base text-ink outline-none focus:border-accent"
                           value={input[key][i]}
-                          onChange={(e) => update(key, i, Math.min(key === 'attendance' ? 31 : 200, Number(e.target.value || 0)))}
+                          onChange={(e) => update(key, i, Math.min(key === 'attendance' ? 15 : 200, Number(e.target.value || 0)))}
                         />
                       </td>
                     ))}

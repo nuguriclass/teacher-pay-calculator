@@ -21,7 +21,7 @@ export default function Verification() {
           {allOk ? '✓ ' : '✕ '}엑셀 값 {num(checked)}개 중 {num(matched)}개가 1원까지 같습니다
         </p>
         <p className="mt-1 text-sm text-ink-soft">
-          엑셀 「2026년 교원봉급표 급여명세서프로그램 ver19」에 아래 30가지 조건을 넣고 계산한 12개월 × {items}개 항목 값을, 지금 이 브라우저에서 다시 계산해 비교했습니다 ({ms}ms).
+          엑셀 「2026년 교원봉급표 급여명세서프로그램 ver19」 파일에 아래 30가지 조건을 넣고 LibreOffice로 재계산한 12개월 × {items}개 항목 값을, 지금 이 브라우저에서 다시 계산해 비교했습니다({ms}ms). 재계산 결과는 엑셀에 저장된 기본 설정 값 497개와 모두 같습니다.
         </p>
       </div>
       <ul className="divide-y divide-line rounded-xl border border-line">

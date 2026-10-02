@@ -18,3 +18,8 @@ export function man(n: number): string {
 export function pct(r: number): string {
   return `${Math.round(r * 1000) / 10}%`
 }
+
+/** 41~50호봉은 '40호봉 + 근속가봉 n회' (교원 최고 호봉은 40호봉) */
+export function gradeLabel(g: number): string {
+  return g > 40 ? `40호봉+가봉${g - 40}` : `${g}호봉`
+}

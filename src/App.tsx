@@ -18,7 +18,15 @@ const Verification = lazy(() => import('./ui/Verification'))
 
 function initialState(): { input: SalaryInput; mode: CalcMode; fromLink: boolean } {
   const fromUrl = readFromUrl()
-  if (fromUrl) return { ...fromUrl, fromLink: true }
+  if (fromUrl) {
+    // 링크로 받은 조건은 한 번만 적용하고 주소를 정리한다 (새로고침해도 내 수정이 유지되도록)
+    try {
+      history.replaceState(null, '', window.location.pathname + window.location.search)
+    } catch {
+      /* noop */
+    }
+    return { ...fromUrl, fromLink: true }
+  }
   const local = loadLocal()
   if (local) return { ...local, fromLink: false }
   return { input: defaultInput(), mode: 'compat', fromLink: false }
@@ -61,7 +69,8 @@ export default function App() {
       }
       await navigator.clipboard.writeText(url)
       setToast('링크를 복사했습니다. 붙여넣어 공유하세요')
-    } catch {
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return // 공유 창을 닫은 경우
       window.prompt('아래 링크를 복사하세요', url)
     }
   }
@@ -92,7 +101,7 @@ export default function App() {
         </div>
         <div className="mx-auto flex max-w-5xl flex-wrap gap-2 px-4 pb-4 sm:px-6">
           <Badge tone="accent">{input.year}년 봉급표 기준</Badge>
-          <Badge tone="good">엑셀 ver19와 1원까지 일치 검증</Badge>
+          {mode === 'compat' ? <Badge tone="good">엑셀 ver19와 1원까지 일치 검증</Badge> : <Badge>월별 실제 방식(참고값)</Badge>}
           <Badge>입력값은 이 기기에만 저장</Badge>
         </div>
       </header>
@@ -156,7 +165,7 @@ export default function App() {
         <Card
           id="verify"
           title="엑셀과 정말 같은가요?"
-          subtitle="엑셀 파일로 계산한 정답 30세트를 이 기기에서 바로 다시 계산해 확인합니다"
+          subtitle="엑셀 파일에 30가지 조건을 넣어 얻은 정답을 이 기기에서 바로 다시 계산해 확인합니다"
           actions={
             !showVerify ? (
               <Button variant="primary" onClick={() => setShowVerify(true)}>

@@ -1,4 +1,4 @@
-import { DEDUCTION_ITEMS, PAY_ITEMS, deductionLabel, num, payLabel, type SalaryResult } from '../calc'
+import { DEDUCTION_ITEMS, PAY_ITEMS, deductionLabel, gradeLabel, num, payLabel, type SalaryResult } from '../calc'
 
 export function MonthTable({ r, selected, onSelect }: { r: SalaryResult; selected: number; onSelect: (i: number) => void }) {
   const payRows = PAY_ITEMS.filter((k) => r.pay[k].months.some((v) => v !== 0))
@@ -34,7 +34,7 @@ export function MonthTable({ r, selected, onSelect }: { r: SalaryResult; selecte
             </th>
             {r.grades.map((g, i) => (
               <td key={i} className={colCls(i)}>
-                {r.pay.base.months[i] ? `${g} · ${r.years[i]}` : ''}
+                {r.pay.base.months[i] ? `${gradeLabel(g).replace('호봉', '')} · ${r.years[i]}` : ''}
               </td>
             ))}
             <td />

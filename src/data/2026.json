@@ -13356,5 +13356,81 @@
   ],
   "work_recognition_min_days": 15
  },
- "schema_version": 1
+ "schema_version": 1,
+ "official": {
+  "longevity_addon": [
+   {
+    "min_years": 0,
+    "amount": 30000
+   },
+   {
+    "min_years": 5,
+    "amount": 40000
+   },
+   {
+    "min_years": 7,
+    "amount": 50000
+   },
+   {
+    "min_years": 10,
+    "amount": 60000
+   },
+   {
+    "min_years": 15,
+    "amount": 80000
+   },
+   {
+    "min_years": 20,
+    "amount": 100000
+   }
+  ],
+  "longevity_extra": [
+   {
+    "min_years": 20,
+    "amount": 10000
+   },
+   {
+    "min_years": 25,
+    "amount": 30000
+   }
+  ],
+  "national_pension": {
+   "employee_rate": 0.0475,
+   "income_cap_by_month": [
+    6370000,
+    6370000,
+    6370000,
+    6370000,
+    6370000,
+    6370000,
+    6590000,
+    6590000,
+    6590000,
+    6590000,
+    6590000,
+    6590000
+   ],
+   "income_floor_by_month": [
+    400000,
+    400000,
+    400000,
+    400000,
+    400000,
+    400000,
+    410000,
+    410000,
+    410000,
+    410000,
+    410000,
+    410000
+   ]
+  },
+  "sources": {
+   "longevity_addon": "공무원수당 등에 관한 규정 [별표 2] 정근수당 지급구분표 (2025.1.3. 개정) https://www.law.go.kr/LSW//flDownload.do?gubun=&flSeq=160426233&bylClsCd=110201",
+   "holiday_bonus": "명절휴가비: 기준일 현재 재직자에게 월봉급액의 60% (공무원수당 등에 관한 규정 제18조의3)",
+   "national_pension": "2026년 국민연금 보험료율 9.5%(근로자 4.75%), 기준소득월액 상한 637만(~2026.6)·659만(2026.7~), 하한 40만·41만 https://www.hrsideteam.com/social-insurance-rates",
+   "health": "2026년 건강보험료율 7.19%(근로자 3.595%) 보건복지부 2025.8.28",
+   "salary_check": "9·10·15·20·21·25·29·30·35·40호봉 외부 정리표와 일치 (mnt.kr 2026 교사 호봉표)"
+  }
+ }
 }

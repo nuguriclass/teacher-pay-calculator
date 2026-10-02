@@ -13,7 +13,15 @@ export function BasicForm({ input, set }: { input: SalaryInput; set: Set }) {
         <Segmented<TeacherType>
           label="어떤 자리에서 근무하시나요?"
           value={input.teacherType}
-          onChange={(v) => set({ teacherType: v })}
+          onChange={(v) =>
+            set(
+              v === 'fixedTerm'
+                ? { teacherType: v, pensionDone: false }
+                : v === 'vicePrincipal' || v === 'principal'
+                  ? { teacherType: v, homeroom: false, departmentHead: false }
+                  : { teacherType: v },
+            )
+          }
           options={[
             { value: 'regular', label: '정교사' },
             { value: 'fixedTerm', label: '기간제' },

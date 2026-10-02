@@ -11,15 +11,23 @@ export function About() {
           <h3 className="font-semibold text-ink">어디서 온 숫자인가요?</h3>
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
-              계산 방식과 호봉표·수당 단가는 교사들이 써 온 엑셀 「{SITE.sourceWorkbook}」을 그대로 옮겼습니다. 엑셀에 30가지 경우를 넣어 나온 값과 이 사이트 결과가 모든 항목에서 1원까지
-              같은지 자동으로 검사합니다.
+              계산 방식과 호봉표·수당 단가는 교사들이 써 온 엑셀 「{SITE.sourceWorkbook}」을 그대로 옮겼습니다. 엑셀 파일에 30가지 조건을 넣어 계산한 값(LibreOffice로 재계산, 기본 설정은 엑셀에 저장된 값 497개와 일치 확인)과
+              이 사이트 결과가 모든 항목에서 1원까지 같은지 자동으로 검사합니다.
             </li>
             <li>
-              2026년 봉급 인상률 {Math.round(d.raise_rate * 1000) / 10}%(9~12호봉은 추가 인상), 정액급식비 월 16만 원, 건강보험료율 7.19%를 반영했습니다 (
+              2026년 봉급 인상률 {Math.round(d.raise_rate * 1000) / 10}%(9~12호봉은 추가 인상)는 엑셀 값이며, 9·10·15·20·21·25·29·30·35·40호봉 본봉이 공개된 2026 호봉표와 같은지 확인했습니다. 41~50호봉은
+              40호봉에 근속가봉(월 81,000원)을 1~10회 더한 값입니다.
+            </li>
+            <li>
+              건강보험료율 7.19%(본인 3.595%)는{' '}
               <a className="text-accent underline underline-offset-2" href="https://eiec.kdi.re.kr/policy/materialView.do?num=270329" target="_blank" rel="noreferrer">
                 보건복지부 발표
               </a>
-              ).
+              , 정근수당 지급률·가산금은{' '}
+              <a className="text-accent underline underline-offset-2" href="https://www.law.go.kr/LSW//flDownload.do?gubun=&flSeq=160426233&bylClsCd=110201" target="_blank" rel="noreferrer">
+                공무원수당 등에 관한 규정 별표 2
+              </a>
+              를 따릅니다. 엑셀은 재직 5~6년 가산금을 5만 원으로 계산하지만 현행 규정은 4만 원입니다(월별 실제 방식에 반영).
             </li>
             <li>
               가족수당 도우미는 인사혁신처 안내 금액(배우자 4만·첫째 5만·둘째 8만·셋째부터 12만 원)을 씁니다 (
