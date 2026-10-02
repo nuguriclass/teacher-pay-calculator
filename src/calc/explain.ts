@@ -1,0 +1,200 @@
+/**
+ * 항목 이름과 "왜 이 금액?" 설명 문장.
+ * 화면은 문장만 받아서 보여준다(계산식은 여기와 compat.ts에만 있다).
+ */
+import { baseSalary, getYearData, overtimeUnit, pensionContribution } from './data'
+import { longevityRate } from './compat'
+import { won, pct } from './format'
+import type { DeductionItem, PayItem, SalaryResult, TeacherType } from './types'
+
+export const TEACHER_TYPE_LABEL: Record<TeacherType, string> = {
+  regular: '정교사',
+  fixedTerm: '기간제 교사',
+  vicePrincipal: '교감',
+  principal: '교장',
+}
+
+const SPECIAL_LABEL: Record<string, string> = {
+  none: '특수업무수당',
+  special: '특수교사 수당',
+  counselor: '상담교사 수당',
+  health: '보건교사 수당',
+  nutrition: '영양교사 수당',
+  librarian: '사서교사 수당',
+  practical: '실과 수당',
+}
+
+export function payLabel(item: PayItem, r: SalaryResult): string {
+  const t = r.input.teacherType
+  switch (item) {
+    case 'base':
+      return '본봉'
+    case 'longevity':
+      return '정근수당'
+    case 'longevityAddon':
+      return '정근수당 가산금'
+    case 'longevityExtra':
+      return '정근수당 추가가산금'
+    case 'performanceBonus':
+      return '성과상여금'
+    case 'meal':
+      return '정액급식비'
+    case 'holidayBonus':
+      return '명절휴가비'
+    case 'teaching':
+      return '교직수당'
+    case 'positionAllowance':
+      return t === 'vicePrincipal' ? '교감 직급보조비' : t === 'principal' ? '교장 직급보조비' : '담임수당'
+    case 'managementAllowance':
+      return t === 'principal' ? '관리업무수당' : '보직교사수당(부장)'
+    case 'positionSupplement':
+      return '보전·직책수당'
+    case 'family':
+      return '가족수당'
+    case 'research':
+      return '교원연구비'
+    case 'otherPay':
+      return '기타 지급'
+    case 'senior':
+      return '원로교사수당'
+    case 'special':
+      return SPECIAL_LABEL[r.input.specialAllowance] ?? '특수업무수당'
+    case 'overtimeFixed':
+      return '시간외근무수당(정액)'
+    case 'overtimeHoursRaw':
+      return '엑셀 합산 차이(초과근무 시간 수)'
+    case 'overtime':
+      return '시간외근무수당(초과)'
+    case 'otherAllowance1':
+      return '기타 수당 1'
+    case 'otherAllowance2':
+      return '기타 수당 2'
+  }
+}
+
+export function deductionLabel(item: DeductionItem, r: SalaryResult): string {
+  switch (item) {
+    case 'incomeTax':
+      return '소득세'
+    case 'localTax':
+      return '지방소득세'
+    case 'pension':
+      return r.input.teacherType === 'fixedTerm' ? '국민연금' : '일반기여금(공무원연금)'
+    case 'health':
+      return '건강보험'
+    case 'longTermCare':
+      return '노인장기요양보험'
+    case 'employment':
+      return '고용보험'
+    case 'deductMutual':
+      return '교직원공제회비'
+    case 'deductSchoolMeal':
+      return '학교 급식비'
+    case 'deductClub':
+      return '상조회비'
+    case 'deductOther':
+      return '기타 공제'
+  }
+}
+
+function prorate(r: SalaryResult, i: number): string {
+  const w = r.workDays[i]
+  const f = r.fullDays[i]
+  return w >= f ? '' : ` × 근무 ${w}일/${f}일`
+}
+
+export function explainPay(item: PayItem, r: SalaryResult, i: number): string {
+  const d = getYearData(r.input.year)
+  const g = r.grades[i]
+  const y = r.years[i]
+  const v = r.pay[item].months[i]
+  if (!v) return ''
+  switch (item) {
+    case 'base':
+      return `${g}호봉 본봉 ${won(baseSalary(d, g))}${prorate(r, i)}`
+    case 'longevity':
+      if (i === 0)
+        return `본봉 × ${pct(longevityRate(y))}(재직 ${y}년) × 전년 7~12월 근무 ${r.input.prevH2Months ?? 0}개월 ÷ 6. 1월·7월에 받습니다`
+      return `본봉 × ${pct(longevityRate(y))}(재직 ${y}년) × 1~6월 중 15일 이상 근무한 달 수 ÷ 6. 1월·7월에 받습니다`
+    case 'longevityAddon':
+      return y < 5 ? '재직 5년 미만: 월 3만 원' : `재직 ${y}년 구간 월 가산금${prorate(r, i)} (5년 5만·10년 6만·15년 8만·20년 10만)`
+    case 'longevityExtra':
+      return y >= 25 ? '재직 25년 이상: 월 3만 원' : '재직 20년 이상: 월 1만 원'
+    case 'performanceBonus':
+      return `${r.input.bonusGrade}등급 ${TEACHER_TYPE_LABEL[r.input.teacherType]} 기준 금액(전년 지급액 × 본봉 인상 비율). 확정 금액과 다를 수 있습니다`
+    case 'meal':
+      return `월 ${won(r.input.mealAllowance)}${prorate(r, i)}`
+    case 'holidayBonus':
+      return `${i + 1 === r.input.seolMonth ? '설' : '추석'}이 있는 달: 본봉 × 60%`
+    case 'teaching':
+      return `월 ${won(d.allowances.teaching)}${prorate(r, i)}`
+    case 'positionAllowance':
+      return `월 ${won(r.input.teacherType === 'vicePrincipal' ? d.allowances.vice_principal_position : r.input.teacherType === 'principal' ? d.allowances.principal_position : d.allowances.homeroom)}${prorate(r, i)}`
+    case 'managementAllowance':
+      return r.input.teacherType === 'principal' ? `본봉 × 7.8%${prorate(r, i)}` : `월 ${won(d.allowances.department_head)}${prorate(r, i)}`
+    case 'positionSupplement':
+      return `월 ${won(r.input.positionSupplement)}${prorate(r, i)}`
+    case 'family':
+      return `월 ${won(r.input.familyAllowance)}${prorate(r, i)} (배우자 4만·첫째 5만·둘째 8만·셋째부터 12만·그 밖의 가족 2만)`
+    case 'research':
+      return y < 5 ? '재직 5년 미만: 월 75,000원' : `월 ${won(r.input.researchAllowance)}${prorate(r, i)}`
+    case 'otherPay':
+      return '직접 입력한 금액'
+    case 'senior':
+      return `월 50,000원${prorate(r, i)} (교육경력 30년 이상·만 55세 이상)`
+    case 'special':
+      return '월 정액 (일할 계산 없음)'
+    case 'overtimeFixed': {
+      const unit = overtimeUnit(d, r.input.teacherType, r.grades[Math.max(0, i - 1)])
+      const june = r.mode === 'compat' && i === 5 ? ' × 2(엑셀: 6월 보정)' : ''
+      return `시간당 ${won(Math.round(unit))} × 10시간 × 전월 출근 ${r.input.attendance[i] ?? 0}일 ÷ 15${june}`
+    }
+    case 'overtimeHoursRaw':
+      return '엑셀 원본은 초과근무 "시간" 입력값이 지급합계에 원 단위로 더해집니다. 엑셀 호환 모드에서만 나타납니다'
+    case 'overtime': {
+      const unit = overtimeUnit(d, r.input.teacherType, r.grades[Math.max(0, i - 1)])
+      return `전월 초과근무 ${r.input.overtimeHours[i]}시간 × 시간당 ${won(Math.round(unit))}`
+    }
+    case 'otherAllowance1':
+    case 'otherAllowance2':
+      return '매월 같은 금액으로 직접 입력한 수당'
+  }
+}
+
+export function explainDeduction(item: DeductionItem, r: SalaryResult, i: number): string {
+  const d = getYearData(r.input.year)
+  const v = r.deductions[item].months[i]
+  if (!v) return ''
+  const rate = r.input.taxRate === 1 ? '' : ` × 징수율 ${pct(r.input.taxRate)}`
+  switch (item) {
+    case 'incomeTax':
+      return r.mode === 'compat'
+        ? `연간 지급액을 월 평균한 ${won(r.taxBase[i])}을 ${d.income_tax.simplified_table_year}년 간이세액표(공제가족 ${r.input.taxDependents}명)에 대입 × 월별 보정계수 ${d.income_tax.excel_monthly_factor[i]}${rate}`
+        : `이달 과세급여 ${won(r.taxBase[i])}(식대·연구비 비과세 제외)을 간이세액표(공제가족 ${r.input.taxDependents}명)에 대입${rate}`
+    case 'localTax':
+      return '소득세 × 10%'
+    case 'pension':
+      return r.input.teacherType === 'fixedTerm'
+        ? '기준소득월액 × 4.5% (엑셀 4대보험 시트 방식)'
+        : `기준소득월액 × 9% (${r.grades[i]}호봉 기여금 ${won(pensionContribution(d, r.grades[i]))} 기준)`
+    case 'health':
+      return r.mode === 'compat'
+        ? '엑셀 근사식: 기여금 × 96% × 7.19% ÷ 2 × 12'
+        : '보수월액(근무한 달 과세급여 평균) × 3.595%'
+    case 'longTermCare':
+      return '건강보험료 × 13.14%'
+    case 'employment':
+      return '보수 × 0.9% (기간제 교사)'
+    default:
+      return '직접 입력한 월 공제액'
+  }
+}
+
+/** 그 달이 평달보다 많은 이유 (차트 표시용) */
+export function monthHighlights(r: SalaryResult, i: number): string[] {
+  const out: string[] = []
+  if (r.pay.longevity.months[i]) out.push('정근수당')
+  if (r.pay.holidayBonus.months[i]) out.push('명절휴가비')
+  if (r.pay.performanceBonus.months[i]) out.push('성과상여금')
+  return out
+}

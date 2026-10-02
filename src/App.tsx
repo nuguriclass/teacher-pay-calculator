@@ -1,122 +1,160 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { calculate, defaultInput, man, won, type CalcMode, type SalaryInput } from './calc'
+import { BasicForm } from './ui/BasicForm'
+import { DetailSettings } from './ui/DetailSettings'
+import { Badge, Button, Card } from './ui/layout'
+import { ModePanel } from './ui/ModePanel'
+import { MonthlyChart } from './ui/MonthlyChart'
+import { MonthTable } from './ui/MonthTable'
+import { MonthPicker, Payslip } from './ui/Payslip'
+import { Scenarios } from './ui/Scenarios'
+import { Summary } from './ui/Summary'
+import { About } from './ui/About'
+import { clearLocal, loadLocal, readFromUrl, saveLocal, shareUrl } from './ui/persist'
+import { SITE } from './ui/site'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function initialState(): { input: SalaryInput; mode: CalcMode; fromLink: boolean } {
+  const fromUrl = readFromUrl()
+  if (fromUrl) return { ...fromUrl, fromLink: true }
+  const local = loadLocal()
+  if (local) return { ...local, fromLink: false }
+  return { input: defaultInput(), mode: 'compat', fromLink: false }
 }
 
-export default App
+export default function App() {
+  const init = useRef(initialState())
+  const [input, setInput] = useState<SalaryInput>(init.current.input)
+  const [mode, setMode] = useState<CalcMode>(init.current.mode)
+  const [month, setMonth] = useState(() => {
+    const now = new Date()
+    return now.getFullYear() === init.current.input.year ? now.getMonth() : 0
+  })
+  const [toast, setToast] = useState<string | null>(init.current.fromLink ? '공유받은 조건으로 계산했습니다' : null)
+
+  const result = useMemo(() => calculate(input, mode), [input, mode])
+  const set = useCallback((patch: Partial<SalaryInput>) => setInput((prev) => ({ ...prev, ...patch })), [])
+
+  useEffect(() => {
+    saveLocal({ input, mode })
+  }, [input, mode])
+
+  useEffect(() => {
+    if (!toast) return
+    const t = window.setTimeout(() => setToast(null), 2600)
+    return () => window.clearTimeout(t)
+  }, [toast])
+
+  useEffect(() => {
+    document.title = `${SITE.name} · 월평균 ${man(result.averageNetPay)}원`
+  }, [result.averageNetPay])
+
+  const share = async () => {
+    const url = shareUrl({ input, mode })
+    try {
+      if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+        await navigator.share({ title: SITE.name, text: `내 조건의 ${input.year}년 월급 계산`, url })
+        return
+      }
+      await navigator.clipboard.writeText(url)
+      setToast('링크를 복사했습니다. 붙여넣어 공유하세요')
+    } catch {
+      window.prompt('아래 링크를 복사하세요', url)
+    }
+  }
+
+  const reset = () => {
+    clearLocal()
+    history.replaceState(null, '', window.location.pathname + window.location.search)
+    setInput(defaultInput())
+    setMode('compat')
+    setToast('처음 상태로 되돌렸습니다')
+  }
+
+  return (
+    <div className="min-h-dvh">
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{SITE.name}</h1>
+            <p className="text-sm text-ink-soft">{SITE.tagline}</p>
+          </div>
+          <div className="no-print flex flex-wrap gap-2">
+            <Button variant="primary" onClick={share}>
+              링크로 공유
+            </Button>
+            <Button onClick={() => window.print()}>인쇄·PDF</Button>
+            <Button onClick={reset}>처음부터</Button>
+          </div>
+        </div>
+        <div className="mx-auto flex max-w-5xl flex-wrap gap-2 px-4 pb-4 sm:px-6">
+          <Badge tone="accent">{input.year}년 봉급표 기준</Badge>
+          <Badge tone="good">엑셀 ver19와 1원까지 일치 검증</Badge>
+          <Badge>입력값은 이 기기에만 저장</Badge>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
+        <Card title="내 조건" subtitle="네 가지만 답하면 바로 계산됩니다. 나머지는 아래 '자세히 설정'에서 바꿀 수 있습니다">
+          <BasicForm input={input} set={set} />
+        </Card>
+
+        <Card title={`${input.year}년 내 월급 한눈에`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '월별 실제 방식으로 계산 (참고값)'}>
+          <Summary r={result} />
+          {result.warnings.length ? (
+            <ul className="mt-4 space-y-1 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm text-ink" role="status">
+              {result.warnings.map((w, i) => (
+                <li key={i}>⚠ {w.message}</li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="mt-5">
+            <MonthlyChart r={result} selected={month} onSelect={setMonth} />
+          </div>
+        </Card>
+
+        <Card title="자세히 설정" subtitle="급여명세서와 맞춰 보려면 여기 값을 조정하세요">
+          <DetailSettings input={input} set={set} />
+        </Card>
+
+        <Card id="payslip-anchor" title={`${month + 1}월 급여명세서`} subtitle="항목 아래 작은 글씨가 그 금액이 나온 이유입니다">
+          <MonthPicker r={result} selected={month} onSelect={setMonth} />
+          <div className="mt-4">
+            <Payslip r={result} month={month} />
+          </div>
+        </Card>
+
+        <Card title="12개월 전체 표" subtitle="월 이름을 누르면 그 달 명세서로 이동합니다. 옆으로 밀어서 보세요" className="print-break">
+          <MonthTable
+            r={result}
+            selected={month}
+            onSelect={(i) => {
+              setMonth(i)
+              document.getElementById('payslip-anchor')?.scrollIntoView({ behavior: 'smooth' })
+            }}
+          />
+        </Card>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <Card title="이렇게 바뀌면?" subtitle="지금 조건에서 하나만 바꿨을 때 연간 실수령액 차이">
+            <Scenarios input={input} mode={mode} />
+          </Card>
+          <Card title="계산 방식">
+            <ModePanel input={input} mode={mode} onMode={setMode} />
+          </Card>
+        </div>
+
+        <About />
+      </main>
+
+      <footer className="border-t border-line py-6 text-center text-xs text-ink-soft">
+        {SITE.name} v{SITE.version} · 연간 실수령 {won(result.netPay.total)} · 계산은 모두 이 브라우저 안에서 이뤄집니다
+      </footer>
+
+      {toast ? (
+        <div role="status" aria-live="polite" className="no-print fixed inset-x-0 bottom-4 z-50 mx-auto w-fit max-w-[90vw] rounded-full bg-ink px-4 py-2.5 text-sm text-surface shadow-lg">
+          {toast}
+        </div>
+      ) : null}
+    </div>
+  )
+}

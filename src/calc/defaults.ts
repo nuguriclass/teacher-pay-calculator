@@ -1,0 +1,53 @@
+import { getYearData } from './data'
+import type { SalaryInput } from './types'
+
+/** 성과급 지급월 기본값 (교원 성과상여금은 보통 3~5월 지급) */
+export const DEFAULT_BONUS_MONTH = 4
+
+/**
+ * 처음 화면에 보이는 기본값.
+ * 엑셀 ver19 기본 설정을 따르되, 1월 정근수당 계산에 쓰는 '전년 7~12월 급여 개월'은
+ * 계속 근무하는 교사가 대부분이므로 6개월로 둔다(엑셀 기본값 7 = 정근수당 없음).
+ * 성과급은 정교사 대부분이 받으므로 A등급·4월 지급을 기본으로 둔다(엑셀 기본값은 '해당없음').
+ * 전월 출근일수 기본값은 엑셀 예시값(방학 반영: 1월분 0일, 7월분 10일, 8월분 7일 등)이다.
+ */
+export function defaultInput(year = 2026): SalaryInput {
+  const d = getYearData(year)
+  return {
+    year,
+    teacherType: 'regular',
+    grade: 20,
+    years: 10,
+    stepMonth: null,
+    cert1Month: null,
+    prevH2Months: 6,
+    bonusGrade: 'A',
+    bonusMonth: DEFAULT_BONUS_MONTH,
+    bonusMonths: 12,
+    seolMonth: d.calendar.seol_month,
+    chuseokMonth: d.calendar.chuseok_month,
+    homeroom: true,
+    departmentHead: false,
+    seniorTeacher: false,
+    pensionDone: false,
+    familyAllowance: 0,
+    researchAllowance: 75000,
+    mealAllowance: 160000,
+    positionSupplement: 0,
+    specialAllowance: 'none',
+    taxDependents: 1,
+    taxRate: 1,
+    workStart: `${year}-01-01`,
+    workEnd: `${year}-12-31`,
+    attendance: [0, 0, 5, 15, 15, 15, 15, 10, 7, 15, 15, 15],
+    overtimeHours: Array(12).fill(0),
+    otherPay: Array(12).fill(0),
+    otherAllowance1: 0,
+    otherAllowance2: 0,
+    deductMutual: 0,
+    deductSchoolMeal: 0,
+    deductClub: 0,
+    deductOther: 0,
+  }
+}
+

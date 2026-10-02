@@ -1,0 +1,170 @@
+import { useId, type ReactNode } from 'react'
+
+export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={htmlFor} className="text-sm font-medium text-ink">
+        {label}
+      </label>
+      {children}
+      {hint ? <p className="text-xs leading-relaxed text-ink-soft">{hint}</p> : null}
+    </div>
+  )
+}
+
+const inputCls =
+  'h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:opacity-50'
+
+export function Select<T extends string | number>({
+  label,
+  hint,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  hint?: ReactNode
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (v: T) => void
+}) {
+  const id = useId()
+  return (
+    <Field label={label} hint={hint} htmlFor={id}>
+      <select
+        id={id}
+        className={inputCls}
+        value={String(value)}
+        onChange={(e) => {
+          const raw = e.target.value
+          const found = options.find((o) => String(o.value) === raw)
+          if (found) onChange(found.value)
+        }}
+      >
+        {options.map((o) => (
+          <option key={String(o.value)} value={String(o.value)}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  )
+}
+
+export function NumberInput({
+  label,
+  hint,
+  value,
+  onChange,
+  min = 0,
+  max,
+  step = 1,
+  suffix,
+}: {
+  label: string
+  hint?: ReactNode
+  value: number
+  onChange: (v: number) => void
+  min?: number
+  max?: number
+  step?: number
+  suffix?: string
+}) {
+  const id = useId()
+  return (
+    <Field label={label} hint={hint} htmlFor={id}>
+      <div className="relative">
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          className={`${inputCls} ${suffix ? 'pr-10' : ''}`}
+          value={Number.isFinite(value) ? value : ''}
+          min={min}
+          max={max}
+          step={step}
+          onChange={(e) => {
+            const v = e.target.value === '' ? 0 : Number(e.target.value)
+            if (!Number.isFinite(v)) return
+            const lo = Math.max(min, v)
+            onChange(max !== undefined ? Math.min(max, lo) : lo)
+          }}
+        />
+        {suffix ? <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-ink-soft">{suffix}</span> : null}
+      </div>
+    </Field>
+  )
+}
+
+export function DateInput({ label, hint, value, onChange, min, max }: { label: string; hint?: ReactNode; value: string; onChange: (v: string) => void; min?: string; max?: string }) {
+  const id = useId()
+  return (
+    <Field label={label} hint={hint} htmlFor={id}>
+      <input id={id} type="date" className={inputCls} value={value} min={min} max={max} onChange={(e) => e.target.value && onChange(e.target.value)} />
+    </Field>
+  )
+}
+
+export function Segmented<T extends string | number | boolean>({
+  label,
+  hint,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  hint?: ReactNode
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (v: T) => void
+}) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-1.5" role="radiogroup" aria-labelledby={id}>
+      <span id={id} className="text-sm font-medium text-ink">
+        {label}
+      </span>
+      <div className="flex flex-wrap gap-1 rounded-xl bg-sunken p-1">
+        {options.map((o) => {
+          const active = o.value === value
+          return (
+            <button
+              key={String(o.value)}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(o.value)}
+              className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-medium transition ${
+                active ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-ink-soft hover:text-ink'
+              }`}
+            >
+              {o.label}
+            </button>
+          )
+        })}
+      </div>
+      {hint ? <p className="text-xs leading-relaxed text-ink-soft">{hint}</p> : null}
+    </div>
+  )
+}
+
+export function YesNo({ label, hint, value, onChange }: { label: string; hint?: ReactNode; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Segmented
+      label={label}
+      hint={hint}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: true, label: '예' },
+        { value: false, label: '아니요' },
+      ]}
+    />
+  )
+}
+
+export const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
+export function monthOptions(none?: string) {
+  const opts: { value: number; label: string }[] = MONTHS.map((m) => ({ value: m, label: `${m}월` }))
+  return none ? [{ value: 0, label: none }, ...opts] : opts
+}
