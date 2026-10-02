@@ -4,11 +4,7 @@ import { runVerification } from '../verify/run'
 
 /** 엑셀 정답지 30세트를 이 브라우저에서 다시 계산해 보여주는 화면 (지연 로딩) */
 export default function Verification() {
-  const { cases, ms } = useMemo(() => {
-    const t0 = performance.now()
-    const cases = runVerification()
-    return { cases, ms: Math.round(performance.now() - t0) }
-  }, [])
+  const cases = useMemo(() => runVerification(), [])
   const checked = cases.reduce((a, c) => a + c.checked, 0)
   const matched = cases.reduce((a, c) => a + c.matched, 0)
   const allOk = checked === matched
@@ -25,7 +21,7 @@ export default function Verification() {
       <details className="rounded-xl border border-line px-3">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-ink">자세한 검증 내역</summary>
         <p className="pb-3 text-xs leading-relaxed text-ink-soft">
-          엑셀 「2026년 교원봉급표 급여명세서프로그램 ver19」 파일에 아래 30가지 조건을 넣고 LibreOffice로 재계산한 12개월 × {items}개 항목 값을, 지금 이 브라우저에서 다시 계산해 비교했습니다({ms}ms). 재계산 결과는 엑셀에 저장된 기본 설정 값 497개와 모두 같습니다.
+          엑셀 「2026년 교원봉급표 급여명세서프로그램 ver19」 파일에 아래 30가지 조건을 넣고 LibreOffice로 재계산한 12개월 × {items}개 항목 값을, 지금 이 브라우저에서 다시 계산해 비교했습니다. 재계산 결과는 엑셀에 저장된 기본 설정 값 497개와 모두 같습니다.
         </p>
       <ul className="mb-3 divide-y divide-line rounded-xl border border-line">
         {cases.map((c) => (

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { defaultInput, familyAllowance, won, type BonusGrade, type SalaryInput, type SpecialAllowanceKind } from '../calc'
-import { DateInput, MoneyInput, NumberInput, Segmented, Select, YesNo, monthOptions } from './fields'
+import { DateInput, MoneyInput, NumberInput, Segmented, Select, YesNo } from './fields'
+import { monthOptions } from './util'
 import { Button, Disclosure } from './layout'
 
 type Set = (patch: Partial<SalaryInput>) => void

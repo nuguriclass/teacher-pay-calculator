@@ -1,16 +1,11 @@
 import { MAX_GRADE, MIN_GRADE, monthlyGrades, monthlyYears, type SalaryInput, type TeacherType } from '../calc'
-import { Segmented, Select, YesNo, NumberInput, monthOptions } from './fields'
+import { Segmented, Select, YesNo, NumberInput } from './fields'
+import { currentMonthIndex, monthOptions } from './util'
 
 type Set = (patch: Partial<SalaryInput>) => void
 
 const GRADES = Array.from({ length: MAX_GRADE - MIN_GRADE + 1 }, (_, i) => MIN_GRADE + i)
 const gradeOpt = (g: number) => ({ value: g, label: g <= 40 ? `${g}호봉` : `40호봉 + 근속가봉 ${g - 40}회` })
-
-/** 오늘이 계산 연도 안이면 이번 달, 아니면 1월 */
-export function currentMonthIndex(year: number): number {
-  const now = new Date()
-  return now.getFullYear() === year ? now.getMonth() : 0
-}
 
 /**
  * 교사는 '1월 1일 호봉'보다 '지금 호봉'을 안다. 화면에서는 지금 호봉·지금 재직년수를 묻고,

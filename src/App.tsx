@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { calculate, defaultInput, gradeLabel, man, TEACHER_TYPE_LABEL, won, type CalcMode, type SalaryInput } from './calc'
 import { BasicForm } from './ui/BasicForm'
 import { DetailSettings } from './ui/DetailSettings'
@@ -9,8 +9,8 @@ import { MonthTable } from './ui/MonthTable'
 import { MonthPicker, Payslip } from './ui/Payslip'
 import { Scenarios } from './ui/Scenarios'
 import { SlipMatch } from './ui/SlipMatch'
-import { Summary, typicalNet } from './ui/Summary'
-import { currentMonthIndex } from './ui/BasicForm'
+import { Summary } from './ui/Summary'
+import { currentMonthIndex, typicalNet } from './ui/util'
 import { About } from './ui/About'
 import { clearLocal, loadLocal, readFromUrl, saveLocal, shareUrl } from './ui/persist'
 import { SITE } from './ui/site'
@@ -34,14 +34,15 @@ function initialState(): { input: SalaryInput; mode: CalcMode; fromLink: boolean
 }
 
 export default function App() {
-  const init = useRef(initialState())
-  const [input, setInput] = useState<SalaryInput>(init.current.input)
-  const [mode, setMode] = useState<CalcMode>(init.current.mode)
-  const [month, setMonth] = useState(() => currentMonthIndex(init.current.input.year))
+  const [init] = useState(initialState)
+  const [input, setInput] = useState<SalaryInput>(init.input)
+  const [mode, setMode] = useState<CalcMode>(init.mode)
+  const [month, setMonth] = useState(() => currentMonthIndex(init.input.year))
   const [showVerify, setShowVerify] = useState(false)
+  const [printDate] = useState(() => new Date().toLocaleDateString('ko-KR'))
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
   // 공유 링크로 들어온 경우: 내 저장값을 덮어쓰지 않고 보기만 한다 (수정하거나 '내 것으로'를 누르면 저장)
-  const [linkView, setLinkView] = useState(init.current.fromLink)
+  const [linkView, setLinkView] = useState(init.fromLink)
 
   const result = useMemo(() => calculate(input, mode), [input, mode])
   const set = useCallback((patch: Partial<SalaryInput>) => {
@@ -167,7 +168,7 @@ export default function App() {
         <p className="hidden text-sm print:block">
           {TEACHER_TYPE_LABEL[input.teacherType]} · 1월 {gradeLabel(input.grade)} · 재직 {input.years}년 · {input.homeroom ? '담임' : '비담임'}
           {input.departmentHead ? ' · 부장' : ''} · 성과급 {input.bonusGrade ? `${input.bonusGrade}등급` : '없음'} · {mode === 'compat' ? '엑셀 호환 계산' : '월별 실제 방식(참고)'} · 출력일{' '}
-          {new Date().toLocaleDateString('ko-KR')}
+          {printDate}
         </p>
         <Card id="basic" className="no-print" title="내 조건" subtitle="네 가지만 답하면 바로 계산됩니다. 나머지는 아래 '자세히 설정'에서 바꿀 수 있습니다">
           <BasicForm input={input} set={set} />

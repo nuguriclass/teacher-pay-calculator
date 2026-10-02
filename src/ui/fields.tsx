@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
@@ -70,14 +70,14 @@ export function NumberInput({
   suffix?: string
 }) {
   const id = useId()
-  // 입력 중에는 글자 그대로 두고(지우고 다시 쓰기 가능), 범위 맞추기는 칸을 벗어날 때
-  const [text, setText] = useState(String(value))
-  useEffect(() => setText(String(value)), [value])
+  // 입력 중(draft)에는 글자 그대로 두고(지우고 다시 쓰기 가능), 범위 맞추기는 칸을 벗어날 때
+  const [draft, setDraft] = useState<string | null>(null)
+  const text = draft ?? String(value)
   const commit = (raw: string) => {
     const n = Number(raw)
     const v = raw.trim() === '' || !Number.isFinite(n) ? min : n
     const c = Math.max(min, max !== undefined ? Math.min(max, v) : v)
-    setText(String(c))
+    setDraft(null)
     if (c !== value) onChange(c)
   }
   return (
@@ -90,9 +90,10 @@ export function NumberInput({
           autoComplete="off"
           className={`${inputCls} tabular ${suffix ? 'pr-10' : ''}`}
           value={text}
+          onFocus={() => setDraft(String(value))}
           onChange={(e) => {
             const raw = e.target.value.replace(/[^0-9]/g, '')
-            setText(raw)
+            setDraft(raw)
             const n = Number(raw)
             if (raw !== '' && n >= min && (max === undefined || n <= max)) onChange(n)
           }}
@@ -133,7 +134,7 @@ export function Segmented<T extends string | number | boolean>({
         {label}
       </span>
       <div className="flex flex-wrap gap-1 rounded-xl bg-sunken p-1">
-        {options.map((o) => {
+        {options.map((o, idx) => {
           const active = o.value === value
           return (
             <button
@@ -141,7 +142,17 @@ export function Segmented<T extends string | number | boolean>({
               type="button"
               role="radio"
               aria-checked={active}
+              tabIndex={active || (idx === 0 && !options.some((x) => x.value === value)) ? 0 : -1}
               onClick={() => onChange(o.value)}
+              onKeyDown={(e) => {
+                const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+                if (!step) return
+                e.preventDefault()
+                const next = (idx + step + options.length) % options.length
+                onChange(options[next].value)
+                const sib = e.currentTarget.parentElement?.children[next] as HTMLElement | undefined
+                sib?.focus()
+              }}
               className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-medium transition ${
                 active ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-ink-soft hover:text-ink'
               }`}
@@ -171,11 +182,6 @@ export function YesNo({ label, hint, value, onChange }: { label: string; hint?: 
   )
 }
 
-export const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
-export function monthOptions(none?: string) {
-  const opts: { value: number; label: string }[] = MONTHS.map((m) => ({ value: m, label: `${m}월` }))
-  return none ? [{ value: 0, label: none }, ...opts] : opts
-}
 
 /** 금액 입력: 천 단위 쉼표로 보여주고 숫자만 받는다 */
 export function MoneyInput({ label, hint, value, onChange, max = 100000000 }: { label: string; hint?: ReactNode; value: number; onChange: (v: number) => void; max?: number }) {

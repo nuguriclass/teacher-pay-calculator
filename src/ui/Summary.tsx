@@ -1,13 +1,6 @@
 import { man, monthHighlights, won, type SalaryResult } from '../calc'
 import { Stat } from './layout'
-
-/** 보통 달(상여가 붙지 않는 달)의 실수령액: 그런 달들의 중앙값 */
-export function typicalNet(r: SalaryResult): number {
-  const regular = r.netPay.months.filter((_, i) => r.pay.base.months[i] > 0 && monthHighlights(r, i).length === 0 && r.workDays[i] >= r.fullDays[i])
-  if (!regular.length) return r.averageNetPay
-  const sorted = [...regular].sort((a, b) => a - b)
-  return sorted[Math.floor(sorted.length / 2)]
-}
+import { typicalNet } from './util'
 
 export function Summary({ r }: { r: SalaryResult }) {
   const worked = r.netPay.months.map((v, i) => ({ v, i })).filter((x) => r.pay.base.months[x.i] > 0)
