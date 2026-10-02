@@ -1,32 +1,67 @@
-# React + TypeScript + Vite
+# 교사 월급 계산기 (가칭)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+교사들이 써 온 엑셀 「2026년 교원봉급표 급여명세서프로그램 ver19」를 서버 없는 웹사이트로 옮긴 것입니다. 호봉·재직년수·담임 여부만 넣으면 2026년 달마다 받을 실수령액이 나오고, 엑셀과 1원까지 같은 결과를 냅니다.
 
-Currently, two official plugins are available:
+## 지금 상태
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+빌드·배포 직전입니다. 아래 "처음 실행" 3줄이면 내 컴퓨터에서 바로 띄워 볼 수 있고, "배포" 절 중 하나를 고르면 인터넷 주소가 생깁니다.
 
-## React Compiler
+- 엑셀 정답지 30세트 × 33개 항목 × 12개월 = 11,880개 값 1원 일치 (`npm test`)
+- 무결성 테스트: 8~50호봉 × 4개 직위 × 2개 계산 방식에서 NaN·음수 없음, 호봉 단조성, 공유 링크 왕복 등
+- 타입 검사·프로덕션 빌드 통과 (`npm run verify`)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 처음 실행 (내 컴퓨터에서 보기)
 
-## Expanding the Oxlint configuration
+Node.js 20 이상이 필요합니다 (https://nodejs.org 에서 LTS 설치).
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install        # 처음 한 번
+npm run dev        # http://localhost:5173 에서 열림
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## 검사·빌드
+
+```bash
+npm test           # 엑셀 1원 일치 + 무결성 테스트
+npm run verify     # 테스트 + 타입 검사 + 빌드를 한 번에
+npm run build      # dist/ 폴더에 배포용 파일 생성
+npm run preview    # 빌드 결과를 http://localhost:4173 에서 확인
+```
+
+## 배포 (하나 고르기)
+
+`dist/` 폴더는 정적 파일뿐이라 어디든 올리면 됩니다. 상대 경로로 빌드되므로 하위 경로에 올려도 동작합니다.
+
+| 방법 | 비용 | 하는 일 |
+| --- | --- | --- |
+| **GitHub Pages (권장)** | 무료 | 이 폴더를 GitHub 저장소로 올리고 Settings → Pages → Source를 "GitHub Actions"로 바꾸면 `.github/workflows/deploy.yml`이 자동으로 빌드·배포 |
+| Netlify | 무료 | app.netlify.com 에서 저장소 연결, Build command `npm run build`, Publish directory `dist` (`netlify.toml` 포함되어 있음) |
+| Vercel | 무료 | vercel.com 에서 저장소 연결, Framework "Vite" 자동 인식 |
+| 수동 | 무료 | `npm run build` 후 `dist/` 폴더를 Netlify Drop(app.netlify.com/drop)에 끌어다 놓기 |
+
+## 폴더 구조
+
+```
+src/calc/      계산 엔진 (화면과 분리된 순수 함수)
+  compat.ts    엑셀 호환 계산 + 월별 실제 방식 (특이점마다 [엑셀 특이점] 주석)
+  data.ts      연도별 기준 데이터 접근 (VLOOKUP 근사 일치 재현)
+  explain.ts   항목 이름, "왜 이 금액?" 설명 문장
+  family.ts    가족수당 도우미 (인사혁신처 현행 금액)
+  defaults.ts  첫 화면 기본값
+src/data/2026.json   호봉표·기여금표·수당 단가·초과근무 단가·성과급·간이세액표
+src/ui/        화면 (React + Tailwind)
+src/verify/    엑셀 정답지(excel_fixtures.json)와 브라우저 내 검증 실행기
+tests/         Vitest 테스트
+tools/make_samples.py  엑셀에서 정답지를 다시 만드는 스크립트
+docs/rules/    계산 규칙과 엑셀 특이점 설명
+```
+
+## 매년 1월에 할 일
+
+1. 새 봉급표가 나오면 `src/data/2027.json`을 만든다 (2026.json 복사 후 호봉표·기여금표·성과급·보험료율·명절 달·2월 일수 수정).
+2. `src/calc/data.ts`의 `DATA`에 2027을 추가한다.
+3. 새 엑셀이 나오면 `tools/make_samples.py`로 정답지를 다시 만들고 `npm test`.
+
+## 개인정보
+
+입력값은 서버로 보내지 않습니다. 브라우저 저장소(localStorage)와 공유 링크의 `#` 뒷부분에만 담기며, `#` 뒷부분은 웹서버에도 전송되지 않습니다.

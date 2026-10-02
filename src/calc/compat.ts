@@ -63,6 +63,21 @@ export function workDaysCompat(year: number, startIso: string, endIso: string): 
   return out
 }
 
+/** 입력값 점검 — 계산은 계속하되 사용자에게 알린다 */
+export function validateInput(input: SalaryInput): CalcWarning[] {
+  const w: CalcWarning[] = []
+  const y0 = `${input.year}-01-01`
+  const y1 = `${input.year}-12-31`
+  if (input.workStart > input.workEnd) w.push({ code: 'date-order', message: '근무 시작일이 종료일보다 늦습니다. 날짜를 확인해 주세요' })
+  if (input.workStart < y0 || input.workStart > y1 || input.workEnd < y0 || input.workEnd > y1)
+    w.push({ code: 'date-year', message: `근무 기간은 ${input.year}년 안의 날짜로 입력해 주세요` })
+  if (input.stepMonth !== null && input.stepMonth === input.cert1Month)
+    w.push({ code: 'step-cert1', message: `정기승급과 1정 호봉 반영이 같은 달(${input.stepMonth}월)이면 그 달 호봉이 2 오릅니다. 맞는지 확인해 주세요` })
+  if (input.years > input.grade + 5) w.push({ code: 'years-grade', message: '재직년수가 호봉에 비해 많습니다. 1월 1일 기준 값인지 확인해 주세요' })
+  if (input.bonusGrade && input.bonusMonth === null) w.push({ code: 'bonus-month', message: '성과상여금 등급은 골랐지만 지급되는 달이 없어 계산에 넣지 않았습니다' })
+  return w
+}
+
 /** 정근수당 지급률 (재직년수별) */
 export function longevityRate(y: number): number {
   if (y >= 10) return 0.5
@@ -168,7 +183,7 @@ export function calculateStandard(input: SalaryInput, d: YearData = getYearData(
  * excel = false → 특이점을 고치고 소득세·건강보험을 월별 실제 방식으로 계산 (참고용)
  */
 function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryResult {
-  const warnings: CalcWarning[] = []
+  const warnings: CalcWarning[] = validateInput(input)
   const type = input.teacherType
   const g = monthlyGrades(input)
   const y = monthlyYears(input, g)

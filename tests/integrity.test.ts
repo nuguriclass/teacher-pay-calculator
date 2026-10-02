@@ -129,3 +129,14 @@ describe('시나리오', () => {
     expect(rows.find((r) => r.id === 'head')!.annualNetDiff).toBeGreaterThan(0)
   })
 })
+
+describe('입력 점검 안내', () => {
+  it('날짜 순서·연도 밖·같은 달 승급 등을 알려준다', () => {
+    const codes = (x: Partial<SalaryInput>) => calculate({ ...defaultInput(), ...x }).warnings.map((w) => w.code)
+    expect(codes({})).toEqual([])
+    expect(codes({ workStart: '2026-09-01', workEnd: '2026-03-01' })).toContain('date-order')
+    expect(codes({ workEnd: '2027-02-28' })).toContain('date-year')
+    expect(codes({ stepMonth: 3, cert1Month: 3 })).toContain('step-cert1')
+    expect(codes({ bonusMonth: null })).toContain('bonus-month')
+  })
+})
