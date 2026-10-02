@@ -12,6 +12,7 @@ import { SlipMatch } from './ui/SlipMatch'
 import { Summary } from './ui/Summary'
 import { currentMonthIndex, typicalNet } from './ui/util'
 import { About } from './ui/About'
+import { Faq } from './ui/Faq'
 import { clearLocal, loadLocal, readFromUrl, saveLocal, shareUrl } from './ui/persist'
 import { SITE } from './ui/site'
 
@@ -264,6 +265,8 @@ export default function App() {
             <p className="text-sm text-ink-soft">신규 1년차부터 50호봉, 교감·교장·기간제, 성과급 S·A·B, 중도 발령·퇴직, 초과근무, 학교 공제까지 30가지 조건을 담았습니다.</p>
           )}
         </Card>
+
+        <Faq />
 
         <About />
       </main>
