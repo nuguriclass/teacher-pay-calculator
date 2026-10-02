@@ -69,6 +69,10 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+section[id] {
+  scroll-margin-top: 56px;
+}
+
 body {
   margin: 0;
   background: var(--c-page);

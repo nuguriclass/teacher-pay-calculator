@@ -84,7 +84,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh pb-16 sm:pb-0">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div>
@@ -105,13 +105,30 @@ export default function App() {
           <Badge>입력값은 이 기기에만 저장</Badge>
         </div>
       </header>
+      <nav aria-label="바로 가기" className="no-print sticky top-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 py-2 text-sm sm:px-5">
+          {[
+            ['basic', '내 조건'],
+            ['summary', '한눈에'],
+            ['settings', '자세히'],
+            ['payslip-anchor', '월 명세서'],
+            ['table', '12개월 표'],
+            ['compare', '비교'],
+            ['verify', '검증'],
+          ].map(([id, label]) => (
+            <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="shrink-0 rounded-full px-3 py-1.5 text-ink-soft hover:bg-sunken hover:text-ink">
+              {label}
+            </a>
+          ))}
+        </div>
+      </nav>
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
-        <Card title="내 조건" subtitle="네 가지만 답하면 바로 계산됩니다. 나머지는 아래 '자세히 설정'에서 바꿀 수 있습니다">
+        <Card id="basic" title="내 조건" subtitle="네 가지만 답하면 바로 계산됩니다. 나머지는 아래 '자세히 설정'에서 바꿀 수 있습니다">
           <BasicForm input={input} set={set} />
         </Card>
 
-        <Card title={`${input.year}년 내 월급 한눈에`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '월별 실제 방식으로 계산 (참고값)'}>
+        <Card id="summary" title={`${input.year}년 내 월급 한눈에`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '월별 실제 방식으로 계산 (참고값)'}>
           <Summary r={result} />
           {result.warnings.length ? (
             <ul className="mt-4 space-y-1 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm text-ink" role="status">
@@ -125,7 +142,7 @@ export default function App() {
           </div>
         </Card>
 
-        <Card title="자세히 설정" subtitle="급여명세서와 맞춰 보려면 여기 값을 조정하세요">
+        <Card id="settings" title="자세히 설정" subtitle="급여명세서와 맞춰 보려면 여기 값을 조정하세요">
           <DetailSettings input={input} set={set} />
         </Card>
 
@@ -142,7 +159,7 @@ export default function App() {
           </details>
         </Card>
 
-        <Card title="12개월 전체 표" subtitle="월 이름을 누르면 그 달 명세서로 이동합니다. 옆으로 밀어서 보세요" className="print-break">
+        <Card id="table" title="12개월 전체 표" subtitle="월 이름을 누르면 그 달 명세서로 이동합니다. 옆으로 밀어서 보세요" className="print-break">
           <MonthTable
             r={result}
             selected={month}
@@ -154,7 +171,7 @@ export default function App() {
         </Card>
 
         <div className="grid gap-5 md:grid-cols-2">
-          <Card title="이렇게 바뀌면?" subtitle="지금 조건에서 하나만 바꿨을 때 연간 실수령액 차이">
+          <Card id="compare" title="이렇게 바뀌면?" subtitle="지금 조건에서 하나만 바꿨을 때 연간 실수령액 차이">
             <Scenarios input={input} mode={mode} />
           </Card>
           <Card title="계산 방식">
@@ -190,8 +207,16 @@ export default function App() {
         {SITE.name} v{SITE.version} · 연간 실수령 {won(result.netPay.total)} · 계산은 모두 이 브라우저 안에서 이뤄집니다
       </footer>
 
+      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 py-2.5 backdrop-blur sm:hidden" aria-live="polite">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-xs text-ink-soft">월평균 실수령</span>
+          <span className="tabular text-lg font-semibold text-ink">{won(result.averageNetPay)}</span>
+          <span className="tabular text-xs text-ink-soft">연 {man(result.netPay.total)}원</span>
+        </div>
+      </div>
+
       {toast ? (
-        <div role="status" aria-live="polite" className="no-print fixed inset-x-0 bottom-4 z-50 mx-auto w-fit max-w-[90vw] rounded-full bg-ink px-4 py-2.5 text-sm text-surface shadow-lg">
+        <div role="status" aria-live="polite" className="no-print fixed inset-x-0 bottom-20 z-50 sm:bottom-4 mx-auto w-fit max-w-[90vw] rounded-full bg-ink px-4 py-2.5 text-sm text-surface shadow-lg">
           {toast}
         </div>
       ) : null}
