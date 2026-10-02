@@ -1,0 +1,184 @@
+/**
+ * 연도별 기준 데이터(data/{연도}.json) 접근기.
+ * 엑셀 VLOOKUP(근사 일치)과 같은 동작: 찾는 값 이하인 마지막 행.
+ */
+import data2026 from '../data/2026.json'
+import { roundDown, roundUp } from './round'
+import type { BonusGrade, TeacherType } from './types'
+
+interface SalaryRow {
+  base_2024: number
+  base_2025: number
+  base_2026: number
+  career_label: string
+}
+interface PensionRow {
+  std_income_jan_apr: number
+  contribution_jan_apr: number
+  health_factor: number
+  std_income_may_dec: number
+  contribution_may_dec: number
+}
+interface BonusTable {
+  S: number
+  A: number
+  B: number
+  prev_year: { S: number; A: number; B: number }
+  ref_grade: number
+}
+interface TaxRow {
+  from_krw: number
+  from_k: number
+  to_k: number | null
+  by_dependents: number[]
+}
+
+export interface YearData {
+  year: number
+  raise_rate: number
+  salary_table: Record<string, SalaryRow>
+  pension_table: { contribution_rate: number; rows: Record<string, PensionRow> }
+  overtime: {
+    unit_rate: { vice_principal: number; grade_30_plus: number; grade_20_29: number; grade_le_19: number }
+  }
+  allowances: {
+    teaching: number
+    homeroom: number
+    department_head: number
+    vice_principal_position: number
+    principal_position: number
+    principal_management_rate: number
+    senior_teacher: number
+    holiday_bonus_rate: number
+    research_under_5_years: number
+  }
+  performance_bonus: {
+    regular_teacher: BonusTable
+    fixed_term: BonusTable
+    vice_principal: BonusTable
+    principal: BonusTable
+    rounding: Record<string, 'up' | 'down'>
+    months_default: number
+  }
+  insurance: {
+    health_total_rate: number
+    health_employee_rate: number
+    ltc_rate_of_health: number
+    employment_employee_rate: number
+    national_pension_rate: number
+  }
+  income_tax: {
+    local_tax_rate: number
+    excel_monthly_factor: number[]
+    excel_nontaxable_monthly: number
+    collection_rate_options: number[]
+    simplified_table_year: number
+    simplified_table: TaxRow[]
+  }
+  calendar: { seol_month: number; chuseok_month: number; days_in_month: number[] }
+}
+
+const DATA: Record<number, YearData> = {
+  2026: data2026 as unknown as YearData,
+}
+
+export const AVAILABLE_YEARS = Object.keys(DATA).map(Number)
+
+export function getYearData(year: number): YearData {
+  const d = DATA[year]
+  if (!d) throw new Error(`${year}년 기준 데이터가 없습니다`)
+  return d
+}
+
+/** 정렬된 숫자 키에서 x 이하인 가장 큰 키 (VLOOKUP 근사 일치) */
+function floorKey(keys: number[], x: number): number | undefined {
+  let found: number | undefined
+  for (const k of keys) {
+    if (k <= x) found = k
+    else break
+  }
+  return found
+}
+
+function sortedKeys(obj: Record<string, unknown>): number[] {
+  return Object.keys(obj)
+    .map(Number)
+    .filter((n) => Number.isFinite(n))
+    .sort((a, b) => a - b)
+}
+
+const keyCache = new WeakMap<object, number[]>()
+function keysOf(obj: Record<string, unknown>): number[] {
+  let k = keyCache.get(obj)
+  if (!k) {
+    k = sortedKeys(obj)
+    keyCache.set(obj, k)
+  }
+  return k
+}
+
+export const MIN_GRADE = 8
+export const MAX_GRADE = 50
+
+/** 호봉별 본봉 (해당 연도) */
+export function baseSalary(d: YearData, grade: number, which: 'current' | 'prev' | 'prev2' = 'current'): number {
+  const k = floorKey(keysOf(d.salary_table), grade)
+  if (k === undefined) return NaN
+  const row = d.salary_table[String(k)]
+  if (which === 'prev') return row.base_2025
+  if (which === 'prev2') return row.base_2024
+  return row.base_2026
+}
+
+/** 기여금표 (집계표 AL:AT). col 3 = 1~4월 기여금, col 7 = 5~12월 기여금 */
+export function pensionContribution(d: YearData, grade: number, period: 'janApr' | 'mayDec' = 'janApr'): number {
+  const k = floorKey(keysOf(d.pension_table.rows), grade)
+  if (k === undefined) return NaN
+  const row = d.pension_table.rows[String(k)]
+  return period === 'janApr' ? row.contribution_jan_apr : row.contribution_may_dec
+}
+
+/** 간이세액표 조회. x = 월급여(원), dependents = 공제대상가족수(1~11) */
+export function simplifiedTax(d: YearData, x: number, dependents: number): number {
+  const rows = d.income_tax.simplified_table
+  if (!(x >= rows[0].from_krw)) return NaN
+  let lo = 0
+  let hi = rows.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (rows[mid].from_krw <= x) lo = mid
+    else hi = mid - 1
+  }
+  const col = Math.min(Math.max(Math.round(dependents), 1), 11) - 1
+  return rows[lo].by_dependents[col] ?? 0
+}
+
+const BONUS_KEY: Record<TeacherType, keyof Pick<YearData['performance_bonus'], 'regular_teacher' | 'fixed_term' | 'vice_principal' | 'principal'>> = {
+  regular: 'regular_teacher',
+  fixedTerm: 'fixed_term',
+  vicePrincipal: 'vice_principal',
+  principal: 'principal',
+}
+
+/**
+ * 성과급 금액 (엑셀 집계표 L51:L74 가계산).
+ * 전년 금액 × (당해 기준호봉 본봉 ÷ 전년 기준호봉 본봉) × 지급개월/12, 10원 단위 올림(교감은 버림).
+ * 엑셀의 '당해/전년'은 호봉표의 전년도/전전년도 열을 쓴다(작성자 설계 그대로).
+ */
+export function performanceBonus(d: YearData, type: TeacherType, grade: BonusGrade, months: number): number {
+  const key = BONUS_KEY[type]
+  const t = d.performance_bonus[key]
+  const ref = t.ref_grade
+  const q = (t.prev_year[grade] * baseSalary(d, ref, 'prev')) / baseSalary(d, ref, 'prev2')
+  const v = (q * months) / 12
+  return d.performance_bonus.rounding[key] === 'down' ? roundDown(v, -1) : roundUp(v, -1)
+}
+
+/** 초과근무 시간당 단가 (집계표 X5:X8) */
+export function overtimeUnit(d: YearData, type: TeacherType, grade: number): number {
+  const u = d.overtime.unit_rate
+  if (type === 'vicePrincipal') return u.vice_principal
+  if (grade >= 30) return u.grade_30_plus
+  if (grade >= 20) return u.grade_20_29
+  return u.grade_le_19
+}

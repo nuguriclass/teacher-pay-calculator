@@ -1,0 +1,364 @@
+/**
+ * 엑셀 호환 계산 (ver19 급여명세서 시트 C10:O49 수식을 1:1로 옮김).
+ * 엑셀의 특이점도 그대로 재현한다. 각 특이점에는 [엑셀 특이점] 주석을 달았다.
+ * 정석 계산은 standard.ts에서 이 결과를 받아 일부 항목만 고친다.
+ */
+import {
+  baseSalary,
+  getYearData,
+  overtimeUnit,
+  pensionContribution,
+  performanceBonus,
+  simplifiedTax,
+  type YearData,
+} from './data'
+import { round, roundDown, sum, xl } from './round'
+import {
+  DEDUCTION_ITEMS,
+  PAY_ITEMS,
+  type CalcWarning,
+  type DeductionItem,
+  type Monthly,
+  type MonthlyRow,
+  type PayItem,
+  type SalaryInput,
+  type SalaryResult,
+} from './types'
+
+const M = 12
+const zeros = (): Monthly => Array.from({ length: M }, () => 0)
+const row = (months: Monthly): MonthlyRow => ({ months, total: sum(months) })
+
+/** 날짜 문자열 → 일 단위 정수 (UTC) */
+function dayNum(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number)
+  return Math.round(Date.UTC(y, m - 1, d) / 86400000)
+}
+function firstDay(year: number, month: number): number {
+  return Math.round(Date.UTC(year, month - 1, 1) / 86400000)
+}
+function lastDay(year: number, month: number): number {
+  return Math.round(Date.UTC(year, month, 0) / 86400000)
+}
+
+/**
+ * 월별 근무일수 (집계표 C83:N86).
+ * [엑셀 특이점] 시작일이 그 달 안이면 종료일을 보지 않는다. 종료일이 그 달 1일이면 만근으로 본다.
+ */
+export function workDaysCompat(year: number, startIso: string, endIso: string): Monthly {
+  const S = dayNum(startIso)
+  const E = dayNum(endIso)
+  const out = zeros()
+  for (let i = 0; i < M; i++) {
+    const F = firstDay(year, i + 1)
+    const L = lastDay(year, i + 1)
+    const a = Math.max(S, F)
+    const b = S === a ? a : S < L ? E : 0
+    let days: number
+    if (a < b && b > L) days = L - a + 1
+    else if (a === b) days = L - b + 1
+    else days = b - a + 1
+    out[i] = days
+  }
+  return out
+}
+
+/** 정근수당 지급률 (재직년수별) */
+export function longevityRate(y: number): number {
+  if (y >= 10) return 0.5
+  if (y === 9) return 0.45
+  if (y === 8) return 0.4
+  if (y === 7) return 0.35
+  if (y === 6) return 0.3
+  if (y === 5) return 0.25
+  if (y >= 2 && y <= 4) return 0.2
+  if (y === 1 || y === 0) return 0.1
+  return 0
+}
+
+function longevityAddonAmount(y: number): number {
+  if (y >= 20) return 100000
+  if (y >= 15) return 80000
+  if (y >= 10) return 60000
+  if (y >= 5) return 50000
+  return 0
+}
+
+function specialAmount(kind: SalaryInput['specialAllowance'], grade: number): number {
+  switch (kind) {
+    case 'special':
+      return 120000
+    case 'counselor':
+      return 30000
+    case 'health':
+      return 40000
+    case 'nutrition':
+      return 40000
+    case 'librarian':
+      return 30000
+    case 'practical':
+      if (grade >= 31) return 50000
+      if (grade >= 22) return 45000
+      if (grade >= 14) return 40000
+      if (grade >= 9) return 35000
+      if (grade >= 5) return 30000
+      return 0
+    default:
+      return 0
+  }
+}
+
+/** 월별 호봉 (급여명세서 C10:N10) */
+export function monthlyGrades(input: SalaryInput): Monthly {
+  const D3 = input.grade
+  const D5 = input.stepMonth ?? 13
+  const O5 = input.cert1Month ?? 13
+  const g = zeros()
+  g[0] = D3
+  for (let i = 1; i < M; i++) {
+    const m = i + 1
+    let base: number
+    if (D5 === 1) base = g[i - 1]
+    else if (m < D5) base = D3
+    else if (D3 + 1 >= 51) base = 50
+    else base = D3 + 1
+    g[i] = base + (m >= O5 ? 1 : 0)
+  }
+  return g
+}
+
+/** 월별 재직년수 (급여명세서 C11:N11) */
+export function monthlyYears(input: SalaryInput, g: Monthly): Monthly {
+  const D5 = input.stepMonth ?? 13
+  const O5 = input.cert1Month ?? 13
+  const y = zeros()
+  y[0] = input.years
+  for (let i = 1; i < M; i++) {
+    const m = i + 1
+    let base: number
+    if (g[i - 1] === g[i]) base = y[i - 1]
+    else if (g[i - 1] < g[i]) base = y[i - 1] + 1
+    else base = NaN
+    y[i] = base + (m === O5 ? -1 : 0) + (D5 === O5 && O5 === m ? 1 : 0)
+  }
+  return y
+}
+
+export function calculateCompat(input: SalaryInput, d: YearData = getYearData(input.year)): SalaryResult {
+  const warnings: CalcWarning[] = []
+  const type = input.teacherType
+  const g = monthlyGrades(input)
+  const y = monthlyYears(input, g)
+  const full = d.calendar.days_in_month.slice(0, M)
+  const rawDays = workDaysCompat(input.year, input.workStart, input.workEnd)
+  const w = rawDays.map((x) => Math.max(0, x))
+  const ratio = (i: number) => w[i] / full[i]
+
+  const pay = Object.fromEntries(PAY_ITEMS.map((k) => [k, zeros()])) as Record<PayItem, Monthly>
+  const ded = Object.fromEntries(DEDUCTION_ITEMS.map((k) => [k, zeros()])) as Record<DeductionItem, Monthly>
+  const A = d.allowances
+
+  // 14 기본급 (반올림 없음)
+  const b = zeros()
+  for (let i = 0; i < M; i++) {
+    const s = baseSalary(d, g[i])
+    if (Number.isNaN(s)) warnings.push({ code: 'grade-range', message: `${i + 1}월 호봉 ${g[i]}은 호봉표 범위(8~50) 밖입니다`, month: i + 1 })
+    b[i] = xl((Number.isNaN(s) ? 0 : s) * w[i] / full[i])
+  }
+  pay.base = b
+
+  // 15 정근수당: 1월(C15)·7월(I15)
+  if (input.prevH2Months !== null && input.prevH2Months !== 7) {
+    pay.longevity[0] = roundDown(b[0] * longevityRate(y[0]) * (input.prevH2Months / 6), -1)
+  }
+  const recognizedH1 = rawDays.slice(0, 6).filter((x) => x >= 15).length
+  pay.longevity[6] = roundDown(b[6] * longevityRate(y[6]) * recognizedH1 / 6, -1)
+
+  for (let i = 0; i < M; i++) {
+    const m = i + 1
+    const r = ratio(i)
+    // 16 정근수당 가산금
+    if (b[i] !== 0) {
+      pay.longevityAddon[i] = y[i] < 5 ? 30000 : roundDown(longevityAddonAmount(y[i]) * r, -1)
+      // 17 추가가산금
+      pay.longevityExtra[i] = y[i] < 20 ? 0 : y[i] < 25 ? 10000 : 30000
+    }
+    // 18 성과급 — [엑셀 특이점] 지급 여부를 '전월' 본봉으로 판단 (1월은 항상 지급 가능)
+    const prevBaseZero = i > 0 && b[i - 1] === 0
+    if (!prevBaseZero && input.bonusGrade && input.bonusMonth === m) {
+      pay.performanceBonus[i] = performanceBonus(d, type, input.bonusGrade, input.bonusMonths)
+    }
+    // 19 정액급식비
+    pay.meal[i] = roundDown(roundDown(input.mealAllowance * r, -1), -1)
+    // 20 명절휴가비 — [엑셀 특이점] 1~6월은 설만, 7~12월은 추석만 본다
+    if (i < 6) {
+      if (b[i] !== 0 && m === input.seolMonth) pay.holidayBonus[i] = xl(b[i] * A.holiday_bonus_rate)
+    } else {
+      if (w[i] !== 0 && m === input.chuseokMonth) pay.holidayBonus[i] = xl(b[i] * A.holiday_bonus_rate)
+    }
+    // 21 교직수당
+    pay.teaching[i] = roundDown(A.teaching * r, -1)
+    if (b[i] !== 0) {
+      // 22 담임수당 / 교감·교장 직급보조비
+      const pos =
+        type === 'vicePrincipal' ? A.vice_principal_position : type === 'principal' ? A.principal_position : input.homeroom ? A.homeroom : 0
+      pay.positionAllowance[i] = roundDown(pos * r, -1)
+      // 23 부장수당 / 교장 관리수당
+      const mg =
+        type === 'vicePrincipal'
+          ? 0
+          : type === 'principal'
+            ? roundDown(b[i] * A.principal_management_rate, -1)
+            : input.departmentHead
+              ? A.department_head
+              : 0
+      pay.managementAllowance[i] = roundDown(mg * r, -1)
+    }
+    // 24 보전및직책 — [엑셀 특이점] 2월 칸(D24)에 수식이 없다
+    pay.positionSupplement[i] = i === 1 ? 0 : roundDown(input.positionSupplement * r, -1)
+    // 25 가족수당
+    pay.family[i] = roundDown(input.familyAllowance * r, -1)
+    // 26 교원연구비
+    if (b[i] !== 0) pay.research[i] = y[i] < 5 ? A.research_under_5_years : roundDown(input.researchAllowance * r, -1)
+    // 27 기타
+    pay.otherPay[i] = input.otherPay[i] ?? 0
+    // 28 원로교사수당
+    pay.senior[i] = roundDown((input.seniorTeacher ? A.senior_teacher : 0) * r, -1)
+    // 29 특수교사 등 수당 (일할 없음)
+    if (b[i] !== 0) pay.special[i] = specialAmount(input.specialAllowance, g[i])
+    // 31 시간외 정액수당 (2~12월, 전월 호봉·전월 출근일수) — [엑셀 특이점] 6월은 ×2
+    if (i >= 1 && b[i] !== 0 && type !== 'principal') {
+      const att = input.attendance[i] ?? 0
+      const unit = overtimeUnit(d, type, g[i - 1])
+      const mult = i === 5 ? 2 : 1
+      pay.overtimeFixed[i] = round(unit * 10 * mult * att / 15, -1)
+    }
+    // 32 [엑셀 특이점] 초과근무 '시간' 입력칸이 지급합계 SUM 범위에 들어가 시간 수가 원으로 더해진다
+    if (i >= 1) pay.overtimeHoursRaw[i] = input.overtimeHours[i] ?? 0
+    // 33 초과근무수당 (3~12월) — [엑셀 특이점] 2월 칸(D33)에 수식이 없다
+    if (i >= 2) {
+      const h = input.overtimeHours[i] ?? 0
+      if (h !== 0 && type !== 'principal') {
+        const unit = overtimeUnit(d, type, g[i - 1])
+        if (type === 'vicePrincipal') pay.overtime[i] = round(unit * h, -1)
+        else {
+          const hh = Math.min(Math.floor(h), 114)
+          pay.overtime[i] = roundDown(hh * unit, -1)
+        }
+      }
+    }
+    // 34·35 기타 수당 (매월 동일)
+    pay.otherAllowance1[i] = input.otherAllowance1
+    pay.otherAllowance2[i] = input.otherAllowance2
+  }
+
+  // 36 지급합계
+  const gross = zeros()
+  for (let i = 0; i < M; i++) gross[i] = roundDown(sum(PAY_ITEMS.map((k) => pay[k][i])), -1)
+  const annual = sum(gross)
+
+  // 37 소득세 — [엑셀 특이점] 연 지급합계를 평균내어 간이세액표에 대입하고 월별 계수(0.77→0.88)를 곱한다
+  const O26 = sum(pay.research)
+  const O27 = sum(pay.otherPay)
+  const O24 = sum(pay.positionSupplement)
+  const cnt = b.slice(1).filter((x) => x > 1).length
+  const factors = d.income_tax.excel_monthly_factor
+  const taxBase = zeros()
+  for (let i = 0; i < M; i++) {
+    if (b[i] === 0) continue
+    const x = i === 0 ? (annual - 1200000 - O26 - O27 - O24) / 12 : (annual - 100000 * cnt - O26 - O27 - O24) / cnt
+    taxBase[i] = xl(x)
+    const t = simplifiedTax(d, x, input.taxDependents)
+    if (Number.isNaN(t)) {
+      warnings.push({ code: 'tax-below-table', message: `${i + 1}월 소득세 기준액이 간이세액표 최저 구간보다 낮습니다`, month: i + 1 })
+      continue
+    }
+    ded.incomeTax[i] = round(t * factors[i] * input.taxRate, -1)
+    // 38 지방소득세
+    ded.localTax[i] = roundDown(ded.incomeTax[i] * d.income_tax.local_tax_rate, -1)
+  }
+
+  // 39 기여금 / 국민연금, 58 건강보험 기준액
+  // 4대보험 시트 7행: 기간제 국민연금 = 기여금표 금액 ÷ 2 (상한 218,700), 1월 호봉 고정
+  const capRaw = pensionContribution(d, input.grade, 'janApr')
+  const capped = capRaw / 0.09 > 4860000
+  const np = zeros().map((_, i) => (capped ? 218700 : pensionContribution(d, input.grade, i < 4 ? 'janApr' : 'mayDec') / 2))
+  // [엑셀 특이점] 2~4월 기여금은 2월 호봉으로 계산 (E39, F39가 D10을 참조)
+  const refGrade = (i: number) => (i >= 1 && i <= 3 ? g[1] : g[i])
+  const pensionBlank: boolean[] = Array.from({ length: M }, () => false)
+  for (let i = 0; i < M; i++) {
+    if (i <= 7) {
+      if (b[i] === 0 || input.pensionDone) {
+        ded.pension[i] = 0
+      } else if (type !== 'fixedTerm') {
+        ded.pension[i] = roundDown(pensionContribution(d, refGrade(i), 'janApr'), -1)
+      } else {
+        // [엑셀 특이점] 4월(F39)은 '4대보험'!J7% 로 100분의 1이 된다
+        ded.pension[i] = roundDown(i === 3 ? np[i] / 100 : np[i], -1)
+      }
+    } else {
+      if (b[i] === 0) {
+        pensionBlank[i] = true
+        ded.pension[i] = 0
+      } else if (input.pensionDone) {
+        ded.pension[i] = 0
+      } else if (pensionBlank[i - 1] || ded.pension[i - 1] > 0) {
+        // 9월 이후는 전월 금액이 있으면 그대로 유지 (빈 칸도 엑셀에서는 0보다 크다)
+        pensionBlank[i] = pensionBlank[i - 1]
+        ded.pension[i] = ded.pension[i - 1]
+      } else {
+        ded.pension[i] = type !== 'fixedTerm' ? pensionContribution(d, g[i], 'janApr') : np[i]
+      }
+    }
+  }
+  const healthBasis = zeros().map((_, i) =>
+    type !== 'fixedTerm' ? roundDown(pensionContribution(d, refGrade(i), 'janApr') * 0.96, -1) : roundDown(np[i] * 0.96, -1),
+  )
+  for (let i = 0; i < M; i++) {
+    if (b[i] === 0) continue
+    // 40 건강보험 — [엑셀 특이점] 기여금×96%를 보수월액 대신 쓰는 근사식
+    ded.health[i] = roundDown(healthBasis[i] * d.insurance.health_total_rate / 2 * 12, -1)
+    // 41 장기요양
+    ded.longTermCare[i] = roundDown(ded.health[i] * d.insurance.ltc_rate_of_health, -1)
+    // 42 고용보험 (기간제만)
+    ded.employment[i] = type !== 'fixedTerm' ? 0 : roundDown(ded.health[i] / 0.03545 * d.insurance.employment_employee_rate, -1)
+  }
+  for (let i = 0; i < M; i++) {
+    ded.deductMutual[i] = input.deductMutual
+    ded.deductSchoolMeal[i] = input.deductSchoolMeal
+    ded.deductClub[i] = input.deductClub
+    ded.deductOther[i] = input.deductOther
+  }
+
+  // 47·48 공제합계, 실수령
+  const totalDed = zeros()
+  const net = zeros()
+  for (let i = 0; i < M; i++) {
+    totalDed[i] = sum(DEDUCTION_ITEMS.map((k) => ded[k][i]))
+    net[i] = xl(gross[i] - totalDed[i])
+  }
+  const workedMonths = b.filter((x) => x > 0).length
+  const netTotal = sum(net)
+  const averageNetPay = workedMonths ? roundDown(netTotal / workedMonths, -1) : 0
+
+  if (input.taxRate !== 0.8 && input.taxRate !== 1 && input.taxRate !== 1.2) {
+    warnings.push({ code: 'tax-rate', message: '소득세 원천징수 비율은 80%, 100%, 120% 중 하나여야 합니다' })
+  }
+
+  return {
+    mode: 'compat',
+    input,
+    grades: g,
+    years: y,
+    fullDays: full,
+    workDays: w,
+    pay: Object.fromEntries(PAY_ITEMS.map((k) => [k, row(pay[k])])) as Record<PayItem, MonthlyRow>,
+    deductions: Object.fromEntries(DEDUCTION_ITEMS.map((k) => [k, row(ded[k])])) as Record<DeductionItem, MonthlyRow>,
+    grossPay: row(gross),
+    totalDeductions: row(totalDed),
+    netPay: { months: net, total: netTotal },
+    averageNetPay,
+    taxBase,
+    warnings,
+  }
+}
