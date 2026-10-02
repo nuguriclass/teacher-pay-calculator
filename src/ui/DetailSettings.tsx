@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { defaultInput, familyAllowance, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
+import { defaultInput, familyAllowance, getYearData, performanceBonus, TEACHER_TYPE_LABEL, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
 import { DateInput, MoneyInput, NumberInput, Segmented, Select, YesNo } from './fields'
 import { currentMonthIndex, monthOptions, reanchor } from './util'
 import { Button, Disclosure } from './layout'
@@ -83,6 +83,7 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
           onChange={(v) => set({ bonusMonth: v === 0 ? null : v })}
           options={monthOptions('올해 지급 없음')}
         />
+        <BonusTable input={input} />
         <NumberInput
           label="지급 기준 근무 개월"
           hint="전년도에 12개월 모두 근무했다면 12"
@@ -279,6 +280,32 @@ function OtherPayGrid({ input, set }: { input: SalaryInput; set: Set }) {
           ))}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+/** 원본 엑셀 「성과급표」: 직위별 S·A·B 금액과 등급 간 차이 */
+function BonusTable({ input }: { input: SalaryInput }) {
+  const d = getYearData(input.year)
+  const rows = (['S', 'A', 'B'] as BonusGrade[]).map((g) => ({ g, v: performanceBonus(d, input.teacherType, g, input.bonusMonths) }))
+  return (
+    <div className="sm:col-span-2">
+      <table className="tabular w-full overflow-hidden rounded-xl text-sm ring-1 ring-line">
+        <caption className="pb-2 text-left text-sm font-medium text-ink">
+          {TEACHER_TYPE_LABEL[input.teacherType]} 등급별 예상 금액 ({input.bonusMonths}개월 기준, 세전)
+        </caption>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.g} className={`border-t border-line first:border-t-0 ${input.bonusGrade === r.g ? 'bg-accent-soft' : ''}`}>
+              <th scope="row" className="px-3 py-2 text-left font-medium text-ink">
+                {r.g}등급
+              </th>
+              <td className="px-3 py-2 text-right text-ink">{won(r.v)}</td>
+              <td className="px-3 py-2 text-right text-xs text-ink-soft">{i < rows.length - 1 ? `다음 등급보다 ${won(r.v - rows[i + 1].v)} 많음` : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }

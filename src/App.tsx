@@ -13,6 +13,7 @@ import { Summary } from './ui/Summary'
 import { currentMonthIndex, typicalNet } from './ui/util'
 import { About } from './ui/About'
 import { Faq } from './ui/Faq'
+import { TaxLinks } from './ui/TaxLinks'
 import { clearLocal, loadLocal, readFromUrl, saveLocal, shareUrl } from './ui/persist'
 import { SITE } from './ui/site'
 
@@ -268,6 +269,8 @@ export default function App() {
         </Card>
 
         <Faq />
+
+        <TaxLinks />
 
         <About />
       </main>
