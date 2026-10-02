@@ -111,7 +111,9 @@ export function explainPay(item: PayItem, r: SalaryResult, i: number): string {
   if (!v) return ''
   switch (item) {
     case 'base':
-      return `${g}호봉 본봉 ${won(baseSalary(d, g))}${prorate(r, i)}`
+      return g > 40
+        ? `40호봉 + 근속가봉 ${g - 40}회 = ${won(baseSalary(d, g))}${prorate(r, i)}`
+        : `${g}호봉 본봉 ${won(baseSalary(d, g))}${prorate(r, i)}`
     case 'longevity':
       if (i === 0)
         return `본봉 × ${pct(longevityRate(y))}(재직 ${y}년) × 전년 7~12월 근무 ${r.input.prevH2Months ?? 0}개월 ÷ 6. 1월·7월에 받습니다`

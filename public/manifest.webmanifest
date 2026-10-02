@@ -1,0 +1,15 @@
+{
+  "name": "교사 월급 계산기",
+  "short_name": "교사월급",
+  "description": "2026 교원 봉급표 기준 달마다 실수령액 계산",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#2f6fde",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

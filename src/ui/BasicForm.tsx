@@ -24,10 +24,10 @@ export function BasicForm({ input, set }: { input: SalaryInput; set: Set }) {
       </div>
       <Select<number>
         label="1월 1일 기준 호봉"
-        hint="급여명세서나 나이스 인사기록에서 확인할 수 있습니다"
+        hint="급여명세서나 나이스 인사기록에서 확인할 수 있습니다. 교원 최고 호봉은 40호봉이고, 그 뒤로는 근속가봉(월 81,000원)이 최대 10회 붙습니다"
         value={input.grade}
         onChange={(v) => set({ grade: v })}
-        options={GRADES.map((g) => ({ value: g, label: `${g}호봉` }))}
+        options={GRADES.map((g) => ({ value: g, label: g <= 40 ? `${g}호봉` : `40호봉 + 근속가봉 ${g - 40}회` }))}
       />
       <NumberInput
         label="1월 1일 기준 재직년수"
