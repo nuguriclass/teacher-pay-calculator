@@ -6,12 +6,8 @@ import data2026 from '../data/2026.json'
 import { roundDown, roundUp } from './round'
 import type { BonusGrade, TeacherType } from './types'
 
-interface SalaryRow {
-  base_2024: number
-  base_2025: number
-  base_2026: number
-  career_label: string
-}
+/** 키 이름이 연도를 포함한다: base_{올해}, base_{작년}, base_{재작년} */
+type SalaryRow = Record<string, number | string>
 interface PensionRow {
   std_income_jan_apr: number
   contribution_jan_apr: number
@@ -125,9 +121,9 @@ export function baseSalary(d: YearData, grade: number, which: 'current' | 'prev'
   const k = floorKey(keysOf(d.salary_table), grade)
   if (k === undefined) return NaN
   const row = d.salary_table[String(k)]
-  if (which === 'prev') return row.base_2025
-  if (which === 'prev2') return row.base_2024
-  return row.base_2026
+  const y = which === 'prev' ? d.year - 1 : which === 'prev2' ? d.year - 2 : d.year
+  const v = row[`base_${y}`]
+  return typeof v === 'number' ? v : NaN
 }
 
 /** 기여금표 (집계표 AL:AT). col 3 = 1~4월 기여금, col 7 = 5~12월 기여금 */

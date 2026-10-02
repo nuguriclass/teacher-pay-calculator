@@ -10,12 +10,11 @@
 5. 백로그가 비면 "개선 후보 찾기" 항목 수행 후 새 항목을 백로그에 추가. 완료 선언 금지.
 
 ## 남은 운영 작업
-- [x] 08:10~16:10 체크인, 19:00 종료 알림 예약 완료
-- [ ] 16:50, 17:30, 18:10, 18:40 체크인 예약 (속도 제한으로 미생성분)
+- [x] 08:10~18:40 체크인 17개, 19:00 종료 알림 예약 완료 (07:51)
 
 ## 체크포인트 방법
-`/home/claude/checkpoint.sh` → outputs/웹서비스-앱.zip 생성 → device_commit_files로 OneDrive `_작업중/웹서비스-앱.zip` (force) → device_bash로 `웹서비스-앱/`에 압축 해제.
-진행 기록: 07:44 체크포인트 1 (엔진+화면 1차)
+`npm run verify` → `/home/claude/checkpoint.sh` → device_commit_files(stagedPath=/mnt/user-data/outputs/웹서비스-앱.zip → OneDrive `_작업중/웹서비스-앱.zip`, force) → device_bash: `cd "$HOME/mnt/교원급여시뮬레이션 프로그램" && python3 _작업중/sync.py` (압축 해제 + 사라진 파일은 `_작업중/이전파일/`로 이동).
+진행 기록: 07:44 체크포인트 1 (엔진+화면 1차) · 07:52 체크포인트 2 (SVG 차트, 검증 화면, 모바일 입력, README·배포 설정)
 
 ## 백로그
 ### 완료
@@ -25,13 +24,13 @@
 - [x] URL 공유(#s=) + localStorage 자동 저장 + 초기화, 인쇄 스타일 기본
 - [x] 모바일 390px 스크린샷 검토 1회 (숫자 줄바꿈·월 라벨 겹침 수정)
 
+- [x] 무결성 테스트 22개 (전 호봉×직위×방식, 특이점 수정 확인, 공유링크 왕복, 입력 점검)
+- [x] 브라우저 내 엑셀 검증 화면 (11,880값, 지연 로딩)
+- [x] recharts 제거 → 자체 SVG 차트 (실측 폭 기반, 키보드 조작), 번들 738→385KB
+- [x] 입력 점검 안내 5종, 금액 쉼표 입력, 세로형 출근·초과근무 표
+- [x] README, .github/workflows/deploy.yml, netlify.toml, npm run verify, docs/rules/계산규칙.md, CLAUDE.md 갱신
+
 ### 다음 (위에서부터)
-- [ ] 월별 실제 방식 테스트 + 전 호봉×직위 무결성 테스트(NaN·음수·단조성)
-- [ ] 브라우저 안에서 30세트 검증을 돌려 보여주는 '검증 결과' 화면 (신뢰 장치)
-- [ ] recharts 제거 → 자체 SVG 차트 (번들 736KB → 목표 300KB 이하)
-- [ ] 입력 검증: 시작일>종료일, 연도 밖 날짜, 승급월=1정 반영월 등 안내
-- [ ] README: 실행·빌드·배포(GitHub Pages/Netlify/Vercel) + 배포 워크플로 파일
-- [ ] CLAUDE.md 폴더 구조 실제와 맞추기, docs/rules/계산규칙.md
 - [ ] 카카오톡 공유용 OG 이미지(1200×630 PNG)
 - [ ] 다크모드·인쇄·키보드 접근성 점검 (스크린샷)
 - [ ] 데이터 스키마 연도 일반화 (base_2026 → base_current)
