@@ -297,11 +297,13 @@ function BonusTable({ input }: { input: SalaryInput }) {
         <tbody>
           {rows.map((r, i) => (
             <tr key={r.g} className={`border-t border-line first:border-t-0 ${input.bonusGrade === r.g ? 'bg-accent-soft' : ''}`}>
-              <th scope="row" className="px-3 py-2 text-left font-medium text-ink">
+              <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-medium text-ink">
                 {r.g}등급
               </th>
-              <td className="px-3 py-2 text-right text-ink">{won(r.v)}</td>
-              <td className="px-3 py-2 text-right text-xs text-ink-soft">{i < rows.length - 1 ? `다음 등급보다 ${won(r.v - rows[i + 1].v)} 많음` : ''}</td>
+              <td className="px-3 py-2 text-right">
+                <span className="block whitespace-nowrap text-ink">{won(r.v)}</span>
+                {i < rows.length - 1 ? <span className="block text-xs text-ink-soft">{rows[i + 1].g}등급보다 {won(r.v - rows[i + 1].v)} 많음</span> : null}
+              </td>
             </tr>
           ))}
         </tbody>
