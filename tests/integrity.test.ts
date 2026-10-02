@@ -228,3 +228,35 @@ describe('간이세액표 자녀 차감 (2024.3 개정)', () => {
     }
   })
 })
+
+describe('경계 상황', () => {
+  const base = defaultInput()
+  it('12월 승급이면 12월만 호봉이 하나 높다', () => {
+    const r = calculate({ ...base, grade: 20, stepMonth: 12 })
+    expect(r.grades.slice(0, 11).every((g) => g === 20)).toBe(true)
+    expect(r.grades[11]).toBe(21)
+  })
+  it('50호봉(40호봉+근속가봉 10회)은 더 오르지 않고, 실제 방식에서는 재직년수는 계속 는다', () => {
+    const c = calculate({ ...base, grade: 50, years: 40, stepMonth: 3 }, 'compat')
+    const s = calculate({ ...base, grade: 50, years: 40, stepMonth: 3 }, 'standard')
+    expect(Math.max(...c.grades)).toBe(50)
+    expect(s.years[11]).toBe(41)
+  })
+  it('기간제가 8월 31일에 끝나면 9월부터 지급·공제가 없다', () => {
+    const r = calculate({ ...base, teacherType: 'fixedTerm', grade: 14, years: 4, workEnd: '2026-08-31' }, 'standard')
+    for (let i = 8; i < 12; i++) {
+      expect(r.grossPay.months[i]).toBe(0)
+      expect(r.totalDeductions.months[i]).toBe(0)
+    }
+  })
+  it('교장은 초과근무 시간을 넣어도 시간외근무수당이 없다', () => {
+    const r = calculate({ ...base, teacherType: 'principal', grade: 35, years: 28, overtimeHours: Array(12).fill(30) }, 'standard')
+    expect(r.pay.overtime.total).toBe(0)
+    expect(r.pay.overtimeFixed.total).toBe(0)
+  })
+  it('승급월이 지금 달 이후면 지금 호봉은 1월 호봉과 같다 (화면 변환 전제)', () => {
+    const r = calculate({ ...base, grade: 20, stepMonth: 11 })
+    expect(r.grades[9]).toBe(20)
+    expect(r.grades[10]).toBe(21)
+  })
+})

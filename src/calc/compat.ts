@@ -179,6 +179,11 @@ export function workDaysStandard(year: number, startIso: string, endIso: string)
 export const NONTAXABLE_MEAL_LIMIT = 200000
 export const NONTAXABLE_RESEARCH_LIMIT = 200000
 
+/** 월별 재직년수 (월별 실제 방식): 정기승급월에 1년 늘어난다. 호봉 상한(50)과 무관 */
+export function monthlyYearsStandard(input: SalaryInput): Monthly {
+  return zeros().map((_, i) => input.years + (input.stepMonth !== null && i + 1 >= input.stepMonth ? 1 : 0))
+}
+
 export function calculateCompat(input: SalaryInput, d: YearData = getYearData(input.year)): SalaryResult {
   return calculateCore(input, d, true)
 }
@@ -195,7 +200,8 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
   const warnings: CalcWarning[] = validateInput(input)
   const type = input.teacherType
   const g = monthlyGrades(input)
-  const y = monthlyYears(input, g)
+  // [엑셀 특이점] 재직년수는 호봉이 오른 달에만 늘어나 50호봉(근속가봉 10회)에서는 멈춘다
+  const y = excel ? monthlyYears(input, g) : monthlyYearsStandard(input)
   // 만근일수: 엑셀은 데이터의 고정값(2월 28일), 월별 실제 방식은 실제 달력
   const full = excel ? d.calendar.days_in_month.slice(0, M) : zeros().map((_, i) => lastDay(input.year, i + 1) - firstDay(input.year, i + 1) + 1)
   const rawDays = excel ? workDaysCompat(input.year, input.workStart, input.workEnd) : workDaysStandard(input.year, input.workStart, input.workEnd)
