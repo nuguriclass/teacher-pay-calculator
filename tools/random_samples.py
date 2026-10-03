@@ -21,9 +21,14 @@ rnd = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
 EDGE = len(sys.argv) > 3 and "edge" in sys.argv[3]
 # 세 번째 인자에 other가 있으면 27행 기타·기타1·2 수당도 채운다 (예: edge,other)
 OTHER = len(sys.argv) > 3 and "other" in sys.argv[3]
+# dates: 시작·종료일을 1일·2일·15일·말일처럼 경계 날짜로
+DATES = len(sys.argv) > 3 and "dates" in sys.argv[3]
 
 
 def date(m, d):
+    if DATES:
+        last = (datetime.datetime(2026 + (m == 12), m % 12 + 1, 1) - datetime.timedelta(days=1)).day
+        d = rnd.choice([1, 1, 2, 15, last, last])
     return datetime.datetime(2026, m, d)
 
 
