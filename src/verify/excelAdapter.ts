@@ -87,6 +87,7 @@ export function fromExcel(x: ExcelInputs): SalaryInput {
     specialAllowance: SPECIAL[x.special_code] ?? 'none',
     taxDependents: x.tax_dependents_code,
     taxChildren: 0,
+    childcareChildren: 0,
     taxRate: x.tax_rate,
     workStart: x.work_start,
     workEnd: x.work_end,

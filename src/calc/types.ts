@@ -60,6 +60,8 @@ export interface SalaryInput {
   taxDependents: number
   /** 간이세액표 자녀 차감용: 8세 이상 20세 이하 자녀 수 (엑셀에 없는 입력, 0이면 엑셀과 같음) */
   taxChildren: number
+  /** 6세 이하 자녀 수 — 가족수당 중 보육 관련분 비과세(자녀 1명당 월 20만 원 한도)에 씀. 엑셀에 없는 입력, 0이면 엑셀과 같음 */
+  childcareChildren: number
   /** 소득세 원천징수 비율 0.8 / 1 / 1.2 */
   taxRate: number
   /** 근무 시작일 YYYY-MM-DD */

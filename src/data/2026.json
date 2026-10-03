@@ -13452,7 +13452,8 @@
    "salary_check": "9·10·15·20·21·25·29·30·35·40호봉 외부 정리표와 일치 (mnt.kr 2026 교사 호봉표)",
    "family_allowance": "공무원수당 등에 관한 규정 제10조, 인사혁신처 보수체계 안내 https://www.mpm.go.kr/mpm/info/resultPay/bizPay01/",
    "standard_amounts": "정액급식비 월 16만 원(2026), 교원연구비 재직 5년 이상 월 6만 원(2023.3.1~)",
-   "holiday_dates": "2026년 설날 2월 17일, 추석 9월 25일 (명절휴가비는 명절 당일 재직자에게 지급)"
+   "holiday_dates": "2026년 설날 2월 17일, 추석 9월 25일 (명절휴가비는 명절 당일 재직자에게 지급)",
+   "nontaxable_childcare": "소득세법 제12조제3호러목: 6세 이하 자녀 보육 관련 급여 월 20만 원 이내 비과세 (2026년부터 자녀 1명당). 경기도교육청 급여 업무자료: 6세 이하 자녀 가족수당 비과세"
   },
   "family_allowance": {
    "spouse": 40000,
@@ -13469,6 +13470,7 @@
   "holiday_dates": {
    "seol": "2026-02-17",
    "chuseok": "2026-09-25"
-  }
+  },
+  "nontaxable_childcare_per_child": 200000
  }
 }

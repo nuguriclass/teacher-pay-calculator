@@ -99,6 +99,8 @@ export interface YearData {
     family_allowance: { spouse: number; child1: number; child2: number; child3plus: number; other: number; non_child_limit: number }
     /** 명절휴가비 지급 기준일 (설날·추석날, YYYY-MM-DD). 없으면 그 달 근무 여부로 판단 */
     holiday_dates?: { seol: string; chuseok: string }
+    /** 6세 이하 자녀 보육 관련 급여 비과세 한도 (자녀 1명당 월) */
+    nontaxable_childcare_per_child: number
     /** 첫 화면 기본값으로 쓰는 현행 금액 */
     standard_amounts: { meal: number; research_5plus: number }
     sources: Record<string, string>
@@ -124,7 +126,7 @@ const REQUIRED_PATHS = [
   'calendar.seol_month', 'calendar.chuseok_month', 'calendar.days_in_month', 'calendar.work_recognition_min_days',
   'official.longevity_addon', 'official.longevity_extra', 'official.national_pension.employee_rate',
   'official.national_pension.income_cap_by_month', 'official.national_pension.income_floor_by_month',
-  'official.family_allowance', 'official.standard_amounts',
+  'official.family_allowance', 'official.standard_amounts', 'official.nontaxable_childcare_per_child',
 ]
 
 export function missingPaths(obj: unknown): string[] {

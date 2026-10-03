@@ -82,6 +82,7 @@ export function sanitize(partial: unknown, year?: number): SalaryInput {
   if (kinds.includes(src.specialAllowance as string)) r.specialAllowance = src.specialAllowance as SalaryInput['specialAllowance']
   r.taxDependents = numOr('taxDependents', 1, 11, base.taxDependents)
   r.taxChildren = numOr('taxChildren', 0, 10, base.taxChildren)
+  r.childcareChildren = numOr('childcareChildren', 0, 10, base.childcareChildren)
   r.taxRate = getYearData(y).income_tax.collection_rate_options.includes(src.taxRate as number) ? (src.taxRate as number) : base.taxRate
   const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v.startsWith(`${y}-`)
   if (isDate(src.workStart)) r.workStart = src.workStart as string

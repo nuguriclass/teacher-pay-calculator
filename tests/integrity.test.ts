@@ -126,7 +126,7 @@ describe('공유 링크·저장값 복원', () => {
       year: y, teacherType: 'fixedTerm', grade: 27, years: 17, stepMonth: 9, cert1Month: 5, prevH2Months: 4,
       bonusGrade: 'S', bonusMonth: 6, bonusMonths: 7, seolMonth: 1, chuseokMonth: 10, homeroom: false, departmentHead: true,
       seniorTeacher: true, pensionDone: true, familyAllowance: 130000, researchAllowance: 70000, mealAllowance: 150000,
-      positionSupplement: 25000, specialAllowance: 'librarian', taxDependents: 5, taxChildren: 2, taxRate: 0.8,
+      positionSupplement: 25000, specialAllowance: 'librarian', taxDependents: 5, taxChildren: 2, childcareChildren: 1, taxRate: 0.8,
       workStart: `${y}-02-03`, workEnd: `${y}-11-27`, attendance: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
       overtimeHours: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], otherPay: [0, 0, 10000, 0, 0, 0, 0, 0, 0, 0, 0, 20000],
       otherAllowance1: 11000, otherAllowance2: 22000, deductMutual: 33000, deductSchoolMeal: 44000, deductClub: 5000, deductOther: 6000,
@@ -335,6 +335,16 @@ describe('기준 데이터 파일', () => {
     for (const y of AVAILABLE_YEARS)
       for (const t of TYPES)
         for (const m of MODES) expect(allFinite(calculate({ ...defaultInput(y), teacherType: t }, m))).toBe(true)
+  })
+})
+
+describe('6세 이하 자녀 보육 비과세 (실제 방식)', () => {
+  const base = { ...defaultInput(2026), familyAllowance: 130000 }
+  it('6세 이하 자녀가 있으면 실제 방식 소득세가 줄고, 엑셀 방식은 그대로', () => {
+    const a = calculate(base, 'standard').deductions.incomeTax.total
+    const b = calculate({ ...base, childcareChildren: 1 }, 'standard').deductions.incomeTax.total
+    expect(b).toBeLessThan(a)
+    expect(calculate({ ...base, childcareChildren: 1 }, 'compat').netPay.total).toBe(calculate(base, 'compat').netPay.total)
   })
 })
 

@@ -131,6 +131,14 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
           suffix="명"
           onChange={(v) => set({ taxChildren: Math.round(v) })}
         />
+        <NumberInput
+          label="6세 이하 자녀 수"
+          hint={`가족수당 중 6세 이하 자녀분은 자녀 1명당 월 ${man(yd.official.nontaxable_childcare_per_child)} 원까지 세금을 매기지 않습니다. '실제 방식' 소득세·건강보험에만 반영(엑셀에는 없는 항목)`}
+          value={input.childcareChildren}
+          max={10}
+          suffix="명"
+          onChange={(v) => set({ childcareChildren: Math.round(v) })}
+        />
         <Segmented<number>
           label="소득세 원천징수 비율"
           hint="학교에 80%·120%로 신청했다면 바꾸세요"

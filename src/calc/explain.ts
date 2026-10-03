@@ -184,7 +184,7 @@ export function explainDeduction(item: DeductionItem, r: SalaryResult, i: number
         ? `1년 지급액을 달마다 고르게 나눈 ${won(r.taxBase[i])}을 근로소득 간이세액표(${d.income_tax.simplified_table_year}년 개정, 공제가족 ${r.input.taxDependents}명)에 넣은 엑셀 방식${taxNote}`
         : r.pay.longevity.months[i] || r.pay.holidayBonus.months[i] || r.pay.performanceBonus.months[i]
           ? `정기 급여 ${won(r.taxBase[i])}의 세액 + 상여(정근수당·명절휴가비·성과상여금)를 지급대상기간으로 나눠 더 걷는 세액 (공제가족 ${r.input.taxDependents}명${taxNote})`
-          : `이달 과세급여 ${won(r.taxBase[i])}(식대·연구비 비과세 제외)을 간이세액표(공제가족 ${r.input.taxDependents}명)에 대입${taxNote}`
+          : `이달 과세급여 ${won(r.taxBase[i])}(식대·연구비${r.input.childcareChildren ? '·6세 이하 자녀 보육' : ''} 비과세 제외)을 간이세액표(공제가족 ${r.input.taxDependents}명)에 대입${taxNote}`
     case 'localTax':
       return `소득세 × ${rate(d.income_tax.local_tax_rate)}`
     case 'pension':

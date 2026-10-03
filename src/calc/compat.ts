@@ -329,8 +329,10 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
   const annual = sum(gross)
 
   // 37·38 소득세·지방소득세, 39 기여금, 40~42 보험
+  // 비과세: 식대·연구보조비 각 월 20만, 6세 이하 자녀 보육 관련 급여(가족수당 중) 자녀 1명당 월 20만 (엑셀 방식 소득세는 이 값을 쓰지 않음)
+  const childcareLimit = d.official.nontaxable_childcare_per_child * input.childcareChildren
   const nontaxable = zeros().map((_, i) =>
-    Math.min(pay.meal[i], NONTAXABLE_MEAL_LIMIT) + Math.min(pay.research[i], NONTAXABLE_RESEARCH_LIMIT),
+    Math.min(pay.meal[i], NONTAXABLE_MEAL_LIMIT) + Math.min(pay.research[i], NONTAXABLE_RESEARCH_LIMIT) + Math.min(pay.family[i], childcareLimit),
   )
   const taxable = gross.map((x, i) => Math.max(0, x - nontaxable[i]))
   const c: DedCtx = { input, d, g, b, pay, ded, taxable, warnings }
