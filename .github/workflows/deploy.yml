@@ -23,8 +23,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - id: pages
+        uses: actions/configure-pages@v5
       - run: npm ci
+      # SITE_URL: 미리보기 그림(og:image)을 절대 주소로 넣기 위한 배포 주소
       - run: npm run verify
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

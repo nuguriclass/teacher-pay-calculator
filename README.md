@@ -52,9 +52,9 @@ npm i -D axe-core && node tools/a11y.mjs   # 접근성 (위반 0건이 기준)
 | Vercel | 무료 | vercel.com 에서 저장소 연결, Framework "Vite" 자동 인식 |
 | 수동 | 무료 | `npm run build` 후 `dist/` 폴더를 Netlify Drop(app.netlify.com/drop)에 끌어다 놓기 |
 
-## 배포 후 꼭 할 일 (1분)
+## 미리보기 그림 (카카오톡·문자)
 
-`index.html`의 `og:image` 값 `./og.png`를 실제 주소(예: `https://아이디.github.io/저장소/og.png`)로 바꿔야 카카오톡·문자로 링크를 보낼 때 미리보기 그림이 뜹니다. 그림 원본은 `tools/og.html`.
+GitHub Pages(워크플로가 `SITE_URL`을 넣음)와 Netlify(`URL`을 넣음)는 빌드 때 `og:image`를 절대 주소로 자동으로 바꿉니다(`vite.config.ts`). 그 밖의 곳은 `SITE_URL=https://내주소/ npm run build`. 그림 원본은 `tools/og.html`.
 
 ## 폴더 구조
 
