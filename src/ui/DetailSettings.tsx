@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { defaultInput, familyAllowance, familyRuleText, getYearData, man, performanceBonus, TEACHER_TYPE_LABEL, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
+import { defaultInput, familyAllowance, familyRuleText, getYearData, man, SPECIAL_CODE, specialAmount, performanceBonus, TEACHER_TYPE_LABEL, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
 import { DateInput, MoneyInput, NumberInput, Segmented, Select, YesNo } from './fields'
 import { currentMonthIndex, monthOptions, reanchor } from './util'
 import { Button, Disclosure } from './layout'
@@ -51,15 +51,17 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
           onChange={(v) => set({ specialAllowance: v })}
           options={[
             { value: 'none', label: '해당 없음' },
-            { value: 'special', label: '특수교사 (12만 원)' },
-            { value: 'health', label: '보건교사 (4만 원)' },
-            { value: 'nutrition', label: '영양교사 (4만 원)' },
-            { value: 'counselor', label: '상담교사 (3만 원)' },
-            { value: 'librarian', label: '사서교사 (3만 원)' },
-            { value: 'practical', label: '실과 수당 (호봉별 3~5만 원)' },
+            ...(['special', 'health', 'nutrition', 'counselor', 'librarian'] as const).map((k) => ({
+              value: k,
+              label: `${yd.allowance_codes.special_teacher[SPECIAL_CODE[k]].name} (${man(specialAmount(k, 0, yd))} 원)`,
+            })),
+            {
+              value: 'practical',
+              label: `실과 수당 (호봉별 ${man(Math.min(...yd.allowance_codes.special_teacher_grade6_by_grade.map((t) => t.amount)))}~${man(Math.max(...yd.allowance_codes.special_teacher_grade6_by_grade.map((t) => t.amount)))} 원)`,
+            },
           ]}
         />
-        <YesNo label="원로교사수당 대상인가요?" hint="교육경력 30년 이상이고 만 55세 생일이 지난 다음 달부터 월 5만 원" value={input.seniorTeacher} onChange={(v) => set({ seniorTeacher: v })} />
+        <YesNo label="원로교사수당 대상인가요?" hint={`교육경력 30년 이상이고 만 55세 생일이 지난 다음 달부터 월 ${man(yd.allowances.senior_teacher)} 원`} value={input.seniorTeacher} onChange={(v) => set({ seniorTeacher: v })} />
         <MoneyInput label="월 보전·직책수당" hint="해당되는 분만 입력" value={input.positionSupplement} onChange={(v) => set({ positionSupplement: v })} />
         <MoneyInput label="그 밖에 매월 받는 수당 1" value={input.otherAllowance1} onChange={(v) => set({ otherAllowance1: v })} />
         <MoneyInput label="그 밖에 매월 받는 수당 2" value={input.otherAllowance2} onChange={(v) => set({ otherAllowance2: v })} />

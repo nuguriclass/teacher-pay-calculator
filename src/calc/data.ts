@@ -35,6 +35,7 @@ export interface YearData {
   year: number
   raise_rate: number
   salary_table: Record<string, SalaryRow>
+  /** contribution_rate: 공무원연금 기여율 (엑셀 4대보험 시트의 기간제 국민연금 상한 판정에도 쓰임) */
   pension_table: { contribution_rate: number; rows: Record<string, PensionRow> }
   overtime: {
     unit_rate: { vice_principal: number; grade_30_plus: number; grade_20_29: number; grade_le_19: number }
@@ -49,6 +50,17 @@ export interface YearData {
     senior_teacher: number
     holiday_bonus_rate: number
     research_under_5_years: number
+    /** 정근수당 지급률: 키 "0"~"9", "10+" (엑셀 ver19 = 공무원수당 등에 관한 규정 별표 2) */
+    longevity_rate_by_years: Record<string, number>
+    /** 엑셀 방식 정근수당 가산금: 키 "<5", "5-9", "10-14", "15-19", "20+" */
+    longevity_addon_by_years: Record<string, number>
+    /** 엑셀 방식 추가가산금: 키 "20-24", "25+" */
+    longevity_extra_addon: Record<string, number>
+  }
+  allowance_codes: {
+    /** 특수교사 등 수당: 엑셀 코드 1~8 → 이름·금액 (6 실과수당은 호봉별) */
+    special_teacher: Record<string, { name: string; amount: number | null }>
+    special_teacher_grade6_by_grade: { min_grade: number; amount: number }[]
   }
   performance_bonus: {
     regular_teacher: BonusTable
@@ -74,7 +86,8 @@ export interface YearData {
     simplified_table: TaxRow[]
     child_deduction: { periods: { from_month: number; one: number; two: number; per_extra: number }[]; source: string }
   }
-  calendar: { seol_month: number; chuseok_month: number; days_in_month: number[] }
+  /** work_recognition_min_days: 그 달을 '근무한 달'로 치는 최소 일수 (정근수당 인정월) */
+  calendar: { seol_month: number; chuseok_month: number; days_in_month: number[]; work_recognition_min_days: number }
   /** 월별 실제 방식에서 쓰는 현행 규정 값 (엑셀과 다른 부분) */
   official: {
     longevity_addon: { min_years: number; amount: number }[]
@@ -130,6 +143,20 @@ export function getYearData(year: number): YearData {
   const d = DATA[year]
   if (!d) throw new Error(`${year}년 기준 데이터가 없습니다`)
   return d
+}
+
+/** "5-9", "10+", "<5" 같은 구간 키에서 y가 속한 값 (없으면 0) */
+export function rangeLookup(table: Record<string, number>, y: number): number {
+  for (const [k, v] of Object.entries(table)) {
+    let lo: number
+    let hi: number
+    if (k.startsWith('<')) [lo, hi] = [-Infinity, Number(k.slice(1)) - 1]
+    else if (k.endsWith('+')) [lo, hi] = [Number(k.slice(0, -1)), Infinity]
+    else if (k.includes('-')) [lo, hi] = k.split('-').map(Number) as [number, number]
+    else [lo, hi] = [Number(k), Number(k)]
+    if (y >= lo && y <= hi) return v
+  }
+  return 0
 }
 
 /** 정렬된 숫자 키에서 x 이하인 가장 큰 키 (VLOOKUP 근사 일치) */

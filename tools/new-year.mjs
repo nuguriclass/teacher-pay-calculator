@@ -32,7 +32,11 @@ for (const g of grades.filter((g) => g > 40)) d.salary_table[String(g)][`base_${
 
 // 초과근무 단가: 기준호봉 본봉 × 55% ÷ 209 × 150%
 const unit = (g) => (d.salary_table[String(g)][`base_${year}`] * 0.55 * 1.5) / 209
-d.overtime.unit_rate = { vice_principal: unit(25), grade_30_plus: unit(23), grade_20_29: unit(21), grade_le_19: unit(18) }
+const ref = d.overtime.reference_grade // { vice_principal: 25, grade_30_plus: 23, grade_20_29: 21, grade_le_19: 18 }
+d.overtime.unit_rate = Object.fromEntries(Object.entries(ref).map(([k, g]) => [k, unit(g)]))
+// 엑셀 원본 대조용 참고 표는 새해에 맞지 않으므로 지운다 (계산은 unit_rate만 쓴다)
+delete d.overtime.table_by_hours
+delete d.overtime.fixed_10h
 
 // 성과급: 올해 표 금액을 전년 금액으로 옮긴다 (확정 지급액으로 교체 필요)
 for (const k of ['regular_teacher', 'fixed_term', 'vice_principal', 'principal']) {

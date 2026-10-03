@@ -6,7 +6,7 @@ import { baseSalary, getYearData, overtimeUnit, type YearData } from './data'
 import { longevityRate } from './compat'
 import { familyRuleText } from './family'
 import { man, won, pct, rate } from './format'
-import type { DeductionItem, PayItem, SalaryResult, TeacherType } from './types'
+import type { DeductionItem, PayItem, SalaryResult, SpecialAllowanceKind, TeacherType } from './types'
 
 export const TEACHER_TYPE_LABEL: Record<TeacherType, string> = {
   regular: '정교사',
@@ -15,7 +15,7 @@ export const TEACHER_TYPE_LABEL: Record<TeacherType, string> = {
   principal: '교장',
 }
 
-const SPECIAL_LABEL: Record<string, string> = {
+const SPECIAL_LABEL: Record<SpecialAllowanceKind, string> = {
   none: '특수업무수당',
   special: '특수교사 수당',
   counselor: '상담교사 수당',
@@ -59,7 +59,7 @@ export function payLabel(item: PayItem, r: SalaryResult): string {
     case 'senior':
       return '원로교사수당'
     case 'special':
-      return SPECIAL_LABEL[r.input.specialAllowance] ?? '특수업무수당'
+      return SPECIAL_LABEL[r.input.specialAllowance]
     case 'overtimeFixed':
       return '시간외근무수당(정액)'
     case 'overtimeHoursRaw':
@@ -122,8 +122,8 @@ export function explainPay(item: PayItem, r: SalaryResult, i: number): string {
         : `${g}호봉 본봉 ${won(baseSalary(d, g))}${prorate(r, i)}`
     case 'longevity':
       if (i === 0)
-        return `본봉 × ${pct(longevityRate(y))}(재직 ${y}년) × 전년 7~12월 근무 ${r.input.prevH2Months ?? 0}개월 ÷ 6. 1월·7월에 받습니다`
-      return `본봉 × ${pct(longevityRate(y))}(재직 ${y}년) × 1~6월 중 15일 이상 근무한 달 수 ÷ 6. 1월·7월에 받습니다`
+        return `본봉 × ${pct(longevityRate(y, d))}(재직 ${y}년) × 전년 7~12월 근무 ${r.input.prevH2Months ?? 0}개월 ÷ 6. 1월·7월에 받습니다`
+      return `본봉 × ${pct(longevityRate(y, d))}(재직 ${y}년) × 1~6월 중 ${d.calendar.work_recognition_min_days}일 이상 근무한 달 수 ÷ 6. 1월·7월에 받습니다`
     case 'longevityAddon':
       if (r.mode === 'compat') {
         if (y < 5) return '재직 5년 미만: 월 3만 원'

@@ -2,7 +2,7 @@
  * 입력값 보관: URL(공유 링크)과 브라우저 저장소(다시 열었을 때 복원).
  * 서버로는 아무것도 보내지 않는다 (CLAUDE.md 규칙 5).
  */
-import { AVAILABLE_YEARS, CURRENT_YEAR, defaultInput, type CalcMode, type SalaryInput } from '../calc'
+import { AVAILABLE_YEARS, CURRENT_YEAR, defaultInput, getYearData, type CalcMode, type SalaryInput } from '../calc'
 
 const STORAGE_KEY = 'teacher-pay:v1'
 
@@ -80,7 +80,7 @@ export function sanitize(partial: unknown, year?: number): SalaryInput {
   if (kinds.includes(src.specialAllowance as string)) r.specialAllowance = src.specialAllowance as SalaryInput['specialAllowance']
   r.taxDependents = numOr('taxDependents', 1, 11, base.taxDependents)
   r.taxChildren = numOr('taxChildren', 0, 10, base.taxChildren)
-  r.taxRate = [0.8, 1, 1.2].includes(src.taxRate as number) ? (src.taxRate as number) : base.taxRate
+  r.taxRate = getYearData(y).income_tax.collection_rate_options.includes(src.taxRate as number) ? (src.taxRate as number) : base.taxRate
   const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v.startsWith(`${y}-`)
   if (isDate(src.workStart)) r.workStart = src.workStart as string
   if (isDate(src.workEnd)) r.workEnd = src.workEnd as string

@@ -9,7 +9,9 @@
  */
 import {
   baseSalary,
+  CURRENT_YEAR,
   MAX_GRADE,
+  rangeLookup,
   getYearData,
   overtimeUnit,
   pensionContribution,
@@ -35,9 +37,7 @@ const M = 12
 
 // ── 엑셀 ver19에 박혀 있는 상수 (출전: 엑셀 수식. 실제 방식은 data/{연도}.json 값을 쓴다) ──
 /** 한 달을 '근무한 달'로 치는 최소 일수 (정근수당 인정월, 시간외 정액분 상한) */
-const MIN_RECOGNIZED_DAYS = 15
-/** 공무원연금 기여율 9% — 기간제 국민연금 상한 판정에 쓰는 엑셀 상수 */
-const EXCEL_PENSION_RATE = 0.09
+const MIN_RECOGNIZED_DAYS = 15 // data calendar.work_recognition_min_days와 같은 값 (정액분 상한에도 씀)
 /** 4대보험 시트 7행: 기간제 국민연금 상한 (옛 기준소득월액 상한 486만 원 × 4.5%) */
 const EXCEL_NP_CAP_INCOME = 4860000
 const EXCEL_NP_CAP = 218700
@@ -102,25 +102,9 @@ export function validateInput(input: SalaryInput): CalcWarning[] {
   return w
 }
 
-/** 정근수당 지급률 (재직년수별) */
-export function longevityRate(y: number): number {
-  if (y >= 10) return 0.5
-  if (y === 9) return 0.45
-  if (y === 8) return 0.4
-  if (y === 7) return 0.35
-  if (y === 6) return 0.3
-  if (y === 5) return 0.25
-  if (y >= 2 && y <= 4) return 0.2
-  if (y === 1 || y === 0) return 0.1
-  return 0
-}
-
-function longevityAddonAmount(y: number): number {
-  if (y >= 20) return 100000
-  if (y >= 15) return 80000
-  if (y >= 10) return 60000
-  if (y >= 5) return 50000
-  return 0
+/** 정근수당 지급률 (재직년수별, data allowances.longevity_rate_by_years) */
+export function longevityRate(y: number, d: YearData = getYearData(CURRENT_YEAR)): number {
+  return y < 0 ? 0 : rangeLookup(d.allowances.longevity_rate_by_years, y)
 }
 
 function tierAmount(tiers: { min_years: number; amount: number }[], y: number): number {
@@ -129,28 +113,16 @@ function tierAmount(tiers: { min_years: number; amount: number }[], y: number): 
   return v
 }
 
-function specialAmount(kind: SalaryInput['specialAllowance'], grade: number): number {
-  switch (kind) {
-    case 'special':
-      return 120000
-    case 'counselor':
-      return 30000
-    case 'health':
-      return 40000
-    case 'nutrition':
-      return 40000
-    case 'librarian':
-      return 30000
-    case 'practical':
-      if (grade >= 31) return 50000
-      if (grade >= 22) return 45000
-      if (grade >= 14) return 40000
-      if (grade >= 9) return 35000
-      if (grade >= 5) return 30000
-      return 0
-    default:
-      return 0
-  }
+/** 특수교사 등 수당 종류 → 엑셀 코드 (data allowance_codes.special_teacher) */
+export const SPECIAL_CODE: Record<SalaryInput['specialAllowance'], string> = {
+  special: '1', counselor: '2', health: '3', nutrition: '4', librarian: '5', practical: '6', none: '7',
+}
+
+/** 특수교사 등 수당 월액. 실과수당(코드 6)은 호봉별 표 */
+export function specialAmount(kind: SalaryInput['specialAllowance'], grade: number, d: YearData = getYearData(CURRENT_YEAR)): number {
+  const code = SPECIAL_CODE[kind]
+  if (code === '6') return d.allowance_codes.special_teacher_grade6_by_grade.find((t) => grade >= t.min_grade)?.amount ?? 0
+  return d.allowance_codes.special_teacher[code]?.amount ?? 0
 }
 
 /** 월별 호봉 (급여명세서 C10:N10) */
@@ -244,10 +216,10 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
 
   // 15 정근수당: 1월(C15)·7월(I15)
   if (input.prevH2Months !== null) {
-    pay.longevity[0] = roundDown(b[0] * longevityRate(y[0]) * (input.prevH2Months / 6), -1)
+    pay.longevity[0] = roundDown(b[0] * longevityRate(y[0], d) * (input.prevH2Months / 6), -1)
   }
-  const recognizedH1 = rawDays.slice(0, 6).filter((x) => x >= MIN_RECOGNIZED_DAYS).length
-  pay.longevity[6] = roundDown(b[6] * longevityRate(y[6]) * recognizedH1 / 6, -1)
+  const recognizedH1 = rawDays.slice(0, 6).filter((x) => x >= d.calendar.work_recognition_min_days).length
+  pay.longevity[6] = roundDown(b[6] * longevityRate(y[6], d) * recognizedH1 / 6, -1)
 
   for (let i = 0; i < M; i++) {
     const m = i + 1
@@ -256,9 +228,9 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     if (b[i] !== 0) {
       if (excel) {
         // [엑셀 특이점] 재직 5~6년도 5만 원(현행 규정은 4만 원), 5년 미만·추가가산금은 일할 없음
-        pay.longevityAddon[i] = y[i] < 5 ? 30000 : roundDown(longevityAddonAmount(y[i]) * r, -1)
+        pay.longevityAddon[i] = y[i] < 5 ? rangeLookup(A.longevity_addon_by_years, y[i]) : roundDown(rangeLookup(A.longevity_addon_by_years, y[i]) * r, -1)
         // 17 추가가산금
-        pay.longevityExtra[i] = y[i] < 20 ? 0 : y[i] < 25 ? 10000 : 30000
+        pay.longevityExtra[i] = rangeLookup(A.longevity_extra_addon, y[i])
       } else {
         pay.longevityAddon[i] = roundDown(tierAmount(d.official.longevity_addon, y[i]) * r, -1)
         pay.longevityExtra[i] = roundDown(tierAmount(d.official.longevity_extra, y[i]) * r, -1)
@@ -310,7 +282,7 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     // 28 원로교사수당
     pay.senior[i] = roundDown((input.seniorTeacher ? A.senior_teacher : 0) * r, -1)
     // 29 특수교사 등 수당 (일할 없음)
-    if (b[i] !== 0) pay.special[i] = excel ? specialAmount(input.specialAllowance, g[i]) : roundDown(specialAmount(input.specialAllowance, g[i]) * r, -1)
+    if (b[i] !== 0) pay.special[i] = excel ? specialAmount(input.specialAllowance, g[i], d) : roundDown(specialAmount(input.specialAllowance, g[i], d) * r, -1)
     // 31 시간외 정액수당 (2~12월, 전월 호봉·전월 출근일수) — [엑셀 특이점] 6월은 ×2
     if (i >= 1 && b[i] !== 0 && type !== 'principal' && (excel || b[i - 1] !== 0)) {
       // 월별 실제 방식은 지난달에 근무한 경우에만. 정액분은 출근 15일 이상이면 10시간 전부 (엑셀 입력칸은 0~15 선택식이라 상한이 없다)
@@ -374,7 +346,7 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
   const netTotal = sum(net)
   const averageNetPay = workedMonths ? roundDown(netTotal / workedMonths, -1) : 0
 
-  if (input.taxRate !== 0.8 && input.taxRate !== 1 && input.taxRate !== 1.2) {
+  if (!d.income_tax.collection_rate_options.includes(input.taxRate)) {
     warnings.push({ code: 'tax-rate', message: '소득세 원천징수 비율은 80%, 100%, 120% 중 하나여야 합니다' })
   }
 
@@ -424,7 +396,9 @@ function incomeTaxExcel(c: DedCtx, annual: number): Monthly {
   for (let i = 0; i < M; i++) {
     if (b[i] === 0) continue
     const childCut = childTaxDeduction(d, input.taxChildren, i)
-    const x = i === 0 ? (annual - 1200000 - O26 - O27 - O24) / 12 : (annual - 100000 * cnt - O26 - O27 - O24) / cnt
+    // [엑셀 특이점] 월 10만 원(excel_nontaxable_monthly)을 비과세로 빼는 근거 불명. 1월은 12개월분을 빼고 12로 나눈다
+    const nt = d.income_tax.excel_nontaxable_monthly
+    const x = i === 0 ? (annual - nt * 12 - O26 - O27 - O24) / 12 : (annual - nt * cnt - O26 - O27 - O24) / cnt
     taxBase[i] = xl(x)
     const t = simplifiedTax(d, x, input.taxDependents)
     if (Number.isNaN(t)) {
@@ -490,7 +464,7 @@ function pensionInsuranceExcel(c: DedCtx): void {
   // 39 기여금 / 국민연금, 58 건강보험 기준액
   // 4대보험 시트 7행: 기간제 국민연금 = 기여금표 금액 ÷ 2 (상한 218,700), 1월 호봉 고정
   const capRaw = pensionContribution(d, input.grade, 'janApr')
-  const capped = capRaw / EXCEL_PENSION_RATE > EXCEL_NP_CAP_INCOME
+  const capped = capRaw / d.pension_table.contribution_rate > EXCEL_NP_CAP_INCOME
   const np = zeros().map((_, i) => (capped ? EXCEL_NP_CAP : pensionContribution(d, input.grade, i < 4 ? 'janApr' : 'mayDec') / 2))
   // [엑셀 특이점] 2~4월 기여금은 2월 호봉으로 계산 (E39, F39가 D10을 참조)
   const refGrade = (i: number) => (i >= 1 && i <= 3 ? g[1] : g[i])

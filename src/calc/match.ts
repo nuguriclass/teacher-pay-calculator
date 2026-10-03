@@ -3,6 +3,7 @@
  * 사용자가 명세서 금액 몇 개를 넣으면 차이를 보여주고, 소득세 차이는 공제가족 수·징수율 조합으로 맞춰 본다.
  */
 import { calculateCompat, calculateStandard } from './compat'
+import { getYearData } from './data'
 import type { CalcMode, SalaryInput, SalaryResult } from './types'
 
 export const SLIP_FIELDS = ['gross', 'incomeTax', 'pension', 'health', 'net'] as const
@@ -66,7 +67,7 @@ export function suggestTaxSettings(input: SalaryInput, mode: CalcMode, i: number
   // 현실적인 범위만: 공제가족 −1~+2명, 8~20세 자녀 0~3명(공제가족 수를 넘지 않게), 징수율 3가지
   for (let dep = Math.max(1, input.taxDependents - 1); dep <= Math.min(11, input.taxDependents + 2); dep++) {
     for (let kids = 0; kids <= Math.min(3, dep - 1); kids++) {
-      for (const rate of [1, 0.8, 1.2]) {
+      for (const rate of [1, ...getYearData(input.year).income_tax.collection_rate_options.filter((v) => v !== 1)]) {
         const x = { ...input, taxDependents: dep, taxChildren: kids, taxRate: rate }
         const r = mode === 'compat' ? calculateCompat(x) : calculateStandard(x)
         const tax = r.deductions.incomeTax.months[i]
