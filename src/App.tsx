@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { calculate, CURRENT_YEAR, gradeLabel, man, TEACHER_TYPE_LABEL, won } from './calc'
+import { calculate, CURRENT_YEAR, defaultInput, gradeLabel, man, TEACHER_TYPE_LABEL, won } from './calc'
 import { BasicForm } from './ui/BasicForm'
 import { DetailSettings } from './ui/DetailSettings'
 import { Button, Card } from './ui/layout'
@@ -30,6 +30,8 @@ export default function App() {
   // 고른 달에 근무하지 않았으면(발령 전·퇴직 후) 가장 가까운 근무한 달을 보여 준다
   const month = nearestWorkedMonth(result, pickedMonth)
   const datesInvalid = input.workStart > input.workEnd
+  // 아무것도 바꾸지 않은 첫 화면: 보이는 금액이 예시임을 알린다
+  const isExample = useMemo(() => !linkView && JSON.stringify(input) === JSON.stringify(defaultInput(input.year)), [input, linkView])
 
   useEffect(() => {
     if (!toast) return
@@ -151,6 +153,11 @@ export default function App() {
           {printDate}
         </p>
         <Card id="basic" className="no-print" title="내 조건" subtitle="아래 질문에 답하면 바로 계산됩니다. 나머지는 '자세히 설정'에서 바꿀 수 있습니다">
+          {isExample ? (
+            <p className="mb-4 rounded-lg bg-accent-soft p-3 text-sm text-ink">
+              지금 보이는 금액은 <strong>예시 조건</strong>(정교사·담임·기본 호봉)으로 계산한 것입니다. 아래에서 내 호봉부터 고르면 바로 내 금액으로 바뀝니다.
+            </p>
+          ) : null}
           <BasicForm input={input} set={set} mode={mode} />
         </Card>
 
@@ -259,6 +266,7 @@ export default function App() {
       <aside aria-label="이달 실수령 요약" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 py-2 backdrop-blur sm:hidden">
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-ink-soft">
+            {isExample ? '예시 · ' : ''}
             {month + 1}월 실수령
             <span className="tabular block text-lg font-semibold text-ink">{datesInvalid ? '날짜 확인' : won(result.netPay.months[month])}</span>
           </span>

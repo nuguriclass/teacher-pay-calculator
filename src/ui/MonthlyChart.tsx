@@ -6,6 +6,11 @@ import { man, monthHighlights, won, type SalaryResult } from '../calc'
  * 파란 막대 = 정근수당·명절휴가비·성과상여금이 붙은 달, 회색 = 평달, 점선 = 월평균.
  */
 export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selected: number; onSelect: (i: number) => void }) {
+  // 올해를 보고 있으면 지난 달은 흐리게 (앞으로 받을 달과 구분)
+  const [thisMonth] = useState(() => {
+    const now = new Date()
+    return now.getFullYear() === r.input.year ? now.getMonth() : now.getFullYear() > r.input.year ? 12 : 0
+  })
   const [hover, setHover] = useState<number | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const [W, setW] = useState(720)
@@ -63,6 +68,7 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
                   height={h}
                   rx={5}
                   fill={special ? 'var(--c-accent)' : 'var(--chart-muted)'}
+                  fillOpacity={i < thisMonth ? 0.45 : 1}
                   stroke={active ? 'var(--c-ink)' : 'none'}
                   strokeWidth={active ? 2 : 0}
                 />
@@ -144,6 +150,11 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-sm bg-accent" /> 정근수당·명절휴가비·성과상여금이 붙은 달
         </span>
+        {thisMonth > 0 && thisMonth < 12 ? (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block size-2.5 rounded-sm bg-accent opacity-45" /> 흐린 막대는 이미 지난 달 (내년 1월분은 내년 봉급표가 나오면 계산)
+          </span>
+        ) : null}
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block w-4 border-t border-dashed border-ink-soft" /> 월평균 {man(r.averageNetPay)}
         </span>
