@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { calculate, defaultInput, gradeLabel, man, TEACHER_TYPE_LABEL, won, type CalcMode, type SalaryInput } from './calc'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { calculate, gradeLabel, man, TEACHER_TYPE_LABEL, won } from './calc'
 import { BasicForm } from './ui/BasicForm'
 import { DetailSettings } from './ui/DetailSettings'
 import { Button, Card } from './ui/layout'
@@ -14,67 +14,19 @@ import { currentMonthIndex, typicalNet } from './ui/util'
 import { About } from './ui/About'
 import { Faq } from './ui/Faq'
 import { TaxLinks } from './ui/TaxLinks'
-import { clearLocal, loadLocal, readFromUrl, saveLocal, shareUrl } from './ui/persist'
+import { shareUrl } from './ui/persist'
+import { useSalaryState } from './ui/useSalaryState'
 import { SITE } from './ui/site'
 
 const Verification = lazy(() => import('./ui/Verification'))
 
-function initialState(): { input: SalaryInput; mode: CalcMode; fromLink: boolean } {
-  const fromUrl = readFromUrl()
-  if (fromUrl) {
-    // 링크로 받은 조건은 한 번만 적용하고 주소를 정리한다 (새로고침해도 내 수정이 유지되도록)
-    try {
-      history.replaceState(null, '', window.location.pathname + window.location.search)
-    } catch {
-      /* noop */
-    }
-    return { ...fromUrl, fromLink: true }
-  }
-  const local = loadLocal()
-  if (local) return { ...local, fromLink: false }
-  return { input: defaultInput(), mode: 'compat', fromLink: false }
-}
-
 export default function App() {
-  const [init] = useState(initialState)
-  const [input, setInput] = useState<SalaryInput>(init.input)
-  const [mode, setMode] = useState<CalcMode>(init.mode)
-  const [month, setMonth] = useState(() => currentMonthIndex(init.input.year))
+  const { input, mode, setMode, set, linkView, hasMine, keepShared, reset: resetState, backToMine } = useSalaryState()
+  const [month, setMonth] = useState(() => currentMonthIndex(input.year))
   const [showVerify, setShowVerify] = useState(false)
   const [printDate] = useState(() => new Date().toLocaleDateString('ko-KR'))
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
-  // 공유 링크로 들어온 경우: 내 저장값을 덮어쓰지 않고 보기만 한다 (수정하거나 '내 것으로'를 누르면 저장)
-  const [linkView, setLinkView] = useState(init.fromLink)
-  // 이 기기에 저장된 내 입력이 있는지 (처음 온 동료에게는 '내 입력으로 돌아가기'를 보이지 않는다)
-  const [hasMine] = useState(() => loadLocal() !== null)
-
   const result = useMemo(() => calculate(input, mode), [input, mode])
-  const set = useCallback((patch: Partial<SalaryInput>) => {
-    setLinkView(false)
-    setInput((prev) => ({ ...prev, ...patch }))
-  }, [])
-
-  useEffect(() => {
-    if (!linkView) saveLocal({ input, mode })
-  }, [input, mode, linkView])
-
-  // 열린 탭에 공유 링크를 붙여넣은 경우(주소의 # 부분만 바뀜)에도 적용
-  useEffect(() => {
-    const onHash = () => {
-      const shared = readFromUrl()
-      if (!shared) return
-      try {
-        history.replaceState(null, '', window.location.pathname + window.location.search)
-      } catch {
-        /* noop */
-      }
-      setInput(shared.input)
-      setMode(shared.mode)
-      setLinkView(true)
-    }
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -102,27 +54,14 @@ export default function App() {
   }
 
   const reset = () => {
-    // 공유받은 조건을 보는 중이면 '내 입력'을 되돌릴 대상으로 삼는다
-    const prev = linkView ? (loadLocal() ?? { input: defaultInput(), mode: 'compat' as CalcMode }) : { input, mode }
-    clearLocal()
-    setLinkView(false)
-    setInput(defaultInput())
-    setMode('compat')
+    const undo = resetState()
     setToast({
       text: '입력을 모두 지웠습니다',
       undo: () => {
-        setInput(prev.input)
-        setMode(prev.mode)
+        undo()
         setToast(null)
       },
     })
-  }
-
-  const backToMine = () => {
-    const local = loadLocal()
-    setInput(local?.input ?? defaultInput())
-    setMode(local?.mode ?? 'compat')
-    setLinkView(false)
   }
 
   return (
@@ -182,7 +121,7 @@ export default function App() {
             <span>{hasMine ? '공유받은 조건으로 보고 있습니다. 내 입력은 그대로 보관되어 있습니다.' : '동료가 보낸 조건으로 계산한 결과입니다. 내 호봉으로 바꿔 보려면 아래 값을 고치세요.'}</span>
             <span className="flex gap-2">
               {hasMine ? <Button onClick={backToMine}>내 입력으로 돌아가기</Button> : null}
-              <Button variant="primary" onClick={() => setLinkView(false)}>
+              <Button variant="primary" onClick={keepShared}>
                 이 조건을 내 것으로
               </Button>
             </span>

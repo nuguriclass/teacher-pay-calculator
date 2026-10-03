@@ -39,7 +39,9 @@ tests/         Vitest — 검증자 (구현자와 다른 세션)
   integrity.test.ts          전 호봉·직위·방식 무결성, 저장·공유 왕복, 데이터 파일 모양
   ui-logic.test.ts           '지금 호봉' 변환 등 화면 도우미
 src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)          — UI/UX 담당
-  util.ts      '지금 호봉'↔'1월 호봉' 변환, 보통 달 실수령 등 화면용 도우미
+  util.ts      '지금 호봉'↔'1월 호봉' 변환(setCurrentValues), 보통 달 실수령 등 화면용 도우미
+  useSalaryState.ts  입력·계산 방식 상태와 저장·공유 링크 규칙 (App.tsx는 화면 배치만)
+  WorkPeriod.tsx     근무 기간 입력(기본 질문·자세히 설정 공용)
   persist.ts   공유 링크(#s=)·브라우저 저장·값 범위 점검
 tools/         make_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 18항목), a11y.mjs(axe),
                new-year.mjs·new-year.md(새해 데이터), og.html(미리보기 그림 원본)
