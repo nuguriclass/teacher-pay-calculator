@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { calculate, man, monthHighlights, won, type CalcMode, type SalaryResult } from '../calc'
 import { Stat } from './layout'
 import { typicalNet } from './util'
@@ -22,7 +23,7 @@ export function Summary({ r, onMode }: { r: SalaryResult; onMode?: (m: CalcMode)
   const fullYear = worked.length === 12
   // 다른 계산 방식의 같은 숫자 (기본 방식이 무엇이든 두 값을 나란히 보여 준다)
   const otherMode: CalcMode = r.mode === 'compat' ? 'standard' : 'compat'
-  const otherTypical = typicalNet(calculate(r.input, otherMode))
+  const otherTypical = useMemo(() => typicalNet(calculate(r.input, otherMode)), [r.input, otherMode])
   const gap = otherTypical - typical
 
   return (
