@@ -1,6 +1,6 @@
 """무작위 입력으로 엑셀 사본을 만든다 (정답지 밖의 조합에서도 1원 일치하는지 확인용).
 
-사용법: python3 random_samples.py <개수> <시드>   (orig.xlsx가 있는 폴더에서 실행, samples/rNNN.xlsx 생성)
+사용법: python3 random_samples.py <개수> <시드> [edge]   (orig.xlsx가 있는 폴더에서 실행, samples/rNNN.xlsx 생성)
 → 각 사본 recalc → python3 extract_fixtures.py samples/meta_random.json random_fixtures.json
 """
 import json, random, sys, datetime, os, importlib.util
@@ -17,6 +17,8 @@ MAP, ATT_COLS = ns["MAP"], ns["ATT_COLS"]
 
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 20
 rnd = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
+# 세 번째 인자 edge: 연중 발령·퇴직, 교감·교장·기간제 비중을 높여 경계 조합을 더 많이 만든다
+EDGE = len(sys.argv) > 3 and sys.argv[3] == "edge"
 
 
 def date(m, d):
@@ -24,12 +26,13 @@ def date(m, d):
 
 
 def sample():
-    start = date(1, 1) if rnd.random() < 0.7 else date(rnd.randint(1, 11), rnd.randint(1, 28))
-    end = date(12, 31) if rnd.random() < 0.75 else date(rnd.randint(start.month, 12), rnd.randint(1, 28))
+    p_full = 0.3 if EDGE else 0.7
+    start = date(1, 1) if rnd.random() < p_full else date(rnd.randint(1, 11), rnd.randint(1, 28))
+    end = date(12, 31) if rnd.random() < p_full + 0.05 else date(rnd.randint(start.month, 12), rnd.randint(1, 28))
     if end < start:
         end = date(12, 31)
     return {
-        "teacher_type": rnd.choice([1, 1, 1, 2, 3, 4]),
+        "teacher_type": rnd.choice([1, 2, 3, 4] if EDGE else [1, 1, 1, 2, 3, 4]),
         "grade_minus_7": rnd.randint(1, 43),
         "years": rnd.randint(0, 40),
         "step_month_minus_1": rnd.randint(1, 12),

@@ -422,6 +422,7 @@ function incomeTaxExcel(c: DedCtx, annual: number): Monthly {
   const O24 = sum(pay.positionSupplement)
   const cnt = b.slice(1).filter((x) => x > 1).length
   const factors = d.income_tax.excel_monthly_factor
+  const errMonths: number[] = []
   for (let i = 0; i < M; i++) {
     if (b[i] === 0) continue
     const childCut = childTaxDeduction(d, input.taxChildren, i)
@@ -430,8 +431,9 @@ function incomeTaxExcel(c: DedCtx, annual: number): Monthly {
     const x = i === 0 ? (annual - nt * 12 - O26 - O27 - O24) / 12 : (annual - nt * cnt - O26 - O27 - O24) / cnt
     taxBase[i] = xl(x)
     const t = simplifiedTax(d, x, input.taxDependents)
-    if (Number.isNaN(t)) {
-      warnings.push({ code: 'tax-below-table', message: `${i + 1}월 소득세 기준액이 간이세액표 최저 구간보다 낮아 0원으로 계산했습니다`, month: i + 1 })
+    // [엑셀 특이점] 기준액이 표보다 낮으면 #N/A, 표의 빈칸(세액 없음)이면 #VALUE! 오류가 난다. 앱은 0원
+    if (Number.isNaN(t) || t === 0) {
+      errMonths.push(i + 1)
       continue
     }
     // 자녀 차감은 엑셀에 없는 입력 (0명이면 엑셀과 같다)
@@ -439,6 +441,11 @@ function incomeTaxExcel(c: DedCtx, annual: number): Monthly {
     // 38 지방소득세
     ded.localTax[i] = roundDown(ded.incomeTax[i] * d.income_tax.local_tax_rate, -1)
   }
+  if (errMonths.length)
+    warnings.push({
+      code: 'tax-below-table',
+      message: `엑셀 파일이라면 ${errMonths.join('·')}월 소득세 칸이 오류(#N/A·#VALUE!)로 나오는 조건입니다(1년 평균 기준액이 간이세액표에서 세금 없는 구간). 여기서는 0원으로 계산했습니다`,
+    })
   return taxBase
 }
 
