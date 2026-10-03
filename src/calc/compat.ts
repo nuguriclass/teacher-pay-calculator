@@ -1,10 +1,15 @@
 /**
- * 엑셀 호환 계산 (ver19 급여명세서 시트 C10:O49 수식을 1:1로 옮김).
- * 엑셀의 특이점도 그대로 재현한다. 각 특이점에는 [엑셀 특이점] 주석을 달았다.
- * 정석 계산은 standard.ts에서 이 결과를 받아 일부 항목만 고친다.
+ * 계산 엔진. 두 방식이 한 함수 calculateCore(input, d, excel)에 들어 있다.
+ * - excel === true  → '엑셀과 같게'(compat): ver19 급여명세서 시트 C10:O49 수식을 1:1로 옮김.
+ *   엑셀의 특이점도 그대로 재현하며, 각 특이점에는 [엑셀 특이점] 주석을 달았다.
+ * - excel === false → '실제 방식(참고)'(standard): 특이점을 고치고 현행 규정을 쓴다. 근거는 docs/rules/계산규칙.md.
+ * 엑셀 쪽을 고치면 tests/compat.test.ts(엑셀 정답지 1원 일치)가, 실제 방식 쪽을 고치면
+ * tests/standard-snapshot.test.ts(결과 고정)가 바뀐 곳을 알려 준다. 의도한 변경이면 `npx vitest run -u`.
+ * 행 번호 주석(// 15 정근수당 등)은 엑셀 급여명세서 시트의 행 번호다.
  */
 import {
   baseSalary,
+  MAX_GRADE,
   getYearData,
   overtimeUnit,
   pensionContribution,
@@ -27,6 +32,22 @@ import {
 } from './types'
 
 const M = 12
+
+// ── 엑셀 ver19에 박혀 있는 상수 (출전: 엑셀 수식. 실제 방식은 data/{연도}.json 값을 쓴다) ──
+/** 한 달을 '근무한 달'로 치는 최소 일수 (정근수당 인정월, 시간외 정액분 상한) */
+const MIN_RECOGNIZED_DAYS = 15
+/** 공무원연금 기여율 9% — 기간제 국민연금 상한 판정에 쓰는 엑셀 상수 */
+const EXCEL_PENSION_RATE = 0.09
+/** 4대보험 시트 7행: 기간제 국민연금 상한 (옛 기준소득월액 상한 486만 원 × 4.5%) */
+const EXCEL_NP_CAP_INCOME = 4860000
+const EXCEL_NP_CAP = 218700
+/** 건강보험 근사식에서 기여금에 곱하는 비율 (엑셀 수식 그대로, 출전 불명) */
+const EXCEL_HEALTH_BASIS_RATIO = 0.96
+/** 고용보험을 건강보험료에서 거꾸로 구할 때 나누는 값 = 7.09% ÷ 2 (2025년 건강보험료율이 수식에 남은 것) */
+const EXCEL_EMPLOYMENT_HEALTH_RATE = 0.03545
+/** 초과근무 인정 시간 상한 (엑셀 수식의 MIN(…,114)) */
+const OVERTIME_HOURS_CAP = 114
+
 const zeros = (): Monthly => Array.from({ length: M }, () => 0)
 const row = (months: Monthly): MonthlyRow => ({ months, total: sum(months) })
 
@@ -144,7 +165,7 @@ export function monthlyGrades(input: SalaryInput): Monthly {
     let base: number
     if (D5 === 1) base = g[i - 1]
     else if (m < D5) base = D3
-    else if (D3 + 1 >= 51) base = 50
+    else if (D3 + 1 > MAX_GRADE) base = MAX_GRADE
     else base = D3 + 1
     g[i] = base + (m >= O5 ? 1 : 0)
   }
@@ -168,7 +189,7 @@ export function monthlyYears(input: SalaryInput, g: Monthly): Monthly {
   return y
 }
 
-/** 근무일수 — 시작·종료일과 그 달이 겹치는 날 수 (정석) */
+/** 근무일수 — 시작·종료일과 그 달이 겹치는 날 수 (실제 방식) */
 export function workDaysStandard(year: number, startIso: string, endIso: string): Monthly {
   const S = dayNum(startIso)
   const E = dayNum(endIso)
@@ -222,10 +243,10 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
   pay.base = b
 
   // 15 정근수당: 1월(C15)·7월(I15)
-  if (input.prevH2Months !== null && input.prevH2Months !== 7) {
+  if (input.prevH2Months !== null) {
     pay.longevity[0] = roundDown(b[0] * longevityRate(y[0]) * (input.prevH2Months / 6), -1)
   }
-  const recognizedH1 = rawDays.slice(0, 6).filter((x) => x >= 15).length
+  const recognizedH1 = rawDays.slice(0, 6).filter((x) => x >= MIN_RECOGNIZED_DAYS).length
   pay.longevity[6] = roundDown(b[6] * longevityRate(y[6]) * recognizedH1 / 6, -1)
 
   for (let i = 0; i < M; i++) {
@@ -249,7 +270,7 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
       pay.performanceBonus[i] = performanceBonus(d, type, input.bonusGrade, input.bonusMonths)
     }
     // 19 정액급식비
-    pay.meal[i] = roundDown(roundDown(input.mealAllowance * r, -1), -1)
+    pay.meal[i] = roundDown(input.mealAllowance * r, -1)
     // 20 명절휴가비 — [엑셀 특이점] 1~6월은 설만, 7~12월은 추석만 본다
     if (!excel) {
       // 기준일 현재 재직자에게 월봉급액(일할 전)의 60%
@@ -293,7 +314,7 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     // 31 시간외 정액수당 (2~12월, 전월 호봉·전월 출근일수) — [엑셀 특이점] 6월은 ×2
     if (i >= 1 && b[i] !== 0 && type !== 'principal' && (excel || b[i - 1] !== 0)) {
       // 월별 실제 방식은 지난달에 근무한 경우에만. 정액분은 출근 15일 이상이면 10시간 전부 (엑셀 입력칸은 0~15 선택식이라 상한이 없다)
-      const att = excel ? (input.attendance[i] ?? 0) : Math.min(15, input.attendance[i] ?? 0)
+      const att = excel ? (input.attendance[i] ?? 0) : Math.min(MIN_RECOGNIZED_DAYS, input.attendance[i] ?? 0)
       const unit = overtimeUnit(d, type, g[i - 1])
       // 6월 ×2는 엑셀 작성자가 6월 열에만 일부러 넣은 값이라 두 방식 모두 따른다 (근거 확인 필요)
       const mult = i === 5 ? 2 : 1
@@ -308,7 +329,7 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
         const unit = overtimeUnit(d, type, g[i - 1])
         if (type === 'vicePrincipal') pay.overtime[i] = round(unit * h, -1)
         else {
-          const hh = Math.min(Math.floor(h), 114)
+          const hh = Math.min(Math.floor(h), OVERTIME_HOURS_CAP)
           pay.overtime[i] = roundDown(hh * unit, -1)
         }
       }
@@ -398,14 +419,14 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
   // 39 기여금 / 국민연금, 58 건강보험 기준액
   // 4대보험 시트 7행: 기간제 국민연금 = 기여금표 금액 ÷ 2 (상한 218,700), 1월 호봉 고정
   const capRaw = pensionContribution(d, input.grade, 'janApr')
-  const capped = capRaw / 0.09 > 4860000
-  const np = zeros().map((_, i) => (capped ? 218700 : pensionContribution(d, input.grade, i < 4 ? 'janApr' : 'mayDec') / 2))
+  const capped = capRaw / EXCEL_PENSION_RATE > EXCEL_NP_CAP_INCOME
+  const np = zeros().map((_, i) => (capped ? EXCEL_NP_CAP : pensionContribution(d, input.grade, i < 4 ? 'janApr' : 'mayDec') / 2))
   // [엑셀 특이점] 2~4월 기여금은 2월 호봉으로 계산 (E39, F39가 D10을 참조)
   const refGrade = (i: number) => (i >= 1 && i <= 3 ? g[1] : g[i])
   const pensionBlank: boolean[] = Array.from({ length: M }, () => false)
   for (let i = 0; i < M; i++) {
     if (!excel) {
-      // 정석: 1~4월은 1~4월 기여금, 5~12월은 인상률 반영된 5~12월 기여금 (기여금표의 두 열을 모두 사용)
+      // 실제 방식: 1~4월은 1~4월 기여금, 5~12월은 인상률 반영된 5~12월 기여금 (기여금표의 두 열을 모두 사용)
       if (b[i] === 0 || input.pensionDone) ded.pension[i] = 0
       else if (type !== 'fixedTerm') ded.pension[i] = roundDown(pensionContribution(d, g[i], i < 4 ? 'janApr' : 'mayDec'), -1)
       else {
@@ -428,7 +449,7 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
         ded.pension[i] = roundDown(pensionContribution(d, refGrade(i), 'janApr'), -1)
       } else {
         // [엑셀 특이점] 4월(F39)은 '4대보험'!J7% 로 100분의 1이 된다
-        ded.pension[i] = roundDown(excel && i === 3 ? np[i] / 100 : np[i], -1)
+        ded.pension[i] = roundDown(i === 3 ? np[i] / 100 : np[i], -1)
       }
     } else {
       if (b[i] === 0) {
@@ -438,15 +459,17 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
         ded.pension[i] = 0
       } else if (pensionBlank[i - 1] || ded.pension[i - 1] > 0) {
         // 9월 이후는 전월 금액이 있으면 그대로 유지 (빈 칸도 엑셀에서는 0보다 크다)
+        // [엑셀 특이점] 10월 이후 발령이면 전월 빈 칸이 계속 이어져 그해 기여금이 0원 (정답지 S32)
         pensionBlank[i] = pensionBlank[i - 1]
         ded.pension[i] = ded.pension[i - 1]
       } else {
+        // [엑셀 특이점] 9월 발령이면 여기서 10원 미만을 버리지 않아 기여금이 1원 단위로 나온다 (정답지 S31·S33)
         ded.pension[i] = type !== 'fixedTerm' ? pensionContribution(d, g[i], 'janApr') : np[i]
       }
     }
   }
   const healthBasis = zeros().map((_, i) =>
-    type !== 'fixedTerm' ? roundDown(pensionContribution(d, refGrade(i), 'janApr') * 0.96, -1) : roundDown(np[i] * 0.96, -1),
+    type !== 'fixedTerm' ? roundDown(pensionContribution(d, refGrade(i), 'janApr') * EXCEL_HEALTH_BASIS_RATIO, -1) : roundDown(np[i] * EXCEL_HEALTH_BASIS_RATIO, -1),
   )
   for (let i = 0; i < M; i++) {
     if (b[i] === 0) continue
@@ -454,7 +477,7 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
       // 40 건강보험 — [엑셀 특이점] 기여금×96%를 보수월액 대신 쓰는 근사식
       ded.health[i] = roundDown(healthBasis[i] * d.insurance.health_total_rate / 2 * 12, -1)
       // 42 고용보험 (기간제만)
-      ded.employment[i] = type !== 'fixedTerm' ? 0 : roundDown(ded.health[i] / 0.03545 * d.insurance.employment_employee_rate, -1)
+      ded.employment[i] = type !== 'fixedTerm' ? 0 : roundDown(ded.health[i] / EXCEL_EMPLOYMENT_HEALTH_RATE * d.insurance.employment_employee_rate, -1)
     } else {
       // 직장가입자 보험료는 자격 취득일이 속한 달의 다음 달부터 (1일 취득이면 그 달부터)
       const startMonth = Number(input.workStart.slice(5, 7)) - 1

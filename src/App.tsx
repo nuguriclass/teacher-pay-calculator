@@ -250,7 +250,7 @@ export default function App() {
           id="verify"
           className="no-print"
           title="엑셀과 정말 같은가요?"
-          subtitle="엑셀 파일에 30가지 조건을 넣어 얻은 정답을 이 기기에서 바로 다시 계산해 확인합니다"
+          subtitle={`엑셀 파일에 ${SITE.fixtureCount}가지 조건을 넣어 얻은 정답을 이 기기에서 바로 다시 계산해 확인합니다`}
           actions={
             !showVerify ? (
               <Button variant="primary" onClick={() => setShowVerify(true)}>
@@ -264,7 +264,7 @@ export default function App() {
               <Verification />
             </Suspense>
           ) : (
-            <p className="text-sm text-ink-soft">신규 1년차부터 40호봉 근속가봉, 교감·교장·기간제, 성과급 S·A·B, 중도 발령·퇴직, 초과근무, 학교 공제까지 30가지 조건을 담았습니다.</p>
+            <p className="text-sm text-ink-soft">신규 1년차부터 40호봉 근속가봉, 교감·교장·기간제, 성과급 S·A·B, 중도 발령·퇴직, 초과근무, 학교 공제까지 {SITE.fixtureCount}가지 조건을 담았습니다.</p>
           )}
         </Card>
 

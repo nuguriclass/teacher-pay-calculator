@@ -1,4 +1,4 @@
-import { monthlyGrades, type CalcMode, type SalaryInput, type TeacherType } from '../calc'
+import { getYearData, man, monthlyGrades, rate, type CalcMode, type SalaryInput, type TeacherType } from '../calc'
 import { Segmented, Select, YesNo, NumberInput } from './fields'
 import { currentMonthIndex, janGradeFor, janYearsFor, monthOptions, reachableGrades, reanchor, yearsFor } from './util'
 
@@ -11,6 +11,7 @@ const gradeOpt = (g: number) => ({ value: g, label: g <= 40 ? `${g}호봉` : `40
  * 계산 엔진에는 1월 1일 기준 값으로 바꿔 넘긴다.
  */
 export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; mode: CalcMode }) {
+  const al = getYearData(input.year).allowances
   const isTeacher = input.teacherType === 'regular' || input.teacherType === 'fixedTerm'
   const cur = currentMonthIndex(input.year)
   const curGrade = monthlyGrades(input)[cur]
@@ -83,14 +84,14 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
       />
       {isTeacher ? (
         <>
-          <YesNo label="담임을 맡고 계신가요?" hint="담임수당 월 20만 원" value={input.homeroom} onChange={(v) => set({ homeroom: v })} />
-          <YesNo label="부장(보직교사)을 맡고 계신가요?" hint="보직교사수당 월 15만 원" value={input.departmentHead} onChange={(v) => set({ departmentHead: v })} />
+          <YesNo label="담임을 맡고 계신가요?" hint={`담임수당 월 ${man(al.homeroom)} 원`} value={input.homeroom} onChange={(v) => set({ homeroom: v })} />
+          <YesNo label="부장(보직교사)을 맡고 계신가요?" hint={`보직교사수당 월 ${man(al.department_head)} 원`} value={input.departmentHead} onChange={(v) => set({ departmentHead: v })} />
         </>
       ) : (
         <p className="rounded-lg bg-sunken p-3 text-sm text-ink-soft sm:col-span-2">
           {input.teacherType === 'vicePrincipal'
-            ? '교감 직급보조비(월 30만 원)가 자동으로 들어갑니다. 시간외근무수당은 교감 단가로 계산합니다.'
-            : '교장 직급보조비(월 45만 원)와 관리업무수당(본봉의 7.8%)이 자동으로 들어갑니다. 시간외근무수당은 없습니다.'}
+            ? `교감 직급보조비(월 ${man(al.vice_principal_position)} 원)가 자동으로 들어갑니다. 시간외근무수당은 교감 단가로 계산합니다.`
+            : `교장 직급보조비(월 ${man(al.principal_position)} 원)와 관리업무수당(본봉의 ${rate(al.principal_management_rate)})이 자동으로 들어갑니다. 시간외근무수당은 없습니다.`}
         </p>
       )}
     </div>

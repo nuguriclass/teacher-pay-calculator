@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { defaultInput, familyAllowance, getYearData, performanceBonus, TEACHER_TYPE_LABEL, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
+import { defaultInput, familyAllowance, familyRuleText, getYearData, man, performanceBonus, TEACHER_TYPE_LABEL, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
 import { DateInput, MoneyInput, NumberInput, Segmented, Select, YesNo } from './fields'
 import { currentMonthIndex, monthOptions, reanchor } from './util'
 import { Button, Disclosure } from './layout'
@@ -12,6 +12,8 @@ const MONTH_LABELS = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8
 
 export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: Set; mode: CalcMode }) {
   const year = input.year
+  const yd = getYearData(year)
+  const cd = yd.income_tax.child_deduction.periods[yd.income_tax.child_deduction.periods.length - 1]
   return (
     <div>
       <Disclosure title="1정 호봉·작년 근무" summary={input.cert1Month ? `1정 ${input.cert1Month}월` : undefined}>
@@ -36,10 +38,10 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
 
       <Disclosure title="가족수당·급식비·연구비 등 수당" summary={input.familyAllowance ? `가족수당 ${won(input.familyAllowance)}` : undefined}>
         <FamilyHelper value={input.familyAllowance} onChange={(v) => set({ familyAllowance: v })} />
-        <MoneyInput label="월 정액급식비" hint="2026년 월 16만 원" value={input.mealAllowance} onChange={(v) => set({ mealAllowance: v })} />
+        <MoneyInput label="월 정액급식비" hint={`${year}년 월 ${man(yd.official.standard_amounts.meal)} 원`} value={input.mealAllowance} onChange={(v) => set({ mealAllowance: v })} />
         <MoneyInput
           label="월 교원연구비 (재직 5년 이상일 때)"
-          hint="2023년 3월부터 교사 월 6만 원(재직 5년 미만은 자동으로 7만 5천 원). 교감·교장·보직 등은 명세서 금액을 넣으세요"
+          hint={`교사 월 ${won(yd.official.standard_amounts.research_5plus)}(재직 5년 미만은 자동으로 ${won(yd.allowances.research_under_5_years)}). 교감·교장·보직 등은 명세서 금액을 넣으세요`}
           value={input.researchAllowance}
           onChange={(v) => set({ researchAllowance: v })}
         />
@@ -125,7 +127,7 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
         />
         <NumberInput
           label="8세 이상 20세 이하 자녀 수"
-          hint="간이세액표에서 자녀 수만큼 소득세를 뺍니다(2026년 3월부터 1명 20,830원, 2명 45,830원, 3명부터 1명당 33,330원 더). 원래 엑셀에는 없는 항목"
+          hint={`간이세액표에서 자녀 수만큼 소득세를 뺍니다(${year}년 ${cd.from_month}월부터 1명 ${won(cd.one)}, 2명 ${won(cd.two)}, 3명부터 1명당 ${won(cd.per_extra)} 더). 원래 엑셀에는 없는 항목`}
           value={input.taxChildren}
           max={10}
           suffix="명"
@@ -169,7 +171,7 @@ function FamilyHelper({ value, onChange }: { value: number; onChange: (v: number
   const computed = familyAllowance({ spouse, children, others })
   return (
     <div className="flex flex-col gap-2 sm:col-span-2">
-      <MoneyInput label="월 가족수당" hint="배우자 4만·첫째 5만·둘째 8만·셋째부터 12만·그 밖의 부양가족 2만 원" value={value} onChange={onChange} />
+      <MoneyInput label="월 가족수당" hint={`${familyRuleText()} 원`} value={value} onChange={onChange} />
       <button type="button" className="self-start text-sm font-medium text-accent underline-offset-4 hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
         {open ? '계산 도우미 닫기' : '가족 구성으로 계산하기'}
       </button>

@@ -1,5 +1,5 @@
 /**
- * 브라우저 안에서 엑셀 정답지 30세트를 다시 계산해 일치 여부를 보여준다.
+ * 브라우저 안에서 엑셀 정답지 전체를 다시 계산해 일치 여부를 보여준다.
  * (tests/compat.test.ts 와 같은 비교를 화면용으로)
  */
 import fixtures from './excel_fixtures.json'

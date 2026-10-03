@@ -1,4 +1,4 @@
-import { getYearData } from './data'
+import { CURRENT_YEAR, getYearData } from './data'
 import type { SalaryInput } from './types'
 
 /** 성과급 지급월 기본값 (교원 성과상여금은 보통 3~5월 지급) */
@@ -13,7 +13,7 @@ export const DEFAULT_BONUS_MONTH = 4
  * 교원연구비(재직 5년 이상)는 2023.3.1부터 월 6만 원(엑셀 기본값 7.5만 원은 5년 미만 금액).
  * 전월 출근일수 기본값은 엑셀 예시값(방학 반영: 1월분 0일, 7월분 10일, 8월분 7일 등)이다.
  */
-export function defaultInput(year = 2026): SalaryInput {
+export function defaultInput(year = CURRENT_YEAR): SalaryInput {
   const d = getYearData(year)
   return {
     year,
@@ -33,8 +33,8 @@ export function defaultInput(year = 2026): SalaryInput {
     seniorTeacher: false,
     pensionDone: false,
     familyAllowance: 0,
-    researchAllowance: 60000,
-    mealAllowance: 160000,
+    researchAllowance: d.official.standard_amounts.research_5plus,
+    mealAllowance: d.official.standard_amounts.meal,
     positionSupplement: 0,
     specialAllowance: 'none',
     taxDependents: 1,

@@ -2,7 +2,7 @@
  * 입력값 보관: URL(공유 링크)과 브라우저 저장소(다시 열었을 때 복원).
  * 서버로는 아무것도 보내지 않는다 (CLAUDE.md 규칙 5).
  */
-import { AVAILABLE_YEARS, defaultInput, type CalcMode, type SalaryInput } from '../calc'
+import { AVAILABLE_YEARS, CURRENT_YEAR, defaultInput, type CalcMode, type SalaryInput } from '../calc'
 
 const STORAGE_KEY = 'teacher-pay:v1'
 
@@ -37,7 +37,7 @@ function diffFromDefault(input: SalaryInput): Partial<SalaryInput> {
 
 /** 저장된 값을 현재 스키마에 맞춰 안전하게 복원 (모르는 키·잘못된 타입·범위 밖 값은 기본값으로) */
 export function sanitize(partial: unknown, year?: number): SalaryInput {
-  const y = year && AVAILABLE_YEARS.includes(year) ? year : AVAILABLE_YEARS[AVAILABLE_YEARS.length - 1]
+  const y = year && AVAILABLE_YEARS.includes(year) ? year : CURRENT_YEAR
   const base = defaultInput(y)
   if (!partial || typeof partial !== 'object') return base
   const src = partial as Record<string, unknown>

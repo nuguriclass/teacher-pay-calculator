@@ -1,5 +1,4 @@
-import { MAX_GRADE, MIN_GRADE, monthHighlights, monthlyGrades, monthlyYears, type CalcMode, type SalaryInput, type SalaryResult } from '../calc'
-import { monthlyYearsStandard } from '../calc/compat'
+import { MAX_GRADE, MIN_GRADE, monthHighlights, monthlyGrades, monthlyYears, monthlyYearsStandard, type CalcMode, type SalaryInput, type SalaryResult } from '../calc'
 
 /** 오늘이 계산 연도 안이면 이번 달, 아니면 1월 */
 export function currentMonthIndex(year: number): number {

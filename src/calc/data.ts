@@ -1,8 +1,10 @@
 /**
  * 연도별 기준 데이터(data/{연도}.json) 접근기.
  * 엑셀 VLOOKUP(근사 일치)과 같은 동작: 찾는 값 이하인 마지막 행.
+ *
+ * 새해 데이터는 src/data/{연도}.json 파일을 추가하기만 하면 자동으로 읽힌다(아래 import.meta.glob).
+ * 가장 최근 연도가 CURRENT_YEAR가 되어 첫 화면·저장값 기본 연도로 쓰인다.
  */
-import data2026 from '../data/2026.json'
 import { roundDown, roundUp } from './round'
 import type { BonusGrade, TeacherType } from './types'
 
@@ -78,15 +80,51 @@ export interface YearData {
     longevity_addon: { min_years: number; amount: number }[]
     longevity_extra: { min_years: number; amount: number }[]
     national_pension: { employee_rate: number; income_cap_by_month: number[]; income_floor_by_month: number[] }
+    /** 가족수당 (공무원수당 등에 관한 규정 제10조) */
+    family_allowance: { spouse: number; child1: number; child2: number; child3plus: number; other: number; non_child_limit: number }
+    /** 첫 화면 기본값으로 쓰는 현행 금액 */
+    standard_amounts: { meal: number; research_5plus: number }
     sources: Record<string, string>
   }
 }
 
-const DATA: Record<number, YearData> = {
-  2026: data2026 as unknown as YearData,
+/** 파일이 계산에 필요한 값을 모두 갖췄는지 확인한다. 빠진 값이 있으면 화면이 아니라 빌드·테스트에서 바로 실패한다. */
+const REQUIRED_PATHS = [
+  'year', 'raise_rate', 'salary_table', 'pension_table.rows', 'overtime.unit_rate',
+  'allowances.teaching', 'allowances.holiday_bonus_rate', 'allowances.research_under_5_years',
+  'performance_bonus.regular_teacher', 'performance_bonus.fixed_term', 'performance_bonus.vice_principal', 'performance_bonus.principal',
+  'insurance.health_employee_rate', 'insurance.ltc_rate_of_health', 'insurance.employment_employee_rate',
+  'income_tax.simplified_table', 'income_tax.excel_monthly_factor', 'income_tax.child_deduction.periods',
+  'calendar.seol_month', 'calendar.chuseok_month', 'calendar.days_in_month',
+  'official.longevity_addon', 'official.longevity_extra', 'official.national_pension.employee_rate',
+  'official.national_pension.income_cap_by_month', 'official.national_pension.income_floor_by_month',
+  'official.family_allowance', 'official.standard_amounts',
+]
+
+export function missingPaths(obj: unknown): string[] {
+  return REQUIRED_PATHS.filter((path) => {
+    let cur: unknown = obj
+    for (const k of path.split('.')) {
+      if (cur === null || typeof cur !== 'object' || !(k in (cur as object))) return true
+      cur = (cur as Record<string, unknown>)[k]
+    }
+    return cur === null || cur === undefined
+  })
 }
 
-export const AVAILABLE_YEARS = Object.keys(DATA).map(Number)
+const FILES = import.meta.glob<{ default: unknown }>('../data/*.json', { eager: true })
+const DATA: Record<number, YearData> = {}
+for (const [path, mod] of Object.entries(FILES)) {
+  const m = /(\d{4})\.json$/.exec(path)
+  if (!m) continue
+  const missing = missingPaths(mod.default)
+  if (missing.length) throw new Error(`data/${m[1]}.json에 필요한 값이 없습니다: ${missing.join(', ')}`)
+  DATA[Number(m[1])] = mod.default as YearData
+}
+
+export const AVAILABLE_YEARS = Object.keys(DATA).map(Number).sort((a, b) => a - b)
+/** 데이터가 있는 가장 최근 연도 = 첫 화면 기본 연도 */
+export const CURRENT_YEAR = AVAILABLE_YEARS[AVAILABLE_YEARS.length - 1]
 
 export function getYearData(year: number): YearData {
   const d = DATA[year]

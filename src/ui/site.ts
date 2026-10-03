@@ -4,4 +4,6 @@ export const SITE = {
   tagline: '호봉만 넣으면 올해 달마다 받을 실수령액이 나옵니다',
   sourceWorkbook: '2026년 교원봉급표 급여명세서프로그램 ver19',
   version: '0.1.0',
+  /** src/verify/excel_fixtures.json의 조건 수 (tests/integrity.test.ts가 실제 개수와 같은지 확인) */
+  fixtureCount: 36,
 }

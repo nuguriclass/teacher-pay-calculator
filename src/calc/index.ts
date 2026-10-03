@@ -1,15 +1,17 @@
 /** 계산 엔진 공개 API. 화면은 여기서만 가져다 쓴다. */
 import { calculateCompat, calculateStandard } from './compat'
 import { DEDUCTION_ITEMS, PAY_ITEMS, type CalcMode, type SalaryInput, type SalaryResult } from './types'
+import { DEFAULT_BONUS_MONTH } from './defaults'
+import { MAX_GRADE } from './data'
 
 export * from './types'
 export { defaultInput, DEFAULT_BONUS_MONTH } from './defaults'
-export { familyAllowance, FAMILY_RATES, type FamilyComposition } from './family'
+export { familyAllowance, familyRuleText, FAMILY_RATES, type FamilyComposition } from './family'
 export { payLabel, deductionLabel, explainPay, explainDeduction, monthHighlights, TEACHER_TYPE_LABEL } from './explain'
-export { won, num, man, pct, gradeLabel } from './format'
-export { AVAILABLE_YEARS, MIN_GRADE, MAX_GRADE, getYearData, baseSalary, performanceBonus } from './data'
+export { won, num, man, pct, rate, gradeLabel } from './format'
+export { AVAILABLE_YEARS, CURRENT_YEAR, MIN_GRADE, MAX_GRADE, getYearData, baseSalary, performanceBonus } from './data'
 export { calculateCompat, calculateStandard }
-export { monthlyGrades, monthlyYears } from './compat'
+export { monthlyGrades, monthlyYears, monthlyYearsStandard } from './compat'
 
 export function calculate(input: SalaryInput, mode: CalcMode = 'compat'): SalaryResult {
   return mode === 'compat' ? calculateCompat(input) : calculateStandard(input)
@@ -68,17 +70,17 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'bonus-S',
     label: '성과급 S등급이면',
-    apply: (x) => (x.bonusGrade !== 'S' ? { ...x, bonusGrade: 'S', bonusMonth: x.bonusMonth ?? 4 } : null),
+    apply: (x) => (x.bonusGrade !== 'S' ? { ...x, bonusGrade: 'S', bonusMonth: x.bonusMonth ?? DEFAULT_BONUS_MONTH } : null),
   },
   {
     id: 'bonus-B',
     label: '성과급 B등급이면',
-    apply: (x) => (x.bonusGrade !== 'B' ? { ...x, bonusGrade: 'B', bonusMonth: x.bonusMonth ?? 4 } : null),
+    apply: (x) => (x.bonusGrade !== 'B' ? { ...x, bonusGrade: 'B', bonusMonth: x.bonusMonth ?? DEFAULT_BONUS_MONTH } : null),
   },
   {
     id: 'next-grade',
     label: '호봉이 하나 높으면',
-    apply: (x) => (x.grade < 50 ? { ...x, grade: x.grade + 1 } : null),
+    apply: (x) => (x.grade < MAX_GRADE ? { ...x, grade: x.grade + 1 } : null),
   },
 ]
 

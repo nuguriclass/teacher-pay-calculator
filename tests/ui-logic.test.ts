@@ -47,7 +47,7 @@ describe('지금 호봉 ↔ 1월 호봉 변환', () => {
 })
 
 describe('3차 검토 반영: 실제 방식 세부', () => {
-  const base = defaultInput()
+  const base = defaultInput(2026)
   it('자녀 차감은 2026년 3월부터 커진다', () => {
     const a = calculate({ ...base, taxDependents: 3, taxChildren: 1 }, 'standard')
     const b = calculate({ ...base, taxDependents: 3, taxChildren: 0 }, 'standard')

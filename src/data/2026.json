@@ -13447,7 +13447,21 @@
    "holiday_bonus": "명절휴가비: 기준일 현재 재직자에게 월봉급액의 60% (공무원수당 등에 관한 규정 제18조의3)",
    "national_pension": "2026년 국민연금 보험료율 9.5%(근로자 4.75%), 기준소득월액 상한 637만(~2026.6)·659만(2026.7~), 하한 40만·41만 https://www.hrsideteam.com/social-insurance-rates",
    "health": "2026년 건강보험료율 7.19%(근로자 3.595%) 보건복지부 2025.8.28",
-   "salary_check": "9·10·15·20·21·25·29·30·35·40호봉 외부 정리표와 일치 (mnt.kr 2026 교사 호봉표)"
+   "salary_check": "9·10·15·20·21·25·29·30·35·40호봉 외부 정리표와 일치 (mnt.kr 2026 교사 호봉표)",
+   "family_allowance": "공무원수당 등에 관한 규정 제10조, 인사혁신처 보수체계 안내 https://www.mpm.go.kr/mpm/info/resultPay/bizPay01/",
+   "standard_amounts": "정액급식비 월 16만 원(2026), 교원연구비 재직 5년 이상 월 6만 원(2023.3.1~)"
+  },
+  "family_allowance": {
+   "spouse": 40000,
+   "child1": 50000,
+   "child2": 80000,
+   "child3plus": 120000,
+   "other": 20000,
+   "non_child_limit": 4
+  },
+  "standard_amounts": {
+   "meal": 160000,
+   "research_5plus": 60000
   }
  }
 }

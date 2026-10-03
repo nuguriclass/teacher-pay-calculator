@@ -3,8 +3,11 @@
  * 모든 호봉 × 직위 × 두 계산 방식에서 NaN·음수 없이 계산되고, 상식적인 관계가 성립하는지 본다.
  */
 import { describe, expect, it } from 'vitest'
-import { calculate, defaultInput, familyAllowance, runScenarios, DEDUCTION_ITEMS, PAY_ITEMS, type CalcMode, type SalaryInput, type TeacherType } from '../src/calc'
+import { calculate, CURRENT_YEAR, defaultInput, familyAllowance, runScenarios, DEDUCTION_ITEMS, PAY_ITEMS, type CalcMode, type SalaryInput, type TeacherType } from '../src/calc'
 import { decodeShare, encodeShare, sanitize } from '../src/ui/persist'
+import { AVAILABLE_YEARS, getYearData, missingPaths } from '../src/calc/data'
+import { SITE } from '../src/ui/site'
+import fixtures from '../src/verify/excel_fixtures.json'
 
 const TYPES: TeacherType[] = ['regular', 'fixedTerm', 'vicePrincipal', 'principal']
 const MODES: CalcMode[] = ['compat', 'standard']
@@ -43,7 +46,7 @@ describe('전 호봉 × 직위 × 계산 방식 무결성', () => {
 })
 
 describe('월별 실제 방식은 엑셀 특이점을 고친다', () => {
-  const base = defaultInput()
+  const base = defaultInput(2026)
   it('초과근무 시간 수가 지급액에 더해지지 않는다', () => {
     const r = calculate({ ...base, overtimeHours: Array(12).fill(20) }, 'standard')
     expect(r.pay.overtimeHoursRaw.total).toBe(0)
@@ -115,7 +118,26 @@ describe('공유 링크·저장값 복원', () => {
     expect(r.taxRate).toBe(1)
     expect(r.teacherType).toBe('regular')
     expect(r.attendance).toHaveLength(12)
-    expect(r.workStart).toBe('2026-01-01')
+    expect(r.workStart).toBe(`${CURRENT_YEAR}-01-01`)
+  })
+  it('모든 입력 칸이 저장·공유 후에도 그대로 돌아온다 (새 입력을 추가하면 여기에도 넣을 것)', () => {
+    const y = CURRENT_YEAR
+    const all: SalaryInput = {
+      year: y, teacherType: 'fixedTerm', grade: 27, years: 17, stepMonth: 9, cert1Month: 5, prevH2Months: 4,
+      bonusGrade: 'S', bonusMonth: 6, bonusMonths: 7, seolMonth: 1, chuseokMonth: 10, homeroom: false, departmentHead: true,
+      seniorTeacher: true, pensionDone: true, familyAllowance: 130000, researchAllowance: 70000, mealAllowance: 150000,
+      positionSupplement: 25000, specialAllowance: 'librarian', taxDependents: 5, taxChildren: 2, taxRate: 0.8,
+      workStart: `${y}-02-03`, workEnd: `${y}-11-27`, attendance: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      overtimeHours: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], otherPay: [0, 0, 10000, 0, 0, 0, 0, 0, 0, 0, 0, 20000],
+      otherAllowance1: 11000, otherAllowance2: 22000, deductMutual: 33000, deductSchoolMeal: 44000, deductClub: 5000, deductOther: 6000,
+    }
+    // 입력 항목이 새로 생기면 이 줄이 실패한다 → 위 객체와 persist.ts sanitize()에 새 항목을 넣는다
+    expect(Object.keys(all).sort()).toEqual(Object.keys(defaultInput()).sort())
+    const def = defaultInput() as unknown as Record<string, unknown>
+    const changed = Object.entries(all).filter(([k, v]) => k !== 'year' && JSON.stringify(v) === JSON.stringify(def[k])).map(([k]) => k)
+    expect(changed).toEqual([])
+    expect(decodeShare(encodeShare({ input: all, mode: 'compat' }))?.input).toEqual(all)
+    expect(sanitize(JSON.parse(JSON.stringify(all)))).toEqual(all)
   })
   it('알 수 없는 코드는 null', () => {
     expect(decodeShare('!!!')).toBeNull()
@@ -132,7 +154,7 @@ describe('시나리오', () => {
 
 describe('입력 점검 안내', () => {
   it('날짜 순서·연도 밖·같은 달 승급 등을 알려준다', () => {
-    const codes = (x: Partial<SalaryInput>) => calculate({ ...defaultInput(), ...x }).warnings.map((w) => w.code)
+    const codes = (x: Partial<SalaryInput>) => calculate({ ...defaultInput(2026), ...x }).warnings.map((w) => w.code)
     expect(codes({})).toEqual([])
     expect(codes({ workStart: '2026-09-01', workEnd: '2026-03-01' })).toContain('date-order')
     expect(codes({ workEnd: '2027-02-28' })).toContain('date-year')
@@ -155,7 +177,7 @@ describe('명세서 맞춰보기', () => {
 })
 
 describe('월별 실제 방식: 현행 규정 반영 (2026-10-03 검토 반영)', () => {
-  const base = defaultInput()
+  const base = defaultInput(2026)
   it('정근수당 가산금: 재직 5~6년은 4만 원(엑셀은 5만 원)', () => {
     const x = { ...base, years: 5, grade: 14 }
     expect(calculate(x, 'standard').pay.longevityAddon.months[5]).toBe(40000)
@@ -213,7 +235,7 @@ describe('저장값 범위 점검', () => {
     expect(r.mealAllowance).toBe(0)
     expect(r.cert1Month).toBeNull()
     expect(r.specialAllowance).toBe('none')
-    expect(r.year).toBe(2026)
+    expect(r.year).toBe(CURRENT_YEAR)
     expect(() => calculate(r)).not.toThrow()
   })
 })
@@ -230,7 +252,7 @@ describe('간이세액표 자녀 차감 (2024.3 개정)', () => {
 })
 
 describe('경계 상황', () => {
-  const base = defaultInput()
+  const base = defaultInput(2026)
   it('12월 승급이면 12월만 호봉이 하나 높다', () => {
     const r = calculate({ ...base, grade: 20, stepMonth: 12 })
     expect(r.grades.slice(0, 11).every((g) => g === 20)).toBe(true)
@@ -286,5 +308,23 @@ describe('설명 문장 품질', () => {
         }
       }
     }
+  })
+})
+
+describe('기준 데이터 파일', () => {
+  it('모든 연도 파일이 필요한 값을 갖췄다', () => {
+    for (const y of AVAILABLE_YEARS) expect(missingPaths(getYearData(y))).toEqual([])
+    expect(missingPaths({ year: 2027 }).length).toBeGreaterThan(10)
+  })
+  it('새해 파일의 확인 필요 목록(_needs_review)이 비어 있다 — 비어 있지 않으면 배포하지 않는다', () => {
+    for (const y of AVAILABLE_YEARS) expect({ year: y, todo: (getYearData(y) as unknown as { _needs_review?: string[] })._needs_review ?? [] }).toEqual({ year: y, todo: [] })
+  })
+  it('화면에 적힌 엑셀 검증 조건 수가 정답지와 같다', () => {
+    expect(fixtures.length).toBe(SITE.fixtureCount)
+  })
+  it('모든 연도 × 직위 × 방식에서 기본값 계산이 된다', () => {
+    for (const y of AVAILABLE_YEARS)
+      for (const t of TYPES)
+        for (const m of MODES) expect(allFinite(calculate({ ...defaultInput(y), teacherType: t }, m))).toBe(true)
   })
 })

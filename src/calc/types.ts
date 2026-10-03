@@ -1,6 +1,6 @@
 /**
  * 계산 엔진 입력·출력 타입.
- * 화면(app)은 이 타입만 알면 된다. 엑셀의 숫자 코드는 여기 없다 — 모두 의미 있는 값으로 받는다.
+ * 화면(src/ui)은 이 타입만 알면 된다. 엑셀의 숫자 코드는 여기 없다 — 모두 의미 있는 값으로 받는다.
  */
 
 export type TeacherType = 'regular' | 'fixedTerm' | 'vicePrincipal' | 'principal'
@@ -28,7 +28,7 @@ export interface SalaryInput {
   years: number
   /** 정기승급월 2~12. null = 올해 승급 없음 */
   stepMonth: number | null
-  /** 1급 정교사 자격 취득으로 호봉이 1 오르는 달 1~12. null = 해당 없음 */
+  /** 1급 정교사 자격 취득으로 호봉이 1 오르는 달 2~12 (1월 반영분은 1월 1일 호봉에 이미 포함). null = 해당 없음 */
   cert1Month: number | null
   /**
    * 전년 7~12월 중 급여를 받은 개월 수 0~6 (15일 이상 근무한 달만).

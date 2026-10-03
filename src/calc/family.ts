@@ -1,10 +1,13 @@
 /**
  * 가족수당 계산 (공무원수당 등에 관한 규정, 인사혁신처 보수체계 안내 기준).
- * 배우자 4만원, 첫째 자녀 5만원, 둘째 8만원, 셋째 이후 1인당 12만원,
- * 그 밖의 부양가족 1인당 2만원. 배우자 포함 자녀 외 부양가족은 4명까지.
+ * 금액은 data/{연도}.json의 official.family_allowance (2026: 배우자 4만, 첫째 5만, 둘째 8만, 셋째 이후 1인당 12만,
+ * 그 밖의 부양가족 1인당 2만). 배우자 포함 자녀 외 부양가족은 4명까지.
  * 출처: https://www.mpm.go.kr/mpm/info/resultPay/bizPay01/
  * (엑셀 ver19 셀 메모의 첫째 3만·둘째 7만·셋째 11만은 개정 전 금액)
  */
+import { CURRENT_YEAR, getYearData, type YearData } from './data'
+import { man } from './format'
+
 export interface FamilyComposition {
   spouse: boolean
   children: number
@@ -12,12 +15,19 @@ export interface FamilyComposition {
   others: number
 }
 
-export const FAMILY_RATES = { spouse: 40000, child1: 50000, child2: 80000, child3plus: 120000, other: 20000, nonChildLimit: 4 }
+export type FamilyRates = YearData['official']['family_allowance']
 
-export function familyAllowance(f: FamilyComposition): number {
-  const r = FAMILY_RATES
+/** 금액은 data/{연도}.json의 official.family_allowance */
+export const FAMILY_RATES: FamilyRates = getYearData(CURRENT_YEAR).official.family_allowance
+
+/** 화면 안내용: "배우자 4만·첫째 5만·둘째 8만·셋째부터 12만·그 밖의 가족 2만" */
+export function familyRuleText(r: FamilyRates = FAMILY_RATES): string {
+  return `배우자 ${man(r.spouse)}·첫째 ${man(r.child1)}·둘째 ${man(r.child2)}·셋째부터 ${man(r.child3plus)}·그 밖의 가족 ${man(r.other)}`
+}
+
+export function familyAllowance(f: FamilyComposition, r: FamilyRates = FAMILY_RATES): number {
   const spouse = f.spouse ? 1 : 0
-  const others = Math.max(0, Math.min(f.others, r.nonChildLimit - spouse))
+  const others = Math.max(0, Math.min(f.others, r.non_child_limit - spouse))
   const c = Math.max(0, Math.floor(f.children))
   let kids = 0
   if (c >= 1) kids += r.child1

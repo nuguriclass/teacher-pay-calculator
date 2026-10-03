@@ -19,6 +19,11 @@ export function pct(r: number): string {
   return `${Math.round(r * 1000) / 10}%`
 }
 
+/** 요율을 소수 셋째 자리까지 그대로: 0.03595 → "3.595%" */
+export function rate(r: number): string {
+  return `${parseFloat((r * 100).toFixed(3))}%`
+}
+
 /** 41~50호봉은 '40호봉 + 근속가봉 n회' (교원 최고 호봉은 40호봉) */
 export function gradeLabel(g: number): string {
   return g > 40 ? `40호봉+가봉${g - 40}` : `${g}호봉`

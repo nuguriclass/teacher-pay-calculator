@@ -18,15 +18,18 @@ node tools/new-year.mjs 2027 0.035      # 2026.json을 복사해 2027.json 생�
 | 연금 기준소득월액·기여금 | `pension_table.rows` | 공무원연금공단 |
 | 초과근무 단가 | `overtime.unit_rate` (기준호봉 본봉 × 55% ÷ 209 × 150%) | 스크립트가 다시 계산 |
 | 성과상여금 S·A·B | `performance_bonus.*.prev_year` = 2026년 실제 지급액 | 교육청 공문 |
-| 수당 (교직·담임·보직·급식비·가족수당) | `allowances` | 공무원수당 등에 관한 규정 |
+| 수당 (교직·담임·보직), 급식비·연구비 기본값, 가족수당 | `allowances`, `official.standard_amounts`, `official.family_allowance` | 공무원수당 등에 관한 규정 |
 | 건강보험료율·장기요양 | `insurance` | 보건복지부 (전년 8월 발표) |
 | 국민연금 요율·상하한 | `official.national_pension` | 국민연금공단 (요율 매년 0.5%p 인상) |
 | 간이세액표·자녀 차감 | `income_tax.simplified_table`, `child_deduction` | 국세청 근로소득 간이세액표 |
 | 설·추석 달, 2월 일수 | `calendar` | 달력 (2028년은 2월 29일) |
 
+스크립트가 자동으로 하는 것: 자녀 차감은 전년 마지막 개정값을 1월부터, 국민연금 상·하한은 전년 12월 값으로 채움, 2월 일수 계산, 2027~2030년 설·추석 달 입력.
+새 파일 맨 아래 `_needs_review` 목록에 위 표의 확인 항목이 들어간다. **하나씩 고시 값으로 바꾸고 목록에서 지운다.** 목록이 비어 있지 않으면 `npm run verify`가 실패해 배포되지 않는다.
+
 ## 3. 연결과 검사
 
-1. `src/calc/data.ts`의 `DATA`에 `2027: data2027`을 추가한다.
-2. `src/calc/defaults.ts` 기본 연도를 바꾼다.
-3. 새 엑셀(ver20 등)이 나오면 `tools/make_samples.py`로 정답지를 새로 만든다. 없으면 2026 정답지는 2026 데이터로만 검사된다.
-4. `npm run verify`
+1. 연결할 것은 없다. `src/data/*.json`은 자동으로 읽히고, 가장 최근 연도가 첫 화면 기본 연도가 된다. 화면 문구의 금액·요율도 데이터에서 만든다.
+2. 새 엑셀(ver20 등)이 나오면 `tools/make_samples.py` → LibreOffice 재계산(`recalc.py`) → `tools/extract_fixtures.py`로 정답지를 새로 만든다. 없으면 2026 정답지는 2026 데이터로 계속 검사된다.
+3. `npm run verify` — 모든 연도 × 직위 × 계산 방식 기본값 계산, 데이터 파일 모양(필수 값 누락), `_needs_review`가 함께 검사된다.
+4. 화면 문구 중 법령 연도가 들어간 설명(예: 교원연구비 '2023년 3월부터')은 바뀐 규정이 있을 때만 고친다.

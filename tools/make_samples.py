@@ -80,8 +80,16 @@ samples = [
  ("S28 소득세 공제가족 1명, 징수율 80%", S(prev_h2_months=6, tax_dependents_code=1, tax_rate=0.8)),
  ("S29 보건교사 수당 + 보전및직책 코드5", S(prev_h2_months=6, special_code=3, position_supp_code=5, homeroom_code=2)),
  ("S30 설 1월·추석 10월(명절 월 변경), 급식비 코드 6", S(prev_h2_months=6, seol_month=1, chuseok_month=10, meal_code=6)),
+
+ # 2026-10-03 추가: 연중 늦게 시작·중간에 끝나는 경우 (기여금 이월 로직 확인)
+ ("S31 9월 1일 발령 정교사", S(grade_minus_7=2, years=1, prev_h2_months=7, work_start=datetime.datetime(2026, 9, 1), homeroom_code=2, research_code=2)),
+ ("S32 10월 1일 발령 정교사", S(grade_minus_7=2, years=1, prev_h2_months=7, work_start=datetime.datetime(2026, 10, 1), homeroom_code=2, research_code=2)),
+ ("S33 9월 1일 기간제", S(teacher_type=2, grade_minus_7=8, years=5, prev_h2_months=7, work_start=datetime.datetime(2026, 9, 1))),
+ ("S34 3월 10일 발령(월 중간 시작)", S(grade_minus_7=1, years=0, prev_h2_months=7, work_start=datetime.datetime(2026, 3, 10), homeroom_code=2, research_code=2)),
+ ("S35 5월 15일 퇴직(월 중간 종료)", S(grade_minus_7=20, years=18, prev_h2_months=6, work_end=datetime.datetime(2026, 5, 15))),
+ ("S36 12월 승급", S(grade_minus_7=10, years=8, step_month_minus_1=11, prev_h2_months=6)),
 ]
-assert len(samples) == 30
+assert len(samples) == 36
 
 meta = []
 for i, (name, s) in enumerate(samples, 1):

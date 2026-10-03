@@ -6,7 +6,8 @@
 
 빌드·배포 직전입니다. 아래 "처음 실행" 3줄이면 내 컴퓨터에서 바로 띄워 볼 수 있고, "배포" 절 중 하나를 고르면 인터넷 주소가 생깁니다.
 
-- 엑셀 정답지 30세트 × 33개 항목 × 12개월 = 11,880개 값 1원 일치 (`npm test`)
+- 엑셀 정답지 36세트 × 33개 항목 × 12개월 = 14,256개 값 1원 일치 (`npm test`)
+- '실제 방식' 결과 고정(스냅숏) 36건 — 규칙을 바꾸면 무엇이 바뀌었는지 테스트가 보여 줌
 - 무결성 테스트: 8~50호봉 × 4개 직위 × 2개 계산 방식에서 NaN·음수 없음, 호봉 단조성, 공유 링크 왕복 등
 - 타입 검사·린트·프로덕션 빌드 통과 (`npm run verify`)
 - 실제 브라우저 동작 점검 13항목 통과 (`tools/e2e.mjs`)
@@ -68,15 +69,13 @@ src/data/2026.json   호봉표·기여금표·수당 단가·초과근무 단가
 src/ui/        화면 (React + Tailwind)
 src/verify/    엑셀 정답지(excel_fixtures.json)와 브라우저 내 검증 실행기
 tests/         Vitest 테스트
-tools/make_samples.py  엑셀에서 정답지를 다시 만드는 스크립트
+tools/make_samples.py, extract_fixtures.py  엑셀에서 정답지를 다시 만드는 스크립트
 docs/rules/    계산 규칙과 엑셀 특이점 설명
 ```
 
 ## 매년 1월에 할 일
 
-1. 새 봉급표가 나오면 `src/data/2027.json`을 만든다 (2026.json 복사 후 호봉표·기여금표·성과급·보험료율·명절 달·2월 일수 수정).
-2. `src/calc/data.ts`의 `DATA`에 2027을 추가한다.
-3. 새 엑셀이 나오면 `tools/make_samples.py`로 정답지를 다시 만들고 `npm test`.
+`tools/new-year.md`를 따른다. 요약: `node tools/new-year.mjs 2027 0.035` → 새 파일의 `_needs_review` 목록을 고시 값으로 채우며 지우기 → `npm run verify`. 코드는 고치지 않는다.
 
 ## 개인정보
 

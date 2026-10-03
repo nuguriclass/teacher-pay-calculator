@@ -1,6 +1,6 @@
 /**
  * 엑셀 ver19 1원 일치 테스트.
- * 정답지: src/verify/excel_fixtures.json (엑셀 파일에 입력 30세트를 넣고 LibreOffice로 재계산한 값)
+ * 정답지: src/verify/excel_fixtures.json (엑셀 파일에 입력 36세트를 넣고 LibreOffice로 재계산한 값. 다시 만들기: tools/make_samples.py → recalc → tools/extract_fixtures.py)
  */
 import { describe, expect, it } from 'vitest'
 import fixtures from '../src/verify/excel_fixtures.json'
