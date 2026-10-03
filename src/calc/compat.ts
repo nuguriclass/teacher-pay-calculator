@@ -361,7 +361,12 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     // 엑셀 방식에서만 생기는 큰 왜곡은 화면에서 알린다 ([엑셀 특이점])
     const worked = b.some((x) => x > 0)
     if (worked && !input.pensionDone && ded.pension.every((x) => x === 0))
-      warnings.push({ code: 'excel-pension-zero', message: "엑셀 방식은 10월 이후에 발령받으면 그해 기여금(국민연금)을 0원으로 계산합니다(엑셀 특이점). 실제로는 냅니다. '실제 방식'으로 확인하세요" })
+      warnings.push({
+        code: 'excel-pension-zero',
+        message: `엑셀 방식은 10월 이후에 발령받으면 그해 ${type === 'fixedTerm' ? '국민연금' : '공무원연금 기여금'}을 0원으로 계산합니다(엑셀 특이점). 실제로는 냅니다. '실제 방식'으로 확인하세요`,
+      })
+    if (type === 'fixedTerm' && b[3] !== 0 && !input.pensionDone && ded.pension[3] > 0 && ded.pension[3] < ded.pension[2] / 10)
+      warnings.push({ code: 'excel-april-pension', message: "엑셀 방식은 기간제 4월 국민연금을 100분의 1로 계산합니다(엑셀 수식 특이점). 실제로는 다른 달과 비슷하게 냅니다. '실제 방식'으로 확인하세요" })
     const lost = [7, 10].filter((i) => (input.overtimeHours[i] ?? 0) > 0 && b[i] !== 0 && pay.overtime[i] === 0 && (type === 'regular' || type === 'fixedTerm'))
     if (lost.length)
       warnings.push({ code: 'excel-overtime-blank', message: `엑셀 방식은 ${lost.map((i) => `${i + 1}월`).join('·')} 초과근무수당을 0원으로 계산합니다(설이 1월이거나 기여금을 다 낸 경우의 엑셀 특이점). '실제 방식'으로 확인하세요` })

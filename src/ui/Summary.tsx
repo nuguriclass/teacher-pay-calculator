@@ -53,18 +53,24 @@ export function Summary({ r, onMode }: { r: SalaryResult; onMode?: (m: CalcMode)
           <Stat label={fullYear ? '1년 세전 합계' : '올해 세전 합계'} value={won(r.grossPay.total)} sub={`세금·보험료 등 ${won(r.totalDeductions.total)}`} />
         </div>
       </div>
-      {Math.abs(gap) >= 10000 ? (
+      {
         <p className="rounded-lg bg-sunken p-3 text-sm leading-relaxed text-ink-soft">
           지금은 <strong className="font-semibold text-ink">{MODE_NAME[r.mode]}</strong>으로 계산했습니다.{' '}
-          {MODE_NAME[otherMode]}으로는 보통 달 <strong className="font-semibold text-ink">{won(otherTypical)}</strong>({gap > 0 ? '+' : '−'}
-          {won(Math.abs(gap))})입니다. 차이는 대부분 매달 떼는 소득세 계산법 때문이고, 1년 세금은 연말정산에서 맞춰집니다.{' '}
+          {Math.abs(gap) < 1000 ? (
+            <>{MODE_NAME[otherMode]}으로도 보통 달은 거의 같습니다. </>
+          ) : (
+            <>
+              {MODE_NAME[otherMode]}으로는 보통 달 <strong className="font-semibold text-ink">{won(otherTypical)}</strong>({gap > 0 ? '+' : '−'}
+              {won(Math.abs(gap))})입니다. 차이는 주로 매달 떼는 소득세와 연금·건강보험 계산법 때문입니다(소득세는 연말정산에서 다시 맞춰집니다).{' '}
+            </>
+          )}
           {onMode ? (
             <button type="button" className="no-print font-medium text-accent underline underline-offset-4" onClick={() => onMode(otherMode)}>
               {MODE_NAME[otherMode]}으로 보기
             </button>
           ) : null}
         </p>
-      ) : null}
+      }
       {bonusMonths ? (
         <p className="text-sm leading-relaxed text-ink-soft">
           보통 달에는 약 <strong className="font-semibold text-ink">{man(typical)} 원</strong>이 들어오고,{' '}

@@ -84,7 +84,7 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
                   role="button"
                   tabIndex={active ? 0 : -1}
                   data-bar={i}
-                  aria-label={`${i + 1}월 실수령 ${man(v)}(${won(v)})${special ? `, ${why.join('·')} 포함` : ''}. 눌러서 명세서 보기`}
+                  aria-label={`${i + 1}월 실수령 ${man(v)}(${won(v)})${special ? `, ${why.join('·')} 포함` : ''}. 눌러서 이 달 선택`}
                   aria-pressed={active}
                   className="cursor-pointer outline-none"
                   onClick={() => onSelect(i)}
@@ -132,6 +132,8 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
           onClick={(e) => {
             e.preventDefault()
             document.getElementById('payslip-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            // 키보드 사용자: 다음 Tab이 명세서에서 이어지도록 초점도 옮긴다
+            document.getElementById('payslip-title')?.focus({ preventScroll: true })
           }}
           className="no-print whitespace-nowrap font-medium text-accent underline underline-offset-4"
         >

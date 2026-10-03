@@ -103,6 +103,11 @@ function addonRule(d: YearData): string {
   return d.official.longevity_addon.map((t) => `${t.min_years === 0 ? '5년 미만' : `${t.min_years}년`} ${man(t.amount)}`).join('·')
 }
 
+/** 엑셀 방식 소득세가 1년 지급액을 나누는 개월 수 (2~12월 중 본봉이 있는 달) */
+function excelTaxMonths(r: SalaryResult): number {
+  return r.pay.base.months.slice(1).filter((x) => x > 1).length
+}
+
 function prorate(r: SalaryResult, i: number): string {
   const w = r.workDays[i]
   const f = r.fullDays[i]
@@ -116,10 +121,10 @@ export function explainPay(item: PayItem, r: SalaryResult, i: number): string {
   const v = r.pay[item].months[i]
   if (!v) return ''
   switch (item) {
-    case 'base':
-      return g > 40
-        ? `40호봉 + 근속가봉 ${g - 40}회 = ${won(baseSalary(d, g))}${prorate(r, i)}`
-        : `${g}호봉 본봉 ${won(baseSalary(d, g))}${prorate(r, i)}`
+    case 'base': {
+      const odd = r.mode === 'compat' && v % 10 !== 0 ? ' (엑셀은 일할한 본봉의 원 단위를 버리지 않습니다)' : ''
+      return (g > 40 ? `40호봉 + 근속가봉 ${g - 40}회 = ${won(baseSalary(d, g))}` : `${g}호봉 본봉 ${won(baseSalary(d, g))}`) + prorate(r, i) + odd
+    }
     case 'longevity':
       if (i === 0)
         return `본봉 × ${pct(longevityRate(y, d))}(재직 ${y}년) × 전년 7~12월 근무 ${r.input.prevH2Months ?? 0}개월 ÷ 6. 1월·7월에 받습니다`
@@ -181,7 +186,7 @@ export function explainDeduction(item: DeductionItem, r: SalaryResult, i: number
   switch (item) {
     case 'incomeTax':
       return r.mode === 'compat'
-        ? `1년 지급액을 달마다 고르게 나눈 ${won(r.taxBase[i])}을 근로소득 간이세액표(${d.income_tax.simplified_table_year}년 개정, 공제가족 ${r.input.taxDependents}명)에 넣은 엑셀 방식${taxNote}`
+        ? `(1년 지급액 − 월 ${man(d.income_tax.excel_nontaxable_monthly)} 원×${i === 0 ? 12 : excelTaxMonths(r)}개월 − 연구비·기타 등) ÷ ${i === 0 ? 12 : `근무 ${excelTaxMonths(r)}개월`} = ${won(r.taxBase[i])}을 간이세액표(${d.income_tax.simplified_table_year}년, 공제가족 ${r.input.taxDependents}명)에 넣고 × 월별 계수 ${d.income_tax.excel_monthly_factor[i]}(엑셀 방식)${taxNote}`
         : r.pay.longevity.months[i] || r.pay.holidayBonus.months[i] || r.pay.performanceBonus.months[i]
           ? `상여(정근수당·명절휴가비·성과상여금)가 있는 달: 직전 상여 다음 달(또는 1월)부터 이달까지 급여와 상여를 평균 낸 금액의 세액 × 개월 수 − 그 기간에 이미 걷은 세액 (공제가족 ${r.input.taxDependents}명${taxNote})`
           : `이달 과세급여 ${won(r.taxBase[i])}(식대·연구비${r.input.childcareChildren ? '·6세 이하 자녀 보육' : ''} 비과세 제외)을 간이세액표(공제가족 ${r.input.taxDependents}명)에 대입${taxNote}`
@@ -190,7 +195,8 @@ export function explainDeduction(item: DeductionItem, r: SalaryResult, i: number
     case 'pension':
       if (r.input.teacherType === 'fixedTerm')
         return r.mode === 'compat' ? '국민연금 (엑셀 방식: 1월 호봉 기준 4.5%)' : `기준소득월액(과세급여 평균, 상·하한 적용) × ${rate(d.official.national_pension.employee_rate)} (${d.year}년 국민연금 본인 부담)`
-      return r.mode === 'compat' ? '호봉별 기여금표 금액 (기준소득월액 × 9%)' : `호봉별 기여금표 금액 (기준소득월액 × 9%, ${i < 4 ? '1~4월' : '5~12월'} 기준)`
+      if (r.mode === 'compat') return `호봉별 기여금표 금액 (기준소득월액 × 9%)${v % 10 !== 0 ? ' — 9월 발령이면 엑셀은 원 단위를 버리지 않습니다' : ''}`
+      return `호봉별 기여금표 금액 (기준소득월액 × 9%, ${i < 4 ? '1~4월' : '5~12월'} 기준)`
     case 'health':
       return r.mode === 'compat'
         ? `건강보험료율 본인 ${rate(d.insurance.health_employee_rate)} (엑셀 방식: ${r.input.teacherType === 'fixedTerm' ? '국민연금' : '연금'} 기준소득으로 보수월액을 어림)`

@@ -10,7 +10,7 @@ import { MonthPicker, Payslip } from './ui/Payslip'
 import { Scenarios } from './ui/Scenarios'
 import { SlipMatch } from './ui/SlipMatch'
 import { Summary } from './ui/Summary'
-import { currentMonthIndex, typicalNet } from './ui/util'
+import { currentMonthIndex, nearestWorkedMonth, typicalNet } from './ui/util'
 import { About } from './ui/About'
 import { Faq } from './ui/Faq'
 import { TaxLinks } from './ui/TaxLinks'
@@ -22,11 +22,14 @@ const Verification = lazy(() => import('./ui/Verification'))
 
 export default function App() {
   const { input, mode, setMode, set, linkView, hasMine, keepShared, reset: resetState, backToMine, canRoll, rollToCurrent } = useSalaryState()
-  const [month, setMonth] = useState(() => currentMonthIndex(input.year))
+  const [pickedMonth, setMonth] = useState(() => currentMonthIndex(input.year))
   const [showVerify, setShowVerify] = useState(false)
   const [printDate] = useState(() => new Date().toLocaleDateString('ko-KR'))
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
   const result = useMemo(() => calculate(input, mode), [input, mode])
+  // 고른 달에 근무하지 않았으면(발령 전·퇴직 후) 가장 가까운 근무한 달을 보여 준다
+  const month = nearestWorkedMonth(result, pickedMonth)
+  const datesInvalid = input.workStart > input.workEnd
 
   useEffect(() => {
     if (!toast) return
@@ -152,24 +155,32 @@ export default function App() {
         </Card>
 
         <Card id="summary" title={`${input.year}년 내 월급 한눈에`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '실제 방식으로 계산 (참고값)'}>
-          <Summary r={result} onMode={setMode} />
-          {result.warnings.length ? (
+          {datesInvalid ? (
+            <p className="rounded-xl border border-bad/40 bg-bad/10 p-4 text-sm font-medium text-ink" role="alert">
+              마지막 근무일이 발령일보다 빠릅니다. 날짜를 고치면 계산됩니다.
+            </p>
+          ) : (
+            <Summary r={result} onMode={setMode} />
+          )}
+          {!datesInvalid && result.warnings.length ? (
             <ul className="mt-4 space-y-1 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm text-ink" role="status">
               {result.warnings.map((w, i) => (
                 <li key={i}>⚠ {w.message}</li>
               ))}
             </ul>
           ) : null}
-          <div className="mt-5">
-            <MonthlyChart r={result} selected={month} onSelect={setMonth} />
-          </div>
+          {datesInvalid ? null : (
+            <div className="mt-5">
+              <MonthlyChart r={result} selected={month} onSelect={setMonth} />
+            </div>
+          )}
         </Card>
 
         <Card id="settings" className="no-print" title="자세히 설정" subtitle="급여명세서와 맞춰 보려면 여기 값을 조정하세요">
           <DetailSettings input={input} set={set} mode={mode} />
         </Card>
 
-        <Card id="payslip-anchor" title={`${month + 1}월 급여명세서`} subtitle="항목 아래 작은 글씨가 그 금액이 나온 이유입니다">
+        <Card id="payslip-anchor" title={<span id="payslip-title" tabIndex={-1} className="outline-none">{`${month + 1}월 급여명세서`}</span>} subtitle="항목 아래 작은 글씨가 그 금액이 나온 이유입니다">
           <MonthPicker r={result} selected={month} onSelect={setMonth} />
           <div className="mt-4">
             <Payslip r={result} month={month} />
@@ -235,18 +246,18 @@ export default function App() {
         {SITE.name} v{SITE.version} · 연간 실수령 {won(result.netPay.total)} · 계산은 모두 이 브라우저 안에서 이뤄집니다
       </footer>
 
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 py-2 backdrop-blur sm:hidden" aria-live="polite">
+      <aside aria-label="이달 실수령 요약" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 py-2 backdrop-blur sm:hidden">
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-ink-soft">
             {month + 1}월 실수령
-            <span className="tabular block text-lg font-semibold text-ink">{won(result.netPay.months[month])}</span>
+            <span className="tabular block text-lg font-semibold text-ink">{datesInvalid ? '날짜 확인' : won(result.netPay.months[month])}</span>
           </span>
           <span className="text-right text-xs text-ink-soft">
             보통 달
-            <span className="tabular block text-sm font-medium text-ink">{won(typicalNet(result))}</span>
+            <span className="tabular block text-sm font-medium text-ink">{datesInvalid ? '-' : won(typicalNet(result))}</span>
           </span>
         </div>
-      </div>
+      </aside>
 
       {toast ? (
         <div role="status" aria-live="polite" className="no-print fixed inset-x-0 bottom-20 z-50 mx-auto flex w-fit max-w-[90vw] items-center gap-3 rounded-full bg-ink px-4 py-2.5 text-sm text-surface shadow-lg sm:bottom-4">

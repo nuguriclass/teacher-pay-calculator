@@ -142,3 +142,14 @@ export function attendanceForStart(input: SalaryInput, start: string): number[] 
   const def = defaultInput(input.year).attendance
   return input.attendance.map((a, i) => (i <= startIdx ? 0 : a === 0 ? def[i] : a))
 }
+
+/** m월에 근무하지 않았으면(본봉 0) 가장 가까운 근무한 달. 근무한 달이 없으면 m 그대로 */
+export function nearestWorkedMonth(r: SalaryResult, m: number): number {
+  const worked = (i: number) => r.pay.base.months[i] > 0
+  if (worked(m)) return m
+  for (let d = 1; d < 12; d++) {
+    if (m - d >= 0 && worked(m - d)) return m - d
+    if (m + d < 12 && worked(m + d)) return m + d
+  }
+  return m
+}

@@ -28,13 +28,14 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
   // 지금 값을 고르면 그 값이 나오는 1월 값을 찾아 넣는다. 올해 승급으로는 나올 수 없는 값이면 승급월을 '올해는 오르지 않음'으로
   // 안내는 그 결과 입력값과 묶어 둔다: 입력이 다른 경로로 바뀌면(처음부터, 공유 링크, 다른 칸) 저절로 사라진다
   const [note, setNote] = useState<{ for: string; text: string } | null>(null)
-  const keyOf = (x: SalaryInput) => `${x.grade}|${x.years}|${x.stepMonth}|${x.cert1Month}`
+  // 안내는 승급 달·1정 달·호봉이 그대로인 동안 남는다 (경력만 고쳐도 사라지지 않게)
+  const keyOf = (x: SalaryInput) => `${x.grade}|${x.stepMonth}|${x.cert1Month}`
   const stepNote = note && note.for === keyOf(input) ? note.text : null
   const setCurrent = (target: { grade?: number; years?: number }) => {
     const r = setCurrentValues(input, cur, mode, target)
     if (r) {
       set(r.patch)
-      setNote(
+      if (r.stepCleared || !stepNote) setNote(
         r.stepCleared
           ? {
               for: keyOf({ ...input, ...r.patch }),
@@ -47,7 +48,19 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
       )
     } else if (target.years !== undefined) set({ years: Math.max(0, input.years + (target.years - curYears)) })
   }
-  const setStep = (m: number | null) => set(reanchor(input, { stepMonth: m }, cur, mode))
+  const setStep = (m: number | null) => {
+    const patch = reanchor(input, { stepMonth: m }, cur, mode)
+    const next = { ...input, ...patch }
+    // 지금 호봉을 지킬 수 없는 승급 달(예: 지금 8호봉인데 이미 승급했다고 고름)이면 바꾸지 않고 알린다
+    if (monthlyGrades(next)[cur] !== curGrade) {
+      setNote({
+        for: keyOf(input),
+        text: `지금 ${curGrade}호봉이면 ${m}월 승급을 넣을 수 없습니다(1월 호봉이 ${MIN_GRADE}호봉보다 낮아짐). 올해 임용됐다면 "올해는 오르지 않음"이 맞습니다`,
+      })
+      return
+    }
+    set(patch)
+  }
 
   return (
     <div className="grid gap-5 sm:grid-cols-2">
@@ -80,14 +93,15 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
       />
       <Select<number>
         label="올해 호봉이 오르는(오른) 달"
-        hint={
-          stepNote ??
-          '해마다 정해진 달에 1호봉씩 오릅니다. 보통 3월에 발령받았다면 3월입니다. 올해 처음 임용됐다면 "올해는 오르지 않음"'
-        }
+        hint='해마다 정해진 달에 1호봉씩 오릅니다. 보통 3월에 발령받았다면 3월입니다. 올해 처음 임용됐다면 "올해는 오르지 않음"'
         value={input.stepMonth ?? 0}
         onChange={(v) => setStep(v === 0 ? null : v)}
         options={[{ value: 0, label: '올해는 오르지 않음' }, ...monthOptions().filter((o) => o.value >= 2)]}
       />
+      {/* 자동으로 바꾼 값·막은 값 안내: 화면낭독기도 읽도록 status */}
+      <p role="status" className={stepNote ? 'rounded-lg bg-accent-soft p-3 text-sm text-ink sm:col-span-2' : 'sr-only'}>
+        {stepNote ?? ''}
+      </p>
       <NumberInput
         label={`${label} 교육경력(재직년수)`}
         hint={
@@ -104,9 +118,13 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
         suffix="년"
         onChange={(v) => setCurrent({ years: Math.round(v) })}
       />
-      {input.teacherType === 'fixedTerm' ? (
+      {input.teacherType === 'fixedTerm' || (isTeacher && curYears === 0) ? (
         <>
-          <p className="text-sm text-ink-soft sm:col-span-2">기간제는 계약 기간만 계산합니다. 올해 근무 기간을 넣어 주세요.</p>
+          <p className="text-sm text-ink-soft sm:col-span-2">
+            {input.teacherType === 'fixedTerm'
+              ? '기간제는 계약 기간만 계산합니다. 올해 근무 기간을 넣어 주세요.'
+              : '올해 임용됐다면 발령일을 넣어 주세요. 발령 전 달의 급여·정근수당·명절휴가비가 빠집니다.'}
+          </p>
           <WorkPeriodFields input={input} set={set} />
         </>
       ) : null}

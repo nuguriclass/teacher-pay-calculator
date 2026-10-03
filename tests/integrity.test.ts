@@ -377,6 +377,10 @@ describe('엑셀 특이점 안내', () => {
     expect(calculate(x, 'compat').warnings.map((w) => w.code)).toContain('excel-overtime-blank')
     expect(calculate(x, 'standard').pay.overtime.months[7]).toBeGreaterThan(0)
   })
+  it('기간제 4월 국민연금 1/100 안내', () => {
+    expect(calculate({ ...base, teacherType: 'fixedTerm' }, 'compat').warnings.map((w) => w.code)).toContain('excel-april-pension')
+    expect(calculate({ ...base, teacherType: 'fixedTerm' }, 'standard').warnings.map((w) => w.code)).not.toContain('excel-april-pension')
+  })
   it('중간 퇴직이면 엑셀 방식 소득세 안내', () => {
     expect(calculate({ ...base, workEnd: '2026-08-31' }, 'compat').warnings.map((w) => w.code)).toContain('excel-midyear-end')
     expect(calculate(base, 'compat').warnings).toEqual([])
