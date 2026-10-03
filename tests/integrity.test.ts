@@ -369,6 +369,12 @@ describe('엑셀 특이점 안내', () => {
     expect(calculate({ ...base, workStart: '2026-10-01' }, 'compat').warnings.map((w) => w.code)).toContain('excel-pension-zero')
     expect(calculate({ ...base, workStart: '2026-10-01' }, 'standard').warnings.map((w) => w.code)).not.toContain('excel-pension-zero')
   })
+  it('8월 초과근무가 사라지는 엑셀 특이점 안내', () => {
+    const x = { ...base, seolMonth: 1, overtimeHours: base.overtimeHours.map((_, i) => (i === 7 ? 10 : 0)) }
+    expect(calculate(x, 'compat').pay.overtime.months[7]).toBe(0)
+    expect(calculate(x, 'compat').warnings.map((w) => w.code)).toContain('excel-overtime-blank')
+    expect(calculate(x, 'standard').pay.overtime.months[7]).toBeGreaterThan(0)
+  })
   it('중간 퇴직이면 엑셀 방식 소득세 안내', () => {
     expect(calculate({ ...base, workEnd: '2026-08-31' }, 'compat').warnings.map((w) => w.code)).toContain('excel-midyear-end')
     expect(calculate(base, 'compat').warnings).toEqual([])
