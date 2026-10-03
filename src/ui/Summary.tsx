@@ -59,7 +59,7 @@ export function Summary({ r, onMode }: { r: SalaryResult; onMode?: (m: CalcMode)
           {MODE_NAME[otherMode]}으로는 보통 달 <strong className="font-semibold text-ink">{won(otherTypical)}</strong>({gap > 0 ? '+' : '−'}
           {won(Math.abs(gap))})입니다. 차이는 대부분 매달 떼는 소득세 계산법 때문이고, 1년 세금은 연말정산에서 맞춰집니다.{' '}
           {onMode ? (
-            <button type="button" className="font-medium text-accent underline underline-offset-4" onClick={() => onMode(otherMode)}>
+            <button type="button" className="no-print font-medium text-accent underline underline-offset-4" onClick={() => onMode(otherMode)}>
               {MODE_NAME[otherMode]}으로 보기
             </button>
           ) : null}

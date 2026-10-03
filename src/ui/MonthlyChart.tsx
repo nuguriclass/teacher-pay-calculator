@@ -145,7 +145,7 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block w-4 border-t border-dashed border-ink-soft" /> 월평균 {man(r.averageNetPay)}
         </span>
-        <span>막대를 누르면(또는 ← → 키) 그 달을 고릅니다</span>
+        <span className="no-print">막대를 누르면(또는 ← → 키) 그 달을 고릅니다</span>
       </figcaption>
     </figure>
   )
