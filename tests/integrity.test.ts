@@ -362,3 +362,15 @@ describe('명절휴가비 기준일 (실제 방식)', () => {
     expect(calculate({ ...base, seolMonth: 1 }, 'standard').pay.holidayBonus.months[0]).toBeGreaterThan(0)
   })
 })
+
+describe('엑셀 특이점 안내', () => {
+  const base = defaultInput(2026)
+  it('10월 발령이면 엑셀 방식에서 기여금 0원 안내', () => {
+    expect(calculate({ ...base, workStart: '2026-10-01' }, 'compat').warnings.map((w) => w.code)).toContain('excel-pension-zero')
+    expect(calculate({ ...base, workStart: '2026-10-01' }, 'standard').warnings.map((w) => w.code)).not.toContain('excel-pension-zero')
+  })
+  it('중간 퇴직이면 엑셀 방식 소득세 안내', () => {
+    expect(calculate({ ...base, workEnd: '2026-08-31' }, 'compat').warnings.map((w) => w.code)).toContain('excel-midyear-end')
+    expect(calculate(base, 'compat').warnings).toEqual([])
+  })
+})

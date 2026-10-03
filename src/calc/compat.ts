@@ -353,6 +353,14 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     totalDed[i] = sum(DEDUCTION_ITEMS.map((k) => ded[k][i]))
     net[i] = xl(gross[i] - totalDed[i])
   }
+  if (excel) {
+    // 엑셀 방식에서만 생기는 큰 왜곡은 화면에서 알린다 ([엑셀 특이점])
+    const worked = b.some((x) => x > 0)
+    if (worked && !input.pensionDone && ded.pension.every((x) => x === 0))
+      warnings.push({ code: 'excel-pension-zero', message: "엑셀 방식은 10월 이후에 발령받으면 그해 기여금(국민연금)을 0원으로 계산합니다(엑셀 특이점). 실제로는 냅니다. '실제 방식'으로 확인하세요" })
+    if (worked && input.workEnd < `${input.year}-12-01` && input.workEnd >= `${input.year}-01-01`)
+      warnings.push({ code: 'excel-midyear-end', message: "엑셀 방식은 올해 중간에 그만두면 2월부터 소득세를 크게 잡습니다(1년 지급액을 근무한 달 수로 나누기 때문). '실제 방식'과 비교해 보세요" })
+  }
   const negative = net.map((v, i) => (v < 0 ? i + 1 : 0)).filter(Boolean)
   if (negative.length)
     warnings.push({ code: 'negative-net', message: `${negative.join('·')}월은 근무일이 적어 공제가 지급보다 많아 실수령액이 마이너스로 나옵니다. 실제로는 다음 달 급여에서 정산되는 경우가 많습니다` })
