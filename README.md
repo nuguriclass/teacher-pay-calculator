@@ -12,7 +12,7 @@
 - '실제 방식' 결과 고정(스냅숏) 36건 — 규칙을 바꾸면 무엇이 바뀌었는지 테스트가 보여 줌
 - 무결성 테스트: 8~50호봉 × 4개 직위 × 2개 계산 방식에서 NaN·음수 없음, 호봉 단조성, 공유 링크 왕복 등
 - 타입 검사·린트·프로덕션 빌드 통과 (`npm run verify`)
-- 실제 브라우저 동작 점검 21항목 통과 (`tools/e2e.mjs`)
+- 실제 브라우저 동작 점검 22항목 통과 (`tools/e2e.mjs`)
 
 ## 처음 실행 (내 컴퓨터에서 보기)
 
@@ -39,7 +39,7 @@ npm run preview    # 빌드 결과를 http://localhost:4173 에서 확인
 ```bash
 npm i -D playwright && npx playwright install chromium
 npm run build && npx vite preview --port 4173 &
-node tools/e2e.mjs            # 동작 21항목
+node tools/e2e.mjs            # 동작 22항목
 npm i -D axe-core && node tools/a11y.mjs   # 접근성 (위반 0건이 기준)
 ```
 

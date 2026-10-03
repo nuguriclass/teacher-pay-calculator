@@ -95,5 +95,19 @@ await p.getByRole('button', { name: '처음부터' }).click()
 await p.getByRole('button', { name: /실제 방식\(참고\)으로 보기/ }).click()
 ok(await p.getByText('지금은 실제 방식(참고)으로 계산했습니다').isVisible(), '요약에서 계산 방식을 바꿀 수 있다')
 
+// 브라우저 저장소를 쓸 수 없는 환경(사생활 보호 모드 등)에서도 동작
+{
+  const c4 = await b.newContext({ viewport: { width: 390, height: 844 } })
+  const p4 = await c4.newPage()
+  const e4 = []
+  p4.on('pageerror', (e) => e4.push(e.message))
+  await p4.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked') } }))
+  await p4.goto(URL, { waitUntil: 'networkidle' })
+  await p4.getByLabel(/호봉$/).first().selectOption('30')
+  await p4.getByRole('button', { name: '처음부터' }).click()
+  ok(e4.length === 0 && (await p4.getByText('보통 달 받는 돈').first().isVisible()), '저장소가 막혀도 동작')
+  await c4.close()
+}
+
 ok(errors.length === 0, `페이지 오류 없음 ${errors.join(' | ')}`)
 await b.close()
