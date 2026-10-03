@@ -1,7 +1,7 @@
 /**
- * 무작위 입력 37세트 엑셀 대조 (tools/random_samples.py 40 20261003 → LibreOffice 재계산 → extract_fixtures.py).
+ * 무작위 입력 75세트 엑셀 대조 (tools/random_samples.py 40 20261003 → R001~, 40 7 → Q001~ / LibreOffice 재계산 → extract_fixtures.py).
  * 정답지(src/verify/excel_fixtures.json)가 다루지 않는 조합까지 1원 일치를 확인한다. 화면 검증에는 쓰지 않는 테스트 전용 자료.
- * 제외 3세트(R004·R016·R019): 엑셀이 1월 소득세에서 #VALUE! 오류를 내는 경우(이른 퇴직 + 공제가족 많음). 앱은 0원으로 계산.
+ * 제외 5세트(R004·R016·R019·Q010·Q021): 엑셀이 1월 소득세에서 #VALUE! 오류를 내는 경우(이른 퇴직 + 공제가족 많음). 앱은 0원으로 계산.
  * 이 대조로 찾은 엑셀 특이점: 33행 초과근무수당이 8월(설이 1월일 때)·11월(기여금 완료일 때) 빈칸이 되는 것.
  */
 import { describe, expect, it } from 'vitest'

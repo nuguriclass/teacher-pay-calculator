@@ -75,7 +75,7 @@ LOOP.md        자율 개선 루프 상태판·결정 로그
 | 검사 | 지키는 것 | 깨지면 |
 | --- | --- | --- |
 | compat.test.ts | 엑셀 방식 1원 일치 (정답지 36세트) | 앱 버그 (엑셀이 정답) |
-| excel-random.test.ts | 무작위 입력 37세트 엑셀 1원 일치 (`tools/random_samples.py`로 더 만들 수 있음) | 앱 버그 또는 새 엑셀 특이점 |
+| excel-random.test.ts | 무작위 입력 75세트 엑셀 1원 일치 (`tools/random_samples.py`로 더 만들 수 있음) | 앱 버그 또는 새 엑셀 특이점 |
 | standard-snapshot.test.ts | 실제 방식 결과 | 의도한 변경이면 `-u`로 갱신, 아니면 버그 |
 | integrity.test.ts | 전 호봉·직위 무결성, 저장 왕복, 데이터 파일 모양·단가·_needs_review, 경계 사례 | 새 입력·새해 데이터 누락 |
 | fuzz.test.ts | 망가진 저장값 500건 × 2방식 항등식 | sanitize·엔진 예외 |
