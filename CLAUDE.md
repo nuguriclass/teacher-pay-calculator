@@ -44,7 +44,7 @@ src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)     
   WorkPeriod.tsx     근무 기간 입력(기본 질문·자세히 설정 공용)
   persist.ts   공유 링크(#s=)·브라우저 저장·값 범위 점검
 tools/         make_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 19항목), a11y.mjs(axe),
-               new-year.mjs·new-year.md(새해 데이터), og.html(미리보기 그림 원본)
+               new-year.mjs·new-year.md(새해 데이터), check_data_vs_excel.py(데이터 ↔ 엑셀 칸 대조), og.html(미리보기 그림 원본)
 docs/          beta.md(동료 베타 검증 계획), 배포-따라하기.md(비개발자용)
 docs/rules/    계산규칙.md — 엑셀 규칙·특이점·월별 실제 방식 근거         — 정책 리서처
 LOOP.md        자율 개선 루프 상태판·결정 로그

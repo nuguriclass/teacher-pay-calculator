@@ -30,6 +30,6 @@ node tools/new-year.mjs 2027 0.035      # 2026.json을 복사해 2027.json 생�
 ## 3. 연결과 검사
 
 1. 연결할 것은 없다. `src/data/*.json`은 자동으로 읽히고, 가장 최근 연도가 첫 화면 기본 연도가 된다. 화면 문구의 금액·요율도 데이터에서 만든다.
-2. 새 엑셀(ver20 등)이 나오면 `tools/make_samples.py` → LibreOffice 재계산(`recalc.py`) → `tools/extract_fixtures.py`로 정답지를 새로 만든다. 없으면 2026 정답지는 2026 데이터로 계속 검사된다.
+2. 새 엑셀(ver20 등)이 나오면 먼저 `python3 tools/check_data_vs_excel.py 새엑셀.xlsx src/data/2027.json`으로 본봉·기여금표·간이세액표를 칸 단위 대조하고, `tools/make_samples.py` → LibreOffice 재계산(`recalc.py`) → `tools/extract_fixtures.py`로 정답지를 새로 만든다. 없으면 2026 정답지는 2026 데이터로 계속 검사된다.
 3. `npm run verify` — 모든 연도 × 직위 × 계산 방식 기본값 계산, 데이터 파일 모양(필수 값 누락), `_needs_review`가 함께 검사된다.
 4. 화면 문구 중 법령 연도가 들어간 설명(예: 교원연구비 '2023년 3월부터')은 바뀐 규정이 있을 때만 고친다.
