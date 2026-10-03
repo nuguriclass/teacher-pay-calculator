@@ -8,6 +8,13 @@ for (const scheme of ['light', 'dark']) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme, locale: 'ko-KR' })
   await p.goto('http://localhost:4173/', { waitUntil: 'networkidle' })
   await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
+  // 펼치는 도우미·검증 결과·공유받은 안내까지 연 상태로 검사
+  for (const name of [/가족 구성으로 계산하기/, /달마다 다른 기타 지급/, /지금 확인하기/]) {
+    const btn = p.getByRole('button', { name }).first()
+    if (await btn.count()) await btn.click()
+  }
+  await p.getByText(/개 중 .*1원까지 같습니다/).waitFor({ timeout: 20000 }).catch(() => {})
+  await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
   await p.addScriptTag({ content: axe })
   const res = await p.evaluate(async () => await window.axe.run(document, { resultTypes: ['violations'] }))
   console.log('==', scheme, 'violations', res.violations.length)
