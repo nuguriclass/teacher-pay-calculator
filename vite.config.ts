@@ -25,6 +25,8 @@ function absoluteOgImage(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), absoluteOgImage()],
+  // 조금 오래된 휴대폰 브라우저까지 (화면 스타일은 Tailwind v4 기준 iOS 15.4·Chrome 99 이상)
+  build: { target: ['es2020', 'safari15', 'chrome99'] },
   test: {
     include: ['tests/**/*.test.ts'],
   },
