@@ -337,3 +337,18 @@ describe('기준 데이터 파일', () => {
         for (const m of MODES) expect(allFinite(calculate({ ...defaultInput(y), teacherType: t }, m))).toBe(true)
   })
 })
+
+describe('명절휴가비 기준일 (실제 방식)', () => {
+  const base = defaultInput(2026)
+  it('설날(2/17) 뒤에 발령받으면 설 명절휴가비가 없다', () => {
+    expect(calculate({ ...base, workStart: '2026-02-20' }, 'standard').pay.holidayBonus.months[1]).toBe(0)
+    expect(calculate({ ...base, workStart: '2026-02-10' }, 'standard').pay.holidayBonus.months[1]).toBeGreaterThan(0)
+  })
+  it('추석날(9/25) 전에 퇴직하면 추석 명절휴가비가 없다', () => {
+    expect(calculate({ ...base, workEnd: '2026-09-20' }, 'standard').pay.holidayBonus.months[8]).toBe(0)
+    expect(calculate({ ...base, workEnd: '2026-09-30' }, 'standard').pay.holidayBonus.months[8]).toBeGreaterThan(0)
+  })
+  it('명절 달을 직접 바꾸면 그 달 근무 여부로 판단한다', () => {
+    expect(calculate({ ...base, seolMonth: 1 }, 'standard').pay.holidayBonus.months[0]).toBeGreaterThan(0)
+  })
+})

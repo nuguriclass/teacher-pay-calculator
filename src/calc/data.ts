@@ -97,6 +97,8 @@ export interface YearData {
     national_pension: { employee_rate: number; income_cap_by_month: number[]; income_floor_by_month: number[] }
     /** 가족수당 (공무원수당 등에 관한 규정 제10조) */
     family_allowance: { spouse: number; child1: number; child2: number; child3plus: number; other: number; non_child_limit: number }
+    /** 명절휴가비 지급 기준일 (설날·추석날, YYYY-MM-DD). 없으면 그 달 근무 여부로 판단 */
+    holiday_dates?: { seol: string; chuseok: string }
     /** 첫 화면 기본값으로 쓰는 현행 금액 */
     standard_amounts: { meal: number; research_5plus: number }
     sources: Record<string, string>

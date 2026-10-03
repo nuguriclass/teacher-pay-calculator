@@ -69,9 +69,20 @@ np.income_cap_by_month = Array(12).fill(np.income_cap_by_month[11])
 np.income_floor_by_month = Array(12).fill(np.income_floor_by_month[11])
 
 // 달력: 2월 일수는 계산, 설·추석 달은 아래 표 (없는 해는 확인 필요 목록에 남는다)
-const LUNAR = { 2027: [2, 9], 2028: [1, 10], 2029: [2, 9], 2030: [2, 9] } // 설 2027-02-07, 2028-01-27, 2029-02-13, 2030-02-03 / 추석 2027-09-15, 2028-10-03, 2029-09-22, 2030-09-12
+// 설날·추석날 (음력 1/1, 8/15). 명절휴가비 기준일. 반드시 달력으로 한 번 더 확인 (_needs_review에 남겨 둔다)
+const LUNAR = {
+  2027: ['2027-02-06', '2027-09-15'],
+  2028: ['2028-01-26', '2028-10-03'],
+  2029: ['2029-02-13', '2029-09-22'],
+  2030: ['2030-02-03', '2030-09-12'],
+}
 d.calendar.days_in_month = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(year, i + 1, 0)).getUTCDate())
-if (LUNAR[year]) [d.calendar.seol_month, d.calendar.chuseok_month] = LUNAR[year]
+if (LUNAR[year]) {
+  const [seol, chuseok] = LUNAR[year]
+  d.calendar.seol_month = Number(seol.slice(5, 7))
+  d.calendar.chuseok_month = Number(chuseok.slice(5, 7))
+  d.official.holiday_dates = { seol, chuseok }
+} else delete d.official.holiday_dates
 
 // 사람이 고시 원문으로 바꿔야 하는 값. 이 목록이 비어 있지 않으면 `npm run verify`가 실패해 배포되지 않는다.
 // 하나씩 바꾸고 목록에서 지운다. (tools/new-year.md 2단계 표)
@@ -83,7 +94,7 @@ d._needs_review = [
   'insurance: 건강보험료율·장기요양 → 보건복지부',
   'official.national_pension: 요율·7월 이후 상하한 → 국민연금공단',
   'income_tax.simplified_table·child_deduction: 간이세액표 → 국세청',
-  ...(LUNAR[year] ? [] : ['calendar.seol_month·chuseok_month: 설·추석 달']),
+  `calendar·official.holiday_dates: 설·추석 날짜 확인${LUNAR[year] ? ` (스크립트 값 ${LUNAR[year].join(', ')})` : ' (스크립트 표에 없음 — 직접 입력)'}`,
 ]
 
 d.year = year

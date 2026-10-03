@@ -6,7 +6,8 @@
  "notes": [
   "13호봉 이상 base_2026은 엑셀 계산값(전년×1.035, 100원 반올림). 인사혁신처 고시 원문과 대조 필요.",
   "9~12호봉은 저연차 추가 인상(5.5/5.4/5.4/5.3%) 반영된 입력값.",
-  "참고용 키(계산 코드가 읽지 않음, 엑셀 원본 대조용): overtime.table_by_hours·fixed_10h, insurance.national_pension_rate·excel_health_formula, pension_table.rows[*].std_income_*·health_factor. 새해 스크립트는 table_by_hours·fixed_10h를 지운다."
+  "참고용 키(계산 코드가 읽지 않음, 엑셀 원본 대조용): overtime.table_by_hours·fixed_10h, insurance.national_pension_rate·excel_health_formula, pension_table.rows[*].std_income_*·health_factor. 새해 스크립트는 table_by_hours·fixed_10h를 지운다.",
+  "national_pension_rate 0.045는 엑셀 ver19 값(2025년까지 4.5%). 실제 방식은 official.national_pension.employee_rate(2026년 4.75%)를 쓴다"
  ],
  "salary_table": {
   "8": {
@@ -13450,7 +13451,8 @@
    "health": "2026년 건강보험료율 7.19%(근로자 3.595%) 보건복지부 2025.8.28",
    "salary_check": "9·10·15·20·21·25·29·30·35·40호봉 외부 정리표와 일치 (mnt.kr 2026 교사 호봉표)",
    "family_allowance": "공무원수당 등에 관한 규정 제10조, 인사혁신처 보수체계 안내 https://www.mpm.go.kr/mpm/info/resultPay/bizPay01/",
-   "standard_amounts": "정액급식비 월 16만 원(2026), 교원연구비 재직 5년 이상 월 6만 원(2023.3.1~)"
+   "standard_amounts": "정액급식비 월 16만 원(2026), 교원연구비 재직 5년 이상 월 6만 원(2023.3.1~)",
+   "holiday_dates": "2026년 설날 2월 17일, 추석 9월 25일 (명절휴가비는 명절 당일 재직자에게 지급)"
   },
   "family_allowance": {
    "spouse": 40000,
@@ -13463,6 +13465,10 @@
   "standard_amounts": {
    "meal": 160000,
    "research_5plus": 60000
+  },
+  "holiday_dates": {
+   "seol": "2026-02-17",
+   "chuseok": "2026-09-25"
   }
  }
 }

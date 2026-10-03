@@ -114,6 +114,16 @@ function tierAmount(tiers: { min_years: number; amount: number }[], y: number): 
   return v
 }
 
+/**
+ * 명절휴가비 지급 기준: 설날·추석날 당일 재직자 (공무원수당 등에 관한 규정 제18조의3).
+ * 데이터에 그해 명절 날짜가 있고 입력한 명절 달이 그 달이면 날짜로 판단, 아니면 그 달 근무 여부로 판단한다.
+ */
+function onHolidayDate(input: SalaryInput, d: YearData, month: number): boolean {
+  const dates = d.official.holiday_dates
+  const date = [dates?.seol, dates?.chuseok].find((x) => x && Number(x.slice(5, 7)) === month)
+  return date ? input.workStart <= date && date <= input.workEnd : true
+}
+
 /** 특수교사 등 수당 종류 → 엑셀 코드 (data allowance_codes.special_teacher) */
 export const SPECIAL_CODE: Record<SalaryInput['specialAllowance'], string> = {
   special: '1', counselor: '2', health: '3', nutrition: '4', librarian: '5', practical: '6', none: '7',
@@ -247,7 +257,8 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     // 20 명절휴가비 — [엑셀 특이점] 1~6월은 설만, 7~12월은 추석만 본다
     if (!excel) {
       // 기준일 현재 재직자에게 월봉급액(일할 전)의 60%
-      if (b[i] !== 0 && (m === input.seolMonth || m === input.chuseokMonth)) pay.holidayBonus[i] = roundDown(baseSalary(d, g[i]) * A.holiday_bonus_rate, -1)
+      if (b[i] !== 0 && (m === input.seolMonth || m === input.chuseokMonth) && onHolidayDate(input, d, m))
+        pay.holidayBonus[i] = roundDown(baseSalary(d, g[i]) * A.holiday_bonus_rate, -1)
     } else if (i < 6) {
       if (b[i] !== 0 && m === input.seolMonth) pay.holidayBonus[i] = xl(b[i] * A.holiday_bonus_rate)
     } else {
@@ -414,11 +425,13 @@ function incomeTaxExcel(c: DedCtx, annual: number): Monthly {
   return taxBase
 }
 
-/** 37·38 소득세·지방소득세 — 실제 방식(소득세법 시행령 제194조). 반환값은 월별 정기 급여 */
+/** 37·38 소득세·지방소득세 — 실제 방식(소득세법 제136조 상여 등의 원천징수). 반환값은 월별 정기 급여 */
 function incomeTaxStandard(c: DedCtx): Monthly {
   const { input, d, b, pay, ded, taxable, warnings } = c
   const taxBase = zeros()
-  // 월별 실제 방식 (소득세법 시행령 제194조 상여 등에 대한 징수 방식)
+  // 월별 실제 방식 (소득세법 제136조·시행령의 상여 등에 대한 징수 방식. 징수율 80·100·120%는 시행령 제194조)
+  // [확인 필요] '지급대상기간의 마지막 달이 아닌 달에 지급하는 상여는 지급대상기간이 없는 것으로 본다'는 규정이 있다면
+  //   1월·7월 정근수당과 성과상여금도 '직전 상여 다음 달~지급 달' 기간을 쓴다. 베타 명세서(1·7월·성과급 달)로 확인할 것
   // ① 정기 급여(과세급여 − 상여)는 그 달 간이세액표 세액
   // ② 상여(정근수당·명절휴가비·성과상여금)는 지급대상기간으로 나눠
   //    (정기급여 + 상여 ÷ 기간)의 세액 × 기간 − 정기급여 세액 × 기간 만큼 더 걷는다.
