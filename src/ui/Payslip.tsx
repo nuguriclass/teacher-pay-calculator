@@ -11,9 +11,11 @@ export function MonthPicker({ selected, onSelect, r }: { selected: number; onSel
             key={i}
             type="button"
             aria-pressed={active}
+            disabled={off && !active}
+            title={off ? '근무하지 않은 달' : undefined}
             onClick={() => onSelect(i)}
             className={`min-h-10 rounded-lg px-1 text-sm font-medium transition ${
-              active ? 'bg-ink text-surface' : off ? 'text-ink-soft/60 hover:bg-sunken' : 'text-ink-soft hover:bg-sunken hover:text-ink'
+              active ? 'bg-ink text-surface' : off ? 'cursor-not-allowed text-ink-soft/50 line-through' : 'text-ink-soft hover:bg-sunken hover:text-ink'
             }`}
           >
             {i + 1}월
