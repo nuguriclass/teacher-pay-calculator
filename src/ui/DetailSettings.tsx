@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { defaultInput, familyAllowance, familyRuleText, getYearData, man, SPECIAL_CODE, specialAmount, performanceBonus, TEACHER_TYPE_LABEL, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind, type FamilyRates } from '../calc'
+import { defaultInput, familyAllowance, familyRuleText, getYearData, man, pct, SPECIAL_CODE, specialAmount, performanceBonus, TEACHER_TYPE_LABEL, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind, type FamilyRates } from '../calc'
 import { MoneyInput, NumberInput, Segmented, Select, YesNo } from './fields'
 import { currentMonthIndex, monthOptions, reanchor } from './util'
 import { Button, Disclosure } from './layout'
@@ -101,8 +101,8 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
       </Disclosure>
 
       <Disclosure title="명절휴가비 받는 달" summary={`설 ${input.seolMonth}월 · 추석 ${input.chuseokMonth}월`}>
-        <Select<number> label="설이 있는 달" hint="본봉의 60%를 받습니다" value={input.seolMonth} onChange={(v) => set({ seolMonth: v })} options={monthOptions().filter((o) => o.value <= 6)} />
-        <Select<number> label="추석이 있는 달" hint="본봉의 60%를 받습니다" value={input.chuseokMonth} onChange={(v) => set({ chuseokMonth: v })} options={monthOptions().filter((o) => o.value >= 7)} />
+        <Select<number> label="설이 있는 달" hint={`본봉의 ${pct(yd.allowances.holiday_bonus_rate)}를 받습니다`} value={input.seolMonth} onChange={(v) => set({ seolMonth: v })} options={monthOptions().filter((o) => o.value <= 6)} />
+        <Select<number> label="추석이 있는 달" hint={`본봉의 ${pct(yd.allowances.holiday_bonus_rate)}를 받습니다`} value={input.chuseokMonth} onChange={(v) => set({ chuseokMonth: v })} options={monthOptions().filter((o) => o.value >= 7)} />
       </Disclosure>
 
       <Disclosure title="근무 기간" summary={input.workStart === `${year}-01-01` && input.workEnd === `${year}-12-31` ? '1년 내내' : `${md(input.workStart)}~${md(input.workEnd)}`}>
@@ -143,7 +143,7 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
           ]}
         />
         {input.teacherType !== 'fixedTerm' ? (
-          <YesNo label="연금 기여금을 33년 모두 냈나요?" hint="다 냈다면 기여금이 빠집니다" value={input.pensionDone} onChange={(v) => set({ pensionDone: v })} />
+          <YesNo label="연금 기여금 내는 기간을 다 채웠나요?" hint="공무원연금 기여금은 정해진 기간(최대 33~36년, 임용 시기에 따라 다름)을 다 내면 더 걷지 않습니다. 명세서에 기여금이 없다면 '예'" value={input.pensionDone} onChange={(v) => set({ pensionDone: v })} />
         ) : (
           <YesNo
             label="국민연금을 내지 않나요?"

@@ -1,4 +1,4 @@
-import { CURRENT_YEAR, familyRuleText, getYearData, rate } from '../calc'
+import { baseSalary, CURRENT_YEAR, familyRuleText, getYearData, rate, won } from '../calc'
 import { Card } from './layout'
 import { SITE } from './site'
 
@@ -11,12 +11,12 @@ export function About() {
           <h3 className="font-semibold text-ink">어디서 온 숫자인가요?</h3>
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
-              계산 방식과 호봉표·수당 단가는 교사들이 써 온 엑셀 「{SITE.sourceWorkbook}」을 그대로 옮겼습니다. 엑셀 파일에 {SITE.fixtureCount}가지 조건을 넣어 계산한 값(LibreOffice로 재계산, 기본 설정은 엑셀에 저장된 값 497개와 일치 확인)과
+              교사들이 써 온 엑셀 파일 「{SITE.sourceWorkbook}」의 계산 방식과 호봉표·수당 단가를 그대로 옮겼습니다. 엑셀 파일에 {SITE.fixtureCount}가지 조건을 넣어 계산한 값(LibreOffice로 재계산, 기본 설정은 엑셀에 저장된 값 497개와 일치 확인)과
               이 사이트 결과가 모든 항목에서 1원까지 같은지 자동으로 검사합니다.
             </li>
             <li>
               {d.year}년 봉급 인상률 {Math.round(d.raise_rate * 1000) / 10}%(9~12호봉은 추가 인상)는 엑셀 값이며, 9·10·15·20·21·25·29·30·35·40호봉 본봉이 공개된 {d.year} 호봉표와 같은지 확인했습니다. 41~50호봉은
-              40호봉에 근속가봉(월 81,000원)을 1~10회 더한 값입니다.
+              40호봉에 근속가봉(월 {won(baseSalary(d, 41) - baseSalary(d, 40))})을 1~10회 더한 값입니다.
             </li>
             <li>
               건강보험료율 {rate(d.insurance.health_total_rate)}(본인 {rate(d.insurance.health_employee_rate)})는{' '}
@@ -36,7 +36,7 @@ export function About() {
               </a>
               ).
             </li>
-            <li>소득세는 {d.income_tax.simplified_table_year}년 근로소득 간이세액표를 씁니다(엑셀과 같음).</li>
+            <li>소득세는 {d.income_tax.simplified_table_year}년 근로소득 간이세액표를 씁니다(엑셀과 같음). 그 뒤 개정은 8~20세 자녀 차감액이 바뀐 것이라 '자녀 수' 입력으로 반영합니다.</li>
           </ul>
         </div>
         <div className="space-y-3">

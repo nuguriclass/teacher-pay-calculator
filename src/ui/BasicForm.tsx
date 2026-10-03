@@ -1,4 +1,4 @@
-import { getYearData, man, MAX_GRADE, MIN_GRADE, monthlyGrades, rate, type CalcMode, type SalaryInput, type TeacherType } from '../calc'
+import { baseSalary, getYearData, man, won, MAX_GRADE, MIN_GRADE, monthlyGrades, rate, type CalcMode, type SalaryInput, type TeacherType } from '../calc'
 import { Segmented, Select, YesNo, NumberInput } from './fields'
 import { useState } from 'react'
 import { WorkPeriodFields } from './WorkPeriod'
@@ -13,7 +13,8 @@ const gradeOpt = (g: number) => ({ value: g, label: g <= 40 ? `${g}호봉` : `40
  * 계산 엔진에는 1월 1일 기준 값으로 바꿔 넘긴다.
  */
 export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; mode: CalcMode }) {
-  const al = getYearData(input.year).allowances
+  const yd = getYearData(input.year)
+  const al = yd.allowances
   const isTeacher = input.teacherType === 'regular' || input.teacherType === 'fixedTerm'
   const cur = currentMonthIndex(input.year)
   const curGrade = monthlyGrades(input)[cur]
@@ -72,7 +73,7 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
       </div>
       <Select<number>
         label={`${label} 호봉`}
-        hint="급여명세서 맨 위나 나이스 인사기록에서 확인할 수 있습니다. 40호봉 다음은 근속가봉(월 81,000원)이 최대 10회 붙습니다"
+        hint={`급여명세서 맨 위나 나이스 인사기록에서 확인할 수 있습니다. 40호봉 다음은 근속가봉(월 ${won(baseSalary(yd, 41) - baseSalary(yd, 40))})이 최대 10회 붙습니다`}
         value={curGrade}
         onChange={(v) => setCurrent({ grade: v })}
         options={grades.map(gradeOpt)}

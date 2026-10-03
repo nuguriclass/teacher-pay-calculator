@@ -81,7 +81,7 @@ export default function App() {
                 </button>
                 <button type="button" className="block min-h-11 w-full rounded-lg px-3 text-left text-sm text-ink hover:bg-sunken" onClick={(e) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; void share(true) }}>
                   내 조건 포함 공유
-                  <span className="block text-xs text-ink-soft">호봉·수당·공제 입력값이 링크에 담깁니다</span>
+                  <span className="block text-xs text-ink-soft">호봉·수당·공제 등 입력한 내용이 링크에 담깁니다</span>
                 </button>
               </div>
             </details>
@@ -91,7 +91,7 @@ export default function App() {
         </div>
         <p className="mx-auto max-w-5xl px-4 pb-3 text-xs text-ink-soft sm:px-6">
           {input.year}년 봉급표 ·{' '}
-          {mode === 'compat' ? <span className="font-medium text-good">교사용 엑셀(ver19)과 같은 결과</span> : <span className="font-medium text-ink">실제 방식(참고값)</span>} · 입력값은 이 기기에만 저장
+          {mode === 'compat' ? <span className="font-medium text-good">교사용 엑셀(ver19)과 같은 결과</span> : <span className="font-medium text-ink">실제 방식(참고값)</span>} · 입력한 내용은 이 기기에만 저장
         </p>
       </header>
       <nav aria-label="바로 가기" className="no-print sticky top-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
@@ -147,7 +147,7 @@ export default function App() {
           {input.departmentHead ? ' · 부장' : ''} · 성과급 {input.bonusGrade ? `${input.bonusGrade}등급` : '없음'} · {mode === 'compat' ? '엑셀 호환 계산' : '실제 방식(참고)'} · 출력일{' '}
           {printDate}
         </p>
-        <Card id="basic" className="no-print" title="내 조건" subtitle="네 가지만 답하면 바로 계산됩니다. 나머지는 아래 '자세히 설정'에서 바꿀 수 있습니다">
+        <Card id="basic" className="no-print" title="내 조건" subtitle="아래 질문에 답하면 바로 계산됩니다. 나머지는 '자세히 설정'에서 바꿀 수 있습니다">
           <BasicForm input={input} set={set} mode={mode} />
         </Card>
 
