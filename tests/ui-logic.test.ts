@@ -128,3 +128,19 @@ describe('검토 6차 회귀 방지', () => {
     expect(() => calculate(r)).not.toThrow()
   })
 })
+
+describe('승급 달 바꾸기가 보통 교사에게 막히지 않는다', () => {
+  for (const mode of ['compat', 'standard'] as const) {
+    for (const cur of [0, 5, 9, 11]) {
+      it(`${mode} ${cur + 1}월 기준`, () => {
+        const base = defaultInput(2026)
+        const g = monthlyGrades(base)[cur]
+        const y = yearsFor(base, mode)[cur]
+        for (const m of [null, 2, 3, 4, 6, 9, 12]) {
+          const next = { ...base, ...reanchor(base, { stepMonth: m }, cur, mode) }
+          expect([m, monthlyGrades(next)[cur], yearsFor(next, mode)[cur]]).toEqual([m, g, y])
+        }
+      })
+    }
+  }
+})
