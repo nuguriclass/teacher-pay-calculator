@@ -18,17 +18,24 @@ ROWS = {
 }
 
 
-def num(v):
-    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
+WARN = []
+
+
+def num(v, where=""):
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return v
+    if isinstance(v, str) and v.startswith("#"):  # #REF!, #VALUE! 등 엑셀 오류는 0으로 두되 알린다
+        WARN.append(f"{where}: {v}")
+    return 0
 
 
 def extract(path):
     ws = openpyxl.load_workbook(path, data_only=True)["급여명세서"]
     exp = {}
     for name, r in ROWS.items():
-        months = [num(ws.cell(r, c).value) for c in range(3, 15)]
-        exp[name] = {"months": months, "total": num(ws.cell(r, 15).value)}
-    exp["월평균실수령액"] = num(ws["C49"].value)
+        months = [num(ws.cell(r, c).value, f"{path} {name} {c - 2}월") for c in range(3, 15)]
+        exp[name] = {"months": months, "total": num(ws.cell(r, 15).value, f"{path} {name} 합계")}
+    exp["월평균실수령액"] = num(ws["C49"].value, f"{path} 월평균")
     exp["교원종류표시"] = ws["F1"].value
     return exp
 
@@ -40,3 +47,7 @@ if __name__ == "__main__":
     fixtures = [{"id": m["id"], "name": m["name"], "inputs": m["inputs"], "expected": extract(m["file"])} for m in meta]
     json.dump(fixtures, open(out, "w"), ensure_ascii=False, indent=1)
     print("fixtures", len(fixtures), "→", out)
+    if WARN:
+        print("주의: 엑셀 오류 값이 0으로 들어갔습니다 (확인 필요)")
+        for w in WARN[:30]:
+            print("  ", w)

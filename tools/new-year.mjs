@@ -7,9 +7,25 @@ import { dirname, join } from 'node:path'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..') // 어느 폴더에서 실행해도 같은 곳을 본다
 
 const year = Number(process.argv[2])
+const unitOf = (d, g) => (d.salary_table[String(g)][`base_${d.year}`] * 0.55 * 1.5) / 209
+
+// 본봉을 고시 값으로 바꾼 뒤: node tools/new-year.mjs 2027 --overtime → 초과근무 단가만 다시 계산
+if (process.argv[3] === '--overtime') {
+  const p = join(ROOT, 'src/data', `${year}.json`)
+  const d = JSON.parse(readFileSync(p, 'utf8'))
+  d.overtime.unit_rate = Object.fromEntries(Object.entries(d.overtime.reference_grade).map(([k, g]) => [k, Math.round(unitOf(d, g) * 1e6) / 1e6]))
+  writeFileSync(p, JSON.stringify(d, null, 1) + '\n')
+  console.log(`${p} 초과근무 단가를 다시 계산했습니다:`, d.overtime.unit_rate)
+  process.exit(0)
+}
+
 const rate = Number(process.argv[3])
 if (!year || !Number.isFinite(rate)) {
-  console.error('사용법: node tools/new-year.mjs <연도> <인상률 예: 0.035>')
+  console.error('사용법: node tools/new-year.mjs <연도> <인상률 예: 0.035>   |   node tools/new-year.mjs <연도> --overtime')
+  process.exit(1)
+}
+if (rate < 0 || rate > 0.2) {
+  console.error(`인상률은 소수로 넣습니다 (3.5% → 0.035). 받은 값: ${rate}`)
   process.exit(1)
 }
 const prevPath = join(ROOT, 'src/data', `${year - 1}.json`)
@@ -31,9 +47,9 @@ for (const g of grades) {
 for (const g of grades.filter((g) => g > 40)) d.salary_table[String(g)][`base_${year}`] = d.salary_table['40'][`base_${year}`] + newAddon * (g - 40)
 
 // 초과근무 단가: 기준호봉 본봉 × 55% ÷ 209 × 150%
-const unit = (g) => (d.salary_table[String(g)][`base_${year}`] * 0.55 * 1.5) / 209
 const ref = d.overtime.reference_grade // { vice_principal: 25, grade_30_plus: 23, grade_20_29: 21, grade_le_19: 18 }
-d.overtime.unit_rate = Object.fromEntries(Object.entries(ref).map(([k, g]) => [k, unit(g)]))
+d.year = year
+d.overtime.unit_rate = Object.fromEntries(Object.entries(ref).map(([k, g]) => [k, Math.round(unitOf(d, g) * 1e6) / 1e6]))
 // 엑셀 원본 대조용 참고 표는 새해에 맞지 않으므로 지운다 (계산은 unit_rate만 쓴다)
 delete d.overtime.table_by_hours
 delete d.overtime.fixed_10h
@@ -60,7 +76,7 @@ if (LUNAR[year]) [d.calendar.seol_month, d.calendar.chuseok_month] = LUNAR[year]
 // 사람이 고시 원문으로 바꿔야 하는 값. 이 목록이 비어 있지 않으면 `npm run verify`가 실패해 배포되지 않는다.
 // 하나씩 바꾸고 목록에서 지운다. (tools/new-year.md 2단계 표)
 d._needs_review = [
-  'salary_table: 본봉이 일괄 인상률 가계산 (저연차 추가 인상 미반영) → 공무원보수규정 별표 11',
+  'salary_table: 본봉이 일괄 인상률 가계산 (저연차 추가 인상 미반영) → 공무원보수규정 별표 11. 바꾼 뒤 `node tools/new-year.mjs <연도> --overtime`으로 초과근무 단가 재계산',
   'pension_table.rows: 전년 기여금표 그대로 → 공무원연금공단',
   'performance_bonus: S·A·B 금액 → 교육청 공문 (prev_year는 전년 표 금액으로 옮겨 둠)',
   'allowances·official.standard_amounts·official.family_allowance: 수당 금액 → 공무원수당 등에 관한 규정',

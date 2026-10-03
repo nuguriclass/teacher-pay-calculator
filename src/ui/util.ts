@@ -1,4 +1,4 @@
-import { MAX_GRADE, MIN_GRADE, monthHighlights, monthlyGrades, monthlyYears, monthlyYearsStandard, type CalcMode, type SalaryInput, type SalaryResult } from '../calc'
+import { calculate, defaultInput, MAX_GRADE, MIN_GRADE, monthHighlights, monthlyGrades, monthlyYears, monthlyYearsStandard, type CalcMode, type SalaryInput, type SalaryResult } from '../calc'
 
 /** 오늘이 계산 연도 안이면 이번 달, 아니면 1월 */
 export function currentMonthIndex(year: number): number {
@@ -92,8 +92,53 @@ export function setCurrentValues(
   }
   const direct = tryWith(input)
   if (direct) return { patch: direct, stepCleared: false }
-  if (input.stepMonth === null) return null
-  const noStep = { ...input, ...reanchor(input, { stepMonth: null }, cur, mode) }
-  const p = tryWith(noStep)
-  return p ? { patch: p, stepCleared: true } : null
+  // 1) 승급월 해제 → 2) 승급월·1정 반영월 해제 순서로 맞춰 본다
+  const candidates: Partial<SalaryInput>[] = [{ stepMonth: null }, { stepMonth: null, cert1Month: null }]
+  for (const c of candidates) {
+    if (Object.entries(c).every(([k, v]) => input[k as keyof SalaryInput] === v)) continue
+    const next = { ...input, ...reanchor(input, c, cur, mode) }
+    const p = tryWith(next)
+    if (p) return { patch: { ...c, ...p }, stepCleared: true }
+  }
+  return null
+}
+
+/**
+ * 새해 기준표가 나왔을 때 작년 입력을 올해로 넘긴다.
+ * 1월 호봉 = 작년 12월 호봉, 재직년수 +1, 1정 반영은 이미 들어갔으므로 해제,
+ * 작년 7~12월 근무 달 수 = 15일 이상 근무한 달, 근무 기간·명절 달·출근일수는 새해 기본값.
+ */
+export function rollToYear(input: SalaryInput, toYear: number): SalaryInput {
+  const fresh = defaultInput(toYear)
+  const dec = Math.min(MAX_GRADE, monthlyGrades(input)[11])
+  const r = calculate(input, 'compat')
+  const h2 = r.workDays.slice(6).filter((d) => d >= 15).length
+  return {
+    ...input,
+    year: toYear,
+    grade: Number.isFinite(dec) ? dec : input.grade,
+    years: input.years + 1,
+    cert1Month: null,
+    prevH2Months: h2,
+    seolMonth: fresh.seolMonth,
+    chuseokMonth: fresh.chuseokMonth,
+    workStart: fresh.workStart,
+    workEnd: fresh.workEnd,
+    attendance: fresh.attendance,
+    overtimeHours: fresh.overtimeHours,
+    otherPay: fresh.otherPay,
+    mealAllowance: input.mealAllowance === defaultInput(input.year).mealAllowance ? fresh.mealAllowance : input.mealAllowance,
+    researchAllowance: input.researchAllowance === defaultInput(input.year).researchAllowance ? fresh.researchAllowance : input.researchAllowance,
+  }
+}
+
+/**
+ * 발령일을 바꿀 때 출근일수: 발령 달까지는 0 (시간외 정액분이 생기지 않도록).
+ * 그 뒤 달이 0이면(앞서 더 늦은 발령일을 넣었다 고친 경우) 기본값으로 되돌린다. 그해 밖 날짜면 그대로.
+ */
+export function attendanceForStart(input: SalaryInput, start: string): number[] {
+  if (start < `${input.year}-01-01` || start > `${input.year}-12-31`) return input.attendance
+  const startIdx = Number(start.slice(5, 7)) - 1
+  const def = defaultInput(input.year).attendance
+  return input.attendance.map((a, i) => (i <= startIdx ? 0 : a === 0 ? def[i] : a))
 }

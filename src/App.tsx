@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { calculate, gradeLabel, man, TEACHER_TYPE_LABEL, won } from './calc'
+import { calculate, CURRENT_YEAR, gradeLabel, man, TEACHER_TYPE_LABEL, won } from './calc'
 import { BasicForm } from './ui/BasicForm'
 import { DetailSettings } from './ui/DetailSettings'
 import { Button, Card } from './ui/layout'
@@ -21,7 +21,7 @@ import { SITE } from './ui/site'
 const Verification = lazy(() => import('./ui/Verification'))
 
 export default function App() {
-  const { input, mode, setMode, set, linkView, hasMine, keepShared, reset: resetState, backToMine } = useSalaryState()
+  const { input, mode, setMode, set, linkView, hasMine, keepShared, reset: resetState, backToMine, canRoll, rollToCurrent } = useSalaryState()
   const [month, setMonth] = useState(() => currentMonthIndex(input.year))
   const [showVerify, setShowVerify] = useState(false)
   const [printDate] = useState(() => new Date().toLocaleDateString('ko-KR'))
@@ -115,6 +115,18 @@ export default function App() {
         </div>
       </nav>
 
+      {canRoll ? (
+        <div className="no-print mx-auto mt-4 max-w-5xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent-soft p-3 text-sm text-ink">
+            <span>
+              {CURRENT_YEAR}년 봉급표가 나왔습니다. 지금은 저장해 둔 {input.year}년 조건으로 계산하고 있습니다.
+            </span>
+            <Button variant="primary" onClick={rollToCurrent}>
+              {CURRENT_YEAR}년으로 넘기기
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {linkView ? (
         <div className="no-print mx-auto mt-4 max-w-5xl px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent-soft p-3 text-sm text-ink">

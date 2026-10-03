@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { defaultInput, type CalcMode, type SalaryInput } from '../calc'
+import { CURRENT_YEAR, defaultInput, type CalcMode, type SalaryInput } from '../calc'
+import { rollToYear } from './util'
 import { clearLocal, loadLocal, readFromUrl, saveLocal } from './persist'
 
 /** 주소의 #s= 공유 조건을 지운다 (새로고침해도 내 수정이 유지되도록) */
@@ -34,7 +35,7 @@ export function useSalaryState() {
   const [mode, setMode] = useState<CalcMode>(init.mode)
   const [linkView, setLinkView] = useState(init.fromLink)
   // 이 기기에 저장된 내 입력이 있는지 (처음 온 동료에게는 '내 입력으로 돌아가기'를 보이지 않는다)
-  const [hasMine] = useState(() => loadLocal() !== null)
+  const [hasMine, setHasMine] = useState(() => loadLocal() !== null)
 
   const set = useCallback((patch: Partial<SalaryInput>) => {
     setLinkView(false)
@@ -44,6 +45,7 @@ export function useSalaryState() {
   useEffect(() => {
     if (!linkView) saveLocal({ input, mode })
   }, [input, mode, linkView])
+  // (hasMine은 공유 링크를 열 때마다 다시 확인한다: 위 onHash)
 
   // 열린 탭에 공유 링크를 붙여넣은 경우(주소의 # 부분만 바뀜)에도 적용
   useEffect(() => {
@@ -51,6 +53,7 @@ export function useSalaryState() {
       const shared = readFromUrl()
       if (!shared) return
       clearHash()
+      setHasMine(loadLocal() !== null)
       setInput(shared.input)
       setMode(shared.mode)
       setLinkView(true)
@@ -79,5 +82,12 @@ export function useSalaryState() {
     setLinkView(false)
   }
 
-  return { input, mode, setMode, set, linkView, hasMine, keepShared: () => setLinkView(false), reset, backToMine }
+  // 저장된 입력이 작년 것이고 새해 기준표가 나왔으면 넘기기를 제안한다
+  const canRoll = !linkView && input.year < CURRENT_YEAR
+  const rollToCurrent = () => {
+    setInput(rollToYear(input, CURRENT_YEAR))
+    setLinkView(false)
+  }
+
+  return { input, mode, setMode, set, linkView, hasMine, keepShared: () => setLinkView(false), reset, backToMine, canRoll, rollToCurrent }
 }

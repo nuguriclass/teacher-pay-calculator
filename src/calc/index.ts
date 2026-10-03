@@ -6,7 +6,7 @@ import { MAX_GRADE } from './data'
 
 export * from './types'
 export { defaultInput, DEFAULT_BONUS_MONTH } from './defaults'
-export { familyAllowance, familyRuleText, FAMILY_RATES, type FamilyComposition } from './family'
+export { familyAllowance, familyRuleText, FAMILY_RATES, type FamilyComposition, type FamilyRates } from './family'
 export { payLabel, deductionLabel, explainPay, explainDeduction, monthHighlights, TEACHER_TYPE_LABEL } from './explain'
 export { won, num, man, pct, rate, gradeLabel } from './format'
 export { AVAILABLE_YEARS, CURRENT_YEAR, MIN_GRADE, MAX_GRADE, getYearData, baseSalary, performanceBonus } from './data'

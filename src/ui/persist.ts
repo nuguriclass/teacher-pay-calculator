@@ -37,7 +37,9 @@ function diffFromDefault(input: SalaryInput): Partial<SalaryInput> {
 
 /** 저장된 값을 현재 스키마에 맞춰 안전하게 복원 (모르는 키·잘못된 타입·범위 밖 값은 기본값으로) */
 export function sanitize(partial: unknown, year?: number): SalaryInput {
-  const y = year && AVAILABLE_YEARS.includes(year) ? year : CURRENT_YEAR
+  // 연도: 인자 > 저장값 안의 year > 최신 연도. 데이터가 없는 연도면 최신 연도
+  const want = year ?? (partial && typeof partial === 'object' ? (partial as { year?: unknown }).year : undefined)
+  const y = typeof want === 'number' && AVAILABLE_YEARS.includes(want) ? want : CURRENT_YEAR
   const base = defaultInput(y)
   if (!partial || typeof partial !== 'object') return base
   const src = partial as Record<string, unknown>

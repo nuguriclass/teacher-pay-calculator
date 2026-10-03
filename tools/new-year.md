@@ -16,7 +16,7 @@ node tools/new-year.mjs 2027 0.035      # 2026.json을 복사해 2027.json 생�
 | --- | --- | --- |
 | 호봉별 본봉 8~40호봉, 근속가봉 | `salary_table[*].base_2027` | 공무원보수규정 별표 11 (인사혁신처) |
 | 연금 기준소득월액·기여금 | `pension_table.rows` | 공무원연금공단 |
-| 초과근무 단가 | `overtime.unit_rate` (기준호봉 본봉 × 55% ÷ 209 × 150%) | 스크립트가 다시 계산 |
+| 초과근무 단가 | `overtime.unit_rate` (기준호봉 본봉 × 55% ÷ 209 × 150%) | 본봉을 고친 뒤 `node tools/new-year.mjs 2027 --overtime` (안 하면 테스트가 실패) |
 | 성과상여금 S·A·B | `performance_bonus.*.prev_year` = 2026년 실제 지급액 | 교육청 공문 |
 | 수당 (교직·담임·보직), 급식비·연구비 기본값, 가족수당 | `allowances`, `official.standard_amounts`, `official.family_allowance` | 공무원수당 등에 관한 규정 |
 | 건강보험료율·장기요양 | `insurance` | 보건복지부 (전년 8월 발표) |

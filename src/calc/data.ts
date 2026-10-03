@@ -39,6 +39,8 @@ export interface YearData {
   pension_table: { contribution_rate: number; rows: Record<string, PensionRow> }
   overtime: {
     unit_rate: { vice_principal: number; grade_30_plus: number; grade_20_29: number; grade_le_19: number }
+    /** 단가를 정하는 기준호봉 (교감 25, 30호봉 이상 23, 20~29호봉 21, 19호봉 이하 18) */
+    reference_grade: { vice_principal: number; grade_30_plus: number; grade_20_29: number; grade_le_19: number }
   }
   allowances: {
     teaching: number
@@ -102,13 +104,22 @@ export interface YearData {
 }
 
 /** 파일이 계산에 필요한 값을 모두 갖췄는지 확인한다. 빠진 값이 있으면 화면이 아니라 빌드·테스트에서 바로 실패한다. */
+/** 계산 코드가 읽는 값 전부. 엔진이 새 값을 읽게 되면 여기에도 넣는다 (빠지면 조용히 0원이 되므로) */
 const REQUIRED_PATHS = [
-  'year', 'raise_rate', 'salary_table', 'pension_table.rows', 'overtime.unit_rate',
-  'allowances.teaching', 'allowances.holiday_bonus_rate', 'allowances.research_under_5_years',
+  'year', 'raise_rate', 'salary_table', 'pension_table.rows', 'pension_table.contribution_rate',
+  'overtime.unit_rate', 'overtime.reference_grade',
+  'allowances.teaching', 'allowances.homeroom', 'allowances.department_head', 'allowances.vice_principal_position',
+  'allowances.principal_position', 'allowances.principal_management_rate', 'allowances.senior_teacher',
+  'allowances.holiday_bonus_rate', 'allowances.research_under_5_years',
+  'allowances.longevity_rate_by_years', 'allowances.longevity_addon_by_years', 'allowances.longevity_extra_addon',
+  'allowance_codes.special_teacher', 'allowance_codes.special_teacher_grade6_by_grade',
   'performance_bonus.regular_teacher', 'performance_bonus.fixed_term', 'performance_bonus.vice_principal', 'performance_bonus.principal',
-  'insurance.health_employee_rate', 'insurance.ltc_rate_of_health', 'insurance.employment_employee_rate',
-  'income_tax.simplified_table', 'income_tax.excel_monthly_factor', 'income_tax.child_deduction.periods',
-  'calendar.seol_month', 'calendar.chuseok_month', 'calendar.days_in_month',
+  'performance_bonus.rounding',
+  'insurance.health_total_rate', 'insurance.health_employee_rate', 'insurance.ltc_rate_of_health', 'insurance.employment_employee_rate',
+  'income_tax.local_tax_rate', 'income_tax.excel_monthly_factor', 'income_tax.excel_nontaxable_monthly',
+  'income_tax.collection_rate_options', 'income_tax.simplified_table_year', 'income_tax.simplified_table',
+  'income_tax.child_deduction.periods',
+  'calendar.seol_month', 'calendar.chuseok_month', 'calendar.days_in_month', 'calendar.work_recognition_min_days',
   'official.longevity_addon', 'official.longevity_extra', 'official.national_pension.employee_rate',
   'official.national_pension.income_cap_by_month', 'official.national_pension.income_floor_by_month',
   'official.family_allowance', 'official.standard_amounts',
@@ -244,6 +255,11 @@ export function performanceBonus(d: YearData, type: TeacherType, grade: BonusGra
 }
 
 /** 초과근무 시간당 단가 (집계표 X5:X8) */
+/** 시간외근무 시간당 단가 공식: 기준호봉 본봉 × 55% ÷ 209 × 150% (unit_rate가 이 값과 같은지 테스트가 확인) */
+export function overtimeUnitFormula(d: YearData, key: keyof YearData['overtime']['unit_rate']): number {
+  return (baseSalary(d, d.overtime.reference_grade[key]) * 0.55 * 1.5) / 209
+}
+
 export function overtimeUnit(d: YearData, type: TeacherType, grade: number): number {
   const u = d.overtime.unit_rate
   if (type === 'vicePrincipal') return u.vice_principal

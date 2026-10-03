@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { calculate, CURRENT_YEAR, defaultInput, familyAllowance, runScenarios, DEDUCTION_ITEMS, PAY_ITEMS, type CalcMode, type SalaryInput, type TeacherType } from '../src/calc'
 import { decodeShare, encodeShare, sanitize } from '../src/ui/persist'
-import { AVAILABLE_YEARS, getYearData, missingPaths } from '../src/calc/data'
+import { AVAILABLE_YEARS, getYearData, missingPaths, overtimeUnitFormula } from '../src/calc/data'
 import { SITE } from '../src/ui/site'
 import fixtures from '../src/verify/excel_fixtures.json'
 
@@ -320,6 +320,13 @@ describe('기준 데이터 파일', () => {
   })
   it('새해 파일의 확인 필요 목록(_needs_review)이 비어 있다 — 비어 있지 않으면 배포하지 않는다', () => {
     for (const y of AVAILABLE_YEARS) expect({ year: y, todo: (getYearData(y) as unknown as { _needs_review?: string[] })._needs_review ?? [] }).toEqual({ year: y, todo: [] })
+  })
+  it('초과근무 단가가 그해 본봉으로 계산한 값과 같다 (본봉을 고치고 단가를 안 고친 경우를 잡는다)', () => {
+    for (const y of AVAILABLE_YEARS) {
+      const d = getYearData(y)
+      for (const k of Object.keys(d.overtime.unit_rate) as (keyof typeof d.overtime.unit_rate)[])
+        expect({ year: y, k, v: Math.abs(d.overtime.unit_rate[k] - overtimeUnitFormula(d, k)) < 0.01 }).toEqual({ year: y, k, v: true })
+    }
   })
   it('화면에 적힌 엑셀 검증 조건 수가 정답지와 같다', () => {
     expect(fixtures.length).toBe(SITE.fixtureCount)

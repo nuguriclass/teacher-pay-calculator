@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { defaultInput, familyAllowance, familyRuleText, getYearData, man, SPECIAL_CODE, specialAmount, performanceBonus, TEACHER_TYPE_LABEL, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
+import { defaultInput, familyAllowance, familyRuleText, getYearData, man, SPECIAL_CODE, specialAmount, performanceBonus, TEACHER_TYPE_LABEL, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind, type FamilyRates } from '../calc'
 import { MoneyInput, NumberInput, Segmented, Select, YesNo } from './fields'
 import { currentMonthIndex, monthOptions, reanchor } from './util'
 import { Button, Disclosure } from './layout'
@@ -38,7 +38,7 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
       </Disclosure>
 
       <Disclosure title="가족수당·급식비·연구비 등 수당" summary={input.familyAllowance ? `가족수당 ${won(input.familyAllowance)}` : undefined}>
-        <FamilyHelper value={input.familyAllowance} onChange={(v) => set({ familyAllowance: v })} />
+        <FamilyHelper rates={yd.official.family_allowance} value={input.familyAllowance} onChange={(v) => set({ familyAllowance: v })} />
         <MoneyInput label="월 정액급식비" hint={`${year}년 월 ${man(yd.official.standard_amounts.meal)} 원`} value={input.mealAllowance} onChange={(v) => set({ mealAllowance: v })} />
         <MoneyInput
           label="월 교원연구비 (재직 5년 이상일 때)"
@@ -161,15 +161,15 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
   )
 }
 
-function FamilyHelper({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+function FamilyHelper({ rates, value, onChange }: { rates: FamilyRates; value: number; onChange: (v: number) => void }) {
   const [open, setOpen] = useState(false)
   const [spouse, setSpouse] = useState(false)
   const [children, setChildren] = useState(0)
   const [others, setOthers] = useState(0)
-  const computed = familyAllowance({ spouse, children, others })
+  const computed = familyAllowance({ spouse, children, others }, rates)
   return (
     <div className="flex flex-col gap-2 sm:col-span-2">
-      <MoneyInput label="월 가족수당" hint={`${familyRuleText()} 원`} value={value} onChange={onChange} />
+      <MoneyInput label="월 가족수당" hint={`${familyRuleText(rates)} 원`} value={value} onChange={onChange} />
       <button type="button" className="self-start text-sm font-medium text-accent underline-offset-4 hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
         {open ? '계산 도우미 닫기' : '가족 구성으로 계산하기'}
       </button>

@@ -1,4 +1,5 @@
 import type { SalaryInput } from '../calc'
+import { attendanceForStart } from './util'
 import { DateInput } from './fields'
 
 type Set = (patch: Partial<SalaryInput>) => void
@@ -20,9 +21,7 @@ export function WorkPeriodFields({ input, set }: { input: SalaryInput; set: Set 
         min={y0}
         max={y1}
         onChange={(v) => {
-          // 발령 전 달의 출근일수는 0으로 (시간외 정액분이 생기지 않도록)
-          const startIdx = Number(v.slice(5, 7)) - 1
-          set({ workStart: v, attendance: input.attendance.map((a, i) => (i <= startIdx ? 0 : a)) })
+          set({ workStart: v, attendance: attendanceForStart(input, v) })
         }}
       />
       <DateInput

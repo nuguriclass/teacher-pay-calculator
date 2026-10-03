@@ -99,13 +99,22 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
                     e.preventDefault()
                     // 한 번의 Tab으로 들어와 화살표로 달을 옮긴다 (막대 12개를 Tab으로 지나가지 않게)
                     if (to === i) return
+                    if (to === selected) {
+                      ;(box.current?.querySelector(`[data-bar="${to}"]`) as SVGElement | null)?.focus()
+                      return
+                    }
                     arrowMoved.current = true
                     onSelect(to)
                   }}
                   onMouseEnter={() => setHover(i)}
                   onMouseLeave={() => setHover(null)}
                   onFocus={() => setHover(i)}
-                  onBlur={() => setHover(null)}
+                  onBlur={() => {
+                    setHover(null)
+                    // 화살표가 아닌 다른 경로로 달이 바뀔 때 초점을 끌어오지 않도록
+                    if (!arrowMoved.current) return
+                    window.setTimeout(() => (arrowMoved.current = false), 0)
+                  }}
                 />
               </g>
             )
