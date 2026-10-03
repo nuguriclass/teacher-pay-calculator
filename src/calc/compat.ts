@@ -431,13 +431,13 @@ function incomeTaxExcel(c: DedCtx, annual: number): Monthly {
 function incomeTaxStandard(c: DedCtx): Monthly {
   const { input, d, b, pay, ded, taxable, warnings } = c
   const taxBase = zeros()
-  // 월별 실제 방식 (소득세법 제136조·시행령의 상여 등에 대한 징수 방식. 징수율 80·100·120%는 시행령 제194조)
-  // [확인 필요] '지급대상기간의 마지막 달이 아닌 달에 지급하는 상여는 지급대상기간이 없는 것으로 본다'는 규정이 있다면
-  //   1월·7월 정근수당과 성과상여금도 '직전 상여 다음 달~지급 달' 기간을 쓴다. 베타 명세서(1·7월·성과급 달)로 확인할 것
-  // ① 정기 급여(과세급여 − 상여)는 그 달 간이세액표 세액
-  // ② 상여(정근수당·명절휴가비·성과상여금)는 지급대상기간으로 나눠
-  //    (정기급여 + 상여 ÷ 기간)의 세액 × 기간 − 정기급여 세액 × 기간 만큼 더 걷는다.
-  //    지급대상기간: 정근수당 6개월, 성과상여금 12개월, 명절휴가비(기간 없음) 1월~그 달
+  // 월별 실제 방식: 소득세법 제136조, 시행령 제195조 (상여 등에 대한 징수세액). 징수율 80·100·120%는 시행령 제194조
+  // ① 상여가 없는 달: 그 달 과세급여를 간이세액표에 넣은 세액
+  // ② 상여(정근수당·명절휴가비·성과상여금)가 있는 달:
+  //    교원의 상여는 모두 '지급대상기간의 마지막 달이 아닌 달에 지급'되므로 지급대상기간이 없는 상여로 본다(시행령 제195조①1).
+  //    → 기간 = 그해 1월(또는 직전 상여를 받은 달의 다음 달)부터 이번 달까지 P개월 (근무하지 않은 달도 셈)
+  //    → 세액 = T((상여 + 기간 중 상여 외 급여 합) ÷ P) × P − 기간 중 앞 달들에 이미 걷은 세액
+  //    (국세청 서면인터넷방문상담1팀-1239 해석. 나이스가 실제로 이렇게 걷는지는 베타 명세서로 확인할 것)
   let over = false
   let childCut = 0
   const T = (x: number) => {
@@ -445,28 +445,29 @@ function incomeTaxStandard(c: DedCtx): Monthly {
     const t = simplifiedTax(d, x, input.taxDependents)
     return Number.isNaN(t) ? 0 : Math.max(0, t - childCut)
   }
-  const startIdx = Math.max(0, Number(input.workStart.slice(5, 7)) - 1)
-  let lastBonus = -1
+  const regular = zeros() // 상여 외 과세급여
+  const regularTax = zeros() // 상여 외 급여에 걷은 세액 (징수율 적용 전)
+  let periodStart = 0
   for (let i = 0; i < M; i++) {
     if (b[i] === 0) continue
     childCut = childTaxDeduction(d, input.taxChildren, i)
-    // 지급대상기간이 없는 상여(명절휴가비): 직전 상여를 받은 다음 달(또는 근무 시작 달)부터 이번 달까지
-    const holidayPeriod = Math.max(1, i - Math.max(lastBonus + 1, startIdx) + 1)
-    const bonuses: [number, number][] = [
-      [pay.longevity[i], 6],
-      [pay.performanceBonus[i], 12],
-      [pay.holidayBonus[i], holidayPeriod],
-    ]
-    if (bonuses.some(([v]) => v > 0)) lastBonus = i
-    const bonusSum = bonuses.reduce((a, [v]) => a + v, 0)
-    const regular = Math.max(0, taxable[i] - bonusSum)
-    taxBase[i] = regular
-    const regularTax = T(regular)
-    let bonusTax = 0
-    for (const [v, P] of bonuses) {
-      if (v > 0) bonusTax += Math.max(0, (T(regular + v / P) - regularTax) * P)
+    const bonus = pay.longevity[i] + pay.performanceBonus[i] + pay.holidayBonus[i]
+    regular[i] = Math.max(0, taxable[i] - bonus)
+    taxBase[i] = regular[i]
+    regularTax[i] = T(regular[i])
+    let raw = regularTax[i]
+    if (bonus > 0) {
+      const P = i - periodStart + 1
+      let regSum = 0
+      let paid = 0
+      for (let k = periodStart; k < i; k++) {
+        regSum += regular[k]
+        paid += regularTax[k]
+      }
+      raw = Math.max(regularTax[i], T((bonus + regSum + regular[i]) / P) * P - paid)
+      periodStart = i + 1
     }
-    ded.incomeTax[i] = roundDown((regularTax + bonusTax) * input.taxRate, -1)
+    ded.incomeTax[i] = roundDown(raw * input.taxRate, -1)
     ded.localTax[i] = roundDown(ded.incomeTax[i] * d.income_tax.local_tax_rate, -1)
   }
   if (over) warnings.push({ code: 'tax-over-table', message: '월 과세급여가 1,000만 원을 넘는 달은 간이세액표 최고 구간 세액으로 계산해 실제보다 적을 수 있습니다' })
