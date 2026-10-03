@@ -19,7 +19,7 @@
 Node.js 20 이상이 필요합니다 (https://nodejs.org 에서 LTS 설치). OneDrive 폴더 안에서 `npm install`을 하지 말고, 먼저 `C:\teacher-pay` 같은 일반 폴더로 복사하세요(node_modules 동기화 방지).
 
 ```bash
-npm install        # 처음 한 번
+npm ci             # 처음 한 번 (package-lock.json 그대로 설치)
 npm run dev        # http://localhost:5173 에서 열림
 ```
 

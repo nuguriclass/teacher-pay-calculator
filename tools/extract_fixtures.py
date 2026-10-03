@@ -1,7 +1,7 @@
 """재계산된 엑셀 사본(samples/sNN.xlsx)에서 정답지(excel_fixtures.json)를 뽑는다.
 
 순서: python3 make_samples.py → (각 사본) python3 recalc.py samples/sNN.xlsx → python3 extract_fixtures.py
-recalc.py는 LibreOffice로 수식을 다시 계산한다 (/mnt/skills/public/xlsx/scripts/recalc.py 또는 같은 역할 스크립트).
+recalc.py는 LibreOffice로 열어 모든 수식을 다시 계산하고 저장하는 스크립트다(개발 환경의 xlsx 도구에 들어 있음. 엑셀에서 열어 저장해도 같다).
 급여명세서 시트: 10~48행이 항목, C~N열이 1~12월, O열이 연 합계, C49가 월평균 실수령액, F1이 교원 종류 표시.
 """
 import json, sys
