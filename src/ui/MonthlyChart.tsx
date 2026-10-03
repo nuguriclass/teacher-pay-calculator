@@ -18,6 +18,13 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // 화살표로 달을 옮기면 초점도 그 막대로 (막대 안에 초점이 있을 때만)
+  const arrowMoved = useRef(false)
+  useEffect(() => {
+    if (!arrowMoved.current) return
+    arrowMoved.current = false
+    ;(box.current?.querySelector(`[data-bar="${selected}"]`) as SVGElement | null)?.focus()
+  }, [selected])
   const narrow = W < 520
   const H = narrow ? 210 : 260
   const fs = narrow ? 10.5 : 13
@@ -47,35 +54,8 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
             const active = i === selected
             const h = Math.max(0, base - y(v))
             return (
-              <g
-                key={i}
-                role="button"
-                tabIndex={active ? 0 : -1}
-                data-bar={i}
-                aria-label={`${i + 1}월 실수령 ${won(v)}${special ? `, ${why.join('·')} 포함` : ''}. 눌러서 명세서 보기`}
-                aria-pressed={active}
-                className="cursor-pointer outline-none"
-                onClick={() => onSelect(i)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    onSelect(i)
-                    return
-                  }
-                  const to = e.key === 'ArrowRight' ? Math.min(11, i + 1) : e.key === 'ArrowLeft' ? Math.max(0, i - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 11 : -1
-                  if (to < 0) return
-                  e.preventDefault()
-                  onSelect(to)
-                  // 한 번의 Tab으로 들어와 화살표로 달을 옮긴다 (막대 12개를 Tab으로 지나가지 않게)
-                  const svg = e.currentTarget.ownerSVGElement
-                  requestAnimationFrame(() => (svg?.querySelector(`[data-bar="${to}"]`) as SVGElement | null)?.focus())
-                }}
-                onMouseEnter={() => setHover(i)}
-                onMouseLeave={() => setHover(null)}
-                onFocus={() => setHover(i)}
-                onBlur={() => setHover(null)}
-              >
-                <rect x={left + band * i} y={top - 20} width={band} height={H - top + 20} fill={hover === i ? 'var(--c-sunken)' : 'transparent'} rx={6} />
+              <g key={i}>
+                <rect x={left + band * i} y={top - 20} width={band} height={H - top + 20} fill={hover === i ? 'var(--c-sunken)' : 'transparent'} rx={6} pointerEvents="none" />
                 <rect
                   x={x(i)}
                   y={base - h}
@@ -94,6 +74,39 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
                 <text x={x(i) + bw / 2} y={H - 8} textAnchor="middle" fontSize={narrow ? 12 : 13} fill={active ? 'var(--c-ink)' : 'var(--c-ink-soft)'} fontWeight={active ? 600 : 400}>
                   {narrow ? i + 1 : `${i + 1}월`}
                 </text>
+                {/* 누름 영역: 글자가 없는 투명 사각형이 버튼 역할 (화면낭독 이름이 보이는 글자와 어긋나지 않게) */}
+                <rect
+                  x={left + band * i}
+                  y={top - 20}
+                  width={band}
+                  height={H - top + 20}
+                  fill="transparent"
+                  role="button"
+                  tabIndex={active ? 0 : -1}
+                  data-bar={i}
+                  aria-label={`${i + 1}월 실수령 ${man(v)}(${won(v)})${special ? `, ${why.join('·')} 포함` : ''}. 눌러서 명세서 보기`}
+                  aria-pressed={active}
+                  className="cursor-pointer outline-none"
+                  onClick={() => onSelect(i)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      onSelect(i)
+                      return
+                    }
+                    const to = e.key === 'ArrowRight' ? Math.min(11, i + 1) : e.key === 'ArrowLeft' ? Math.max(0, i - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 11 : -1
+                    if (to < 0) return
+                    e.preventDefault()
+                    // 한 번의 Tab으로 들어와 화살표로 달을 옮긴다 (막대 12개를 Tab으로 지나가지 않게)
+                    if (to === i) return
+                    arrowMoved.current = true
+                    onSelect(to)
+                  }}
+                  onMouseEnter={() => setHover(i)}
+                  onMouseLeave={() => setHover(null)}
+                  onFocus={() => setHover(i)}
+                  onBlur={() => setHover(null)}
+                />
               </g>
             )
           })}

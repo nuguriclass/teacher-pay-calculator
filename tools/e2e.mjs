@@ -54,6 +54,12 @@ await p.getByText(/개 중 .*1원까지 같습니다/).waitFor()
 await p.getByRole('button', { name: /3월 실수령/ }).first().click()
 ok(await p.getByRole('heading', { name: '3월 급여명세서' }).isVisible(), '차트 막대를 누르면 그 달 명세서')
 
+// 차트: 한 번 Tab으로 들어와 화살표로 달 이동
+await p.locator('[data-bar="2"]').focus()
+await p.keyboard.press('ArrowRight')
+await p.waitForTimeout(400)
+ok((await p.evaluate(() => document.activeElement?.getAttribute('data-bar'))) === '3' && (await p.getByRole('heading', { name: '4월 급여명세서' }).isVisible()), '차트에서 화살표로 달을 옮긴다')
+
 // 처음 온 동료가 공유 링크를 열면 '내 입력으로 돌아가기'가 없다
 {
   const c3 = await b.newContext({ viewport: { width: 390, height: 844 } })
