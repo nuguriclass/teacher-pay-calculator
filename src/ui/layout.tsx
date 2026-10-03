@@ -44,11 +44,6 @@ export function Stat({ label, value, sub, emphasis = false }: { label: string; v
   )
 }
 
-export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'accent' }) {
-  const cls = tone === 'good' ? 'text-good ring-good/30' : tone === 'accent' ? 'text-accent ring-accent/30' : 'text-ink-soft ring-line'
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${cls}`}>{children}</span>
-}
-
 export function Button({ children, onClick, variant = 'ghost', type = 'button', ariaLabel }: { children: ReactNode; onClick?: () => void; variant?: 'ghost' | 'primary'; type?: 'button' | 'submit'; ariaLabel?: string }) {
   const cls =
     variant === 'primary'

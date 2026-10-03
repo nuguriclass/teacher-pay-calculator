@@ -14,7 +14,7 @@ export function typicalNet(r: SalaryResult): number {
   return sorted[Math.floor(sorted.length / 2)]
 }
 
-export const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
+const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 export function monthOptions(none?: string) {
   const opts: { value: number; label: string }[] = MONTHS.map((m) => ({ value: m, label: `${m}월` }))
   return none ? [{ value: 0, label: none }, ...opts] : opts
