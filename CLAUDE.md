@@ -42,6 +42,7 @@ src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)     
   util.ts      '지금 호봉'↔'1월 호봉' 변환(setCurrentValues), 보통 달 실수령 등 화면용 도우미
   useSalaryState.ts  입력·계산 방식 상태와 저장·공유 링크 규칙 (App.tsx는 화면 배치만)
   WorkPeriod.tsx     근무 기간 입력(기본 질문·자세히 설정 공용)
+  DetailSettings.tsx 자세히 설정 묶음 배치, SettingsParts.tsx 그 안의 보조 입력(가족수당 도우미·출근 표·기타 지급·성과급 표)
   persist.ts   공유 링크(#s=)·브라우저 저장·값 범위 점검
 tools/         make_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 19항목), a11y.mjs(axe),
                new-year.mjs·new-year.md(새해 데이터), check_data_vs_excel.py(데이터 ↔ 엑셀 칸 대조), og.html(미리보기 그림 원본)
