@@ -54,7 +54,7 @@ export function Summary({ r, onMode }: { r: SalaryResult; onMode?: (m: CalcMode)
         </div>
       </div>
       {
-        <p className="rounded-lg bg-sunken p-3 text-sm leading-relaxed text-ink-soft">
+        <p className="rounded-control bg-sunken p-3 text-body-sm leading-relaxed text-ink-soft">
           지금은 <strong className="font-semibold text-ink">{MODE_NAME[r.mode]}</strong>으로 계산했습니다.{' '}
           {Math.abs(gap) < 1000 ? (
             <>{MODE_NAME[otherMode]}으로도 보통 달은 거의 같습니다. </>
@@ -72,7 +72,7 @@ export function Summary({ r, onMode }: { r: SalaryResult; onMode?: (m: CalcMode)
         </p>
       }
       {bonusMonths ? (
-        <p className="text-sm leading-relaxed text-ink-soft">
+        <p className="text-body-sm leading-relaxed text-ink-soft">
           보통 달에는 약 <strong className="font-semibold text-ink">{man(typical)} 원</strong>이 들어오고,{' '}
           <strong className="font-semibold text-ink">{bonusMonths}</strong>에는 {bonusNames}
           {subjectParticle(names[names.length - 1] ?? '')} 더해져 더 들어옵니다.

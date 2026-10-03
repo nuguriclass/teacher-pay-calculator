@@ -1,70 +1,149 @@
 @import 'tailwindcss';
 
+/*
+ * 디자인 시스템 토큰 — 교사 월급 계산기 (docs/디자인-시스템.md)
+ * 화면 코드는 여기 이름만 쓴다. 색 값·글자 크기·둥글기를 컴포넌트에 직접 쓰지 않는다(tools/ds-check.mjs가 막음).
+ * 레이아웃: 한 줄 흐름의 카드 묶음. 회색 바탕 위 흰 종이(급여명세서), 강조색은 '고르기·누르기'에만.
+ */
 @theme {
+  /* 기본 크기표를 지우고 아래 이름만 남긴다 */
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* 색 — 중립색 우선, 강조색 하나 */
   --color-page: var(--c-page);
   --color-surface: var(--c-surface);
   --color-sunken: var(--c-sunken);
   --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
   --color-ink: var(--c-ink);
   --color-ink-soft: var(--c-ink-soft);
+  --color-ink-faint: var(--c-ink-faint);
   --color-accent: var(--c-accent);
+  --color-accent-strong: var(--c-accent-strong);
   --color-accent-soft: var(--c-accent-soft);
-  --color-good: var(--c-good);
-  --color-warn: var(--c-warn);
-  --color-bad: var(--c-bad);
   --color-on-accent: var(--c-on-accent);
+  --color-field: var(--c-field);
+  --color-good: var(--c-good);
+  --color-good-soft: var(--c-good-soft);
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-bad: var(--c-bad);
+  --color-bad-soft: var(--c-bad-soft);
+
+  /* 글자 — 한 서체(Pretendard), 8단계 */
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.125rem;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.25rem;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.375rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.625rem;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.625rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.01em;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 2rem;
+  --text-heading--letter-spacing: -0.02em;
+  --text-display: 2rem;
+  --text-display--line-height: 2.5rem;
+  --text-display--letter-spacing: -0.025em;
+  --text-print: 0.47rem;
+
+  /* 둥글기 — 칸 8 / 안쪽 묶음 12 / 카드 16 / 알약 */
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+  --radius-card: 1rem;
+  --radius-pill: 9999px;
+
+  /* 그림자 — 떠 있는 것(공유 메뉴·알림·아래 막대)에만 */
+  --shadow-thumb: 0 1px 2px var(--c-shadow);
+  --shadow-float: 0 12px 32px -12px var(--c-shadow-strong), 0 2px 6px var(--c-shadow);
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 :root {
-  --c-page: #f6f7f9;
+  --c-page: #f4f5f7;
   --c-surface: #ffffff;
   --c-sunken: #eef0f3;
-  --c-line: #dfe3e8;
-  --c-ink: #17202b;
-  --c-ink-soft: #5d6773;
+  --c-line: #e0e4e9;
+  --c-line-strong: #c4ccd5;
+  --c-ink: #141a22;
+  --c-ink-soft: #586270;
+  --c-ink-faint: #8b95a2;
   --c-accent: #2864c8;
+  --c-accent-strong: #1d4fa3;
   --c-accent-soft: #e8f0fd;
-  --c-good: #1b7a50;
   --c-on-accent: #ffffff;
-  --c-warn: #b7791f;
+  --c-field: #f3f7fe;
+  --c-good: #17724a;
+  --c-good-soft: #e5f4ec;
+  --c-warn: #8f5b0a;
+  --c-warn-soft: #fbf1dd;
   --c-bad: #b3362f;
+  --c-bad-soft: #fbe8e6;
+  --c-shadow: rgb(20 26 34 / 0.06);
+  --c-shadow-strong: rgb(20 26 34 / 0.22);
   --chart-muted: #c9ced6;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --c-page: #0f1318;
-    --c-surface: #171c23;
-    --c-sunken: #1f252e;
-    --c-line: #2c3440;
+    --c-page: #0e1217;
+    --c-surface: #161b22;
+    --c-sunken: #1e242d;
+    --c-line: #2a323d;
+    --c-line-strong: #3d4754;
     --c-ink: #e8ecf1;
-    --c-ink-soft: #9aa5b2;
-    --c-accent: #6a9cf0;
-    --c-accent-soft: #1d2a40;
-    --c-good: #49b583;
-    --c-on-accent: #0f1318;
-    --c-warn: #d9a441;
-    --c-bad: #e5736d;
+    --c-ink-soft: #9ca7b4;
+    --c-ink-faint: #6c7785;
+    --c-accent: #6d9ff2;
+    --c-accent-strong: #93b8f6;
+    --c-accent-soft: #1c2940;
+    --c-on-accent: #0e1217;
+    --c-field: #18212e;
+    --c-good: #4cba88;
+    --c-good-soft: #15291f;
+    --c-warn: #dcab4c;
+    --c-warn-soft: #2c2414;
+    --c-bad: #ec7a73;
+    --c-bad-soft: #321b1a;
+    --c-shadow: rgb(0 0 0 / 0.3);
+    --c-shadow-strong: rgb(0 0 0 / 0.6);
     --chart-muted: #3a4350;
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --c-page: #0f1318;
-  --c-surface: #171c23;
-  --c-sunken: #1f252e;
-  --c-line: #2c3440;
+  --c-page: #0e1217;
+  --c-surface: #161b22;
+  --c-sunken: #1e242d;
+  --c-line: #2a323d;
+  --c-line-strong: #3d4754;
   --c-ink: #e8ecf1;
-  --c-ink-soft: #9aa5b2;
-  --c-accent: #6a9cf0;
-  --c-accent-soft: #1d2a40;
-  --c-good: #49b583;
-  --c-on-accent: #0f1318;
-  --c-warn: #d9a441;
-  --c-bad: #e5736d;
+  --c-ink-soft: #9ca7b4;
+  --c-ink-faint: #6c7785;
+  --c-accent: #6d9ff2;
+  --c-accent-strong: #93b8f6;
+  --c-accent-soft: #1c2940;
+  --c-on-accent: #0e1217;
+  --c-field: #18212e;
+  --c-good: #4cba88;
+  --c-good-soft: #15291f;
+  --c-warn: #dcab4c;
+  --c-warn-soft: #2c2414;
+  --c-bad: #ec7a73;
+  --c-bad-soft: #321b1a;
+  --c-shadow: rgb(0 0 0 / 0.3);
+  --c-shadow-strong: rgb(0 0 0 / 0.6);
   --chart-muted: #3a4350;
   color-scheme: dark;
 }
@@ -75,6 +154,16 @@ html {
 
 section[id] {
   scroll-margin-top: 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {

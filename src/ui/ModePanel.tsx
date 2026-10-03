@@ -22,7 +22,7 @@ export function ModePanel({ input, mode, onMode }: { input: SalaryInput; mode: C
           { value: 'standard', label: '실제 방식(참고)' },
         ]}
       />
-      <div className="space-y-2 text-sm leading-relaxed text-ink-soft">
+      <div className="space-y-2 text-body-sm leading-relaxed text-ink-soft">
         <p>
           <strong className="text-ink">엑셀과 같게</strong>는 교사들이 써 온 「{SITE.sourceWorkbook}」와 같은 결과를 냅니다. 엑셀 파일에 {SITE.fixtureCount}가지 조건을 넣어 계산한 값과 1원까지 같은지 자동으로 검사합니다.
         </p>
@@ -31,8 +31,8 @@ export function ModePanel({ input, mode, onMode }: { input: SalaryInput; mode: C
         </p>
         <p>학교마다 원천징수 방식이 조금씩 달라 실제 명세서와 차이가 날 수 있습니다. '내 명세서와 맞춰보기'로 확인해 보세요.</p>
       </div>
-      <div className="rounded-xl bg-sunken p-4">
-        <p className="text-sm text-ink">
+      <div className="rounded-panel bg-sunken p-4">
+        <p className="text-body-sm text-ink">
           지금 입력으로는 실제 방식의 1년 실수령액이 엑셀보다{' '}
           <strong className={netDiff >= 0 ? 'text-good' : 'text-bad'}>
             {won(Math.abs(netDiff))} {netDiff >= 0 ? '많습니다' : '적습니다'}
@@ -40,7 +40,7 @@ export function ModePanel({ input, mode, onMode }: { input: SalaryInput; mode: C
           .
         </p>
         {diffs.length ? (
-          <ul className="tabular mt-2 space-y-1 text-sm text-ink-soft">
+          <ul className="tabular mt-2 space-y-1 text-body-sm text-ink-soft">
             {diffs.map((d) => (
               <li key={d.kind + d.item} className="flex justify-between gap-3">
                 <span>

@@ -6,7 +6,7 @@ export function About() {
   const d = getYearData(CURRENT_YEAR)
   return (
     <Card title="계산 근거와 주의사항">
-      <div className="grid gap-6 text-sm leading-relaxed text-ink-soft md:grid-cols-2">
+      <div className="grid gap-6 text-body-sm leading-relaxed text-ink-soft md:grid-cols-2">
         <div className="space-y-3">
           <h3 className="font-semibold text-ink">어디서 온 숫자인가요?</h3>
           <ul className="list-disc space-y-1.5 pl-5">

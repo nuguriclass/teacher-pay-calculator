@@ -20,7 +20,7 @@ export function SlipMatch({ r, month, input, mode, set, onMode }: { r: SalaryRes
 
   return (
     <div className="space-y-4">
-      <p className="text-sm leading-relaxed text-ink-soft">
+      <p className="text-body-sm leading-relaxed text-ink-soft">
         나이스에서 받은 {month + 1}월 급여명세서의 금액을 아는 것만 넣어 보세요. 계산과 다른 항목을 바로 보여주고, 소득세가 다르면 맞는 설정을 찾아 드립니다. 넣은 금액은 저장되지 않습니다.
       </p>
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -29,7 +29,7 @@ export function SlipMatch({ r, month, input, mode, set, onMode }: { r: SalaryRes
         ))}
       </div>
       {diffs.length ? (
-        <ul className="tabular divide-y divide-line rounded-xl border border-line text-sm">
+        <ul className="tabular divide-y divide-line rounded-panel border border-line text-body-sm">
           {diffs.map((d) => {
             const ok = Math.abs(d.diff) < 10
             return (
@@ -45,7 +45,7 @@ export function SlipMatch({ r, month, input, mode, set, onMode }: { r: SalaryRes
         </ul>
       ) : null}
       {otherCloser ? (
-        <div className="rounded-xl bg-accent-soft p-4 text-sm">
+        <div className="rounded-panel bg-accent-soft p-4 text-body-sm">
           <p className="text-ink">
             {other === 'standard' ? '실제 방식' : '엑셀과 같은 방식'}으로 계산하면 이 명세서와 더 가깝습니다. 차이는 대부분 계산 방식에서 생깁니다.
           </p>
@@ -56,12 +56,12 @@ export function SlipMatch({ r, month, input, mode, set, onMode }: { r: SalaryRes
           </div>
         </div>
       ) : canImprove ? (
-        <div className="rounded-xl bg-accent-soft p-4 text-sm">
+        <div className="rounded-panel bg-accent-soft p-4 text-body-sm">
           <p className="text-ink">
             실제로 소득세 공제가족이 <strong>{best.taxDependents}명</strong>(본인 포함), 8~20세 자녀가 <strong>{best.taxChildren}명</strong>, 징수 비율이 <strong>{pct(best.taxRate)}</strong>라면 {month + 1}월 소득세가 {won(best.tax)}
             {best.diff === 0 ? '으로 명세서와 같아집니다.' : `(차이 ${won(Math.abs(best.diff))})이 됩니다.`}
           </p>
-          <p className="mt-1 text-xs text-ink-soft">숫자를 맞추려고 실제와 다른 가족 수를 넣지는 마세요. 연말정산 때 내 실제 공제와 달라집니다.</p>
+          <p className="mt-1 text-caption text-ink-soft">숫자를 맞추려고 실제와 다른 가족 수를 넣지는 마세요. 연말정산 때 내 실제 공제와 달라집니다.</p>
           <div className="mt-3">
             <Button variant="primary" onClick={() => set({ taxDependents: best.taxDependents, taxChildren: best.taxChildren, taxRate: best.taxRate })}>
               내 상황이 맞아요, 적용
@@ -70,7 +70,7 @@ export function SlipMatch({ r, month, input, mode, set, onMode }: { r: SalaryRes
         </div>
       ) : null}
       {Object.keys(cur).length ? (
-        <button type="button" className="text-sm text-ink-soft underline underline-offset-4" onClick={() => setActual((a) => ({ ...a, [month]: {} }))}>
+        <button type="button" className="text-body-sm text-ink-soft underline underline-offset-4" onClick={() => setActual((a) => ({ ...a, [month]: {} }))}>
           {month + 1}월 입력 지우기
         </button>
       ) : null}

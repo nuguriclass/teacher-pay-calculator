@@ -19,7 +19,7 @@ export function Faq() {
               {q}
               <span aria-hidden="true" className="text-ink-soft transition group-open:rotate-45">＋</span>
             </summary>
-            <p className="pb-4 text-sm leading-relaxed text-ink-soft">{a}</p>
+            <p className="pb-4 text-body-sm leading-relaxed text-ink-soft">{a}</p>
           </details>
         ))}
       </div>

@@ -2,6 +2,7 @@ import { baseSalary, getYearData, man, won, MAX_GRADE, MIN_GRADE, monthlyGrades,
 import { Segmented, Select, YesNo, NumberInput } from './fields'
 import { useState } from 'react'
 import { WorkPeriodFields } from './WorkPeriod'
+import { ds } from './ds'
 import { currentMonthIndex, monthOptions, reanchor, setCurrentValues, yearsFor } from './util'
 
 type Set = (patch: Partial<SalaryInput>) => void
@@ -105,7 +106,7 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
         options={[{ value: 0, label: '올해는 오르지 않음' }, ...monthOptions().filter((o) => o.value >= 2)]}
       />
       {/* 자동으로 바꾼 값·막은 값 안내: 화면낭독기도 읽도록 status */}
-      <p role="status" className={stepNote ? 'rounded-lg bg-accent-soft p-3 text-sm text-ink sm:col-span-2' : 'sr-only'}>
+      <p role="status" className={stepNote ? `${ds.notice.base} ${ds.notice.info} sm:col-span-2` : 'sr-only'}>
         {stepNote ?? ''}
       </p>
       <NumberInput
@@ -126,7 +127,7 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
       />
       {input.teacherType === 'fixedTerm' || (isTeacher && curYears === 0) ? (
         <>
-          <p className="text-sm text-ink-soft sm:col-span-2">
+          <p className="text-body-sm text-ink-soft sm:col-span-2">
             {input.teacherType === 'fixedTerm'
               ? '기간제는 계약 기간만 계산합니다. 올해 근무 기간을 넣어 주세요.'
               : '올해 임용됐다면 발령일을 넣어 주세요. 발령 전 달의 급여·정근수당·명절휴가비가 빠집니다.'}
@@ -140,7 +141,7 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
           <YesNo label="부장(보직교사)을 맡고 계신가요?" hint={`보직교사수당 월 ${man(al.department_head)} 원`} value={input.departmentHead} onChange={(v) => set({ departmentHead: v })} />
         </>
       ) : (
-        <p className="rounded-lg bg-sunken p-3 text-sm text-ink-soft sm:col-span-2">
+        <p className="rounded-control bg-sunken p-3 text-body-sm text-ink-soft sm:col-span-2">
           {input.teacherType === 'vicePrincipal'
             ? `교감 직급보조비(월 ${man(al.vice_principal_position)} 원)가 자동으로 들어갑니다. 시간외근무수당은 교감 단가로 계산합니다.`
             : `교장 직급보조비(월 ${man(al.principal_position)} 원)와 관리업무수당(본봉의 ${rate(al.principal_management_rate)})이 자동으로 들어갑니다. 시간외근무수당은 없습니다.`}

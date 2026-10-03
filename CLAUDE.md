@@ -27,6 +27,7 @@
 8. **연도 전환은 데이터 파일 1개** — `node tools/new-year.mjs 2027 0.035`로 `src/data/2027.json`을 만들고 고시 값을 채우면 끝난다(파일은 자동으로 읽히고 가장 최근 연도가 기본 연도). 코드에 연도·금액을 박지 않는다. 엑셀 정답지는 2026 데이터로 계속 검사된다.
 9. **리드는 직접 구현하지 않는다** — 비서실장(리드 세션)은 분배·검수·종합·역질문 작성에 집중. 예외는 10행 미만 수정.
 10. **사용자는 교사** — 화면에 개발자 용어(코드, 파라미터, 빌드) 금지. 입력은 교사가 자기 상황으로 답할 수 있는 질문 형태(예: "담임을 맡고 계신가요?").
+11. **디자인 시스템** — 화면은 `docs/디자인-시스템.md`의 토큰(`src/index.css`)·조합표(`src/ui/ds.ts`)·컴포넌트(`layout.tsx`·`fields.tsx`)로만 만든다. 색 값·`text-sm`·`rounded-lg`·`shadow-md`·임의 값은 `tools/ds-check.mjs`가 막는다. 새 모양이 필요하면 ds.ts에 추가하고 문서 4절에 한 줄.
 
 ## 4. 폴더와 담당
 ```
@@ -46,15 +47,16 @@ src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)     
   WorkPeriod.tsx     근무 기간 입력(기본 질문·자세히 설정 공용)
   DetailSettings.tsx 자세히 설정 묶음 배치, SettingsParts.tsx 그 안의 보조 입력(가족수당 도우미·출근 표·기타 지급·성과급 표)
   persist.ts   공유 링크(#s=)·브라우저 저장·값 범위 점검
+  ds.ts        디자인 시스템 조합표(입력 칸·버튼·카드·안내 띠) — 토큰은 src/index.css @theme, 규칙은 docs/디자인-시스템.md
   ExcelView.tsx '엑셀처럼' 화면(엑셀 위쪽 입력 칸 + 12개월 표 안 입력 줄), useView.ts 입력 화면 종류(쉽게/엑셀처럼) 기억
-tools/         make_samples.py·random_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 28항목), a11y.mjs(axe),
+tools/         ds-check.mjs(디자인 시스템 밖의 값 검사), make_samples.py·random_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 28항목), a11y.mjs(axe),
                new-year.mjs·new-year.md(새해 데이터), check_data_vs_excel.py(데이터 ↔ 엑셀 칸 대조), og.html(미리보기 그림 원본)
-docs/          beta.md·beta-기록표.csv(동료 베타 검증), 배포-따라하기.md(비개발자용), 검토-요약.md(관리자용 상태·결정 필요 질문)
+docs/          디자인-시스템.md(토큰·컴포넌트·새 기능 체크리스트), beta.md·beta-기록표.csv(동료 베타 검증), 배포-따라하기.md(비개발자용), 검토-요약.md(관리자용 상태·결정 필요 질문)
 docs/rules/    계산규칙.md — 엑셀 규칙·특이점·월별 실제 방식 근거         — 정책 리서처
 LOOP.md        자율 개선 루프 상태판·결정 로그
 ```
 팀원은 자기 폴더만 고친다. 다른 폴더가 필요하면 메일박스로 그 담당에게 요청한다. 입력·출력 타입은 `src/calc/types.ts`, 공개 API는 `src/calc/index.ts`.
-검사 한 번에: `npm run verify` (테스트 + 타입 + 린트 + 빌드). GitHub에 올리면 같은 검사를 통과해야 배포된다.
+검사 한 번에: `npm run verify` (테스트 + 타입 + 린트 + 디자인 검사 + 빌드). GitHub에 올리면 같은 검사를 통과해야 배포된다.
 
 ### 자주 하는 변경 체크리스트
 - **입력 칸 추가**: `types.ts` SalaryInput → `defaults.ts` → `ui/persist.ts` sanitize() → `compat.ts` 계산 → `explain.ts` 설명 → `ui/` 화면 → `verify/excelAdapter.ts`(엑셀 값) → `tests/integrity.test.ts`의 '모든 입력 칸' 객체(여기를 안 고치면 테스트가 실패해 알려 준다).

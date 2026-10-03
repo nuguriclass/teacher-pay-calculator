@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { getYearData, gradeLabel, MAX_GRADE, MIN_GRADE, num, won, type SalaryInput, type TeacherType } from '../calc'
 import { monthOptions, specialOptions } from './util'
+import { ds } from './ds'
 
 type Set = (patch: Partial<SalaryInput>) => void
 type Opt<T> = { value: T; label: string }
@@ -11,17 +12,16 @@ type Opt<T> = { value: T; label: string }
  * 값은 모두 1월 1일 기준(엑셀과 같음). '쉽게' 화면과 같은 입력값을 쓴다.
  */
 
-const fieldCls =
-  'h-10 w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-[15px] text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25'
+const fieldCls = ds.controlCompact
 
 function Cell({ label, htmlFor, note, children }: { label: string; htmlFor: string; note?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={htmlFor} className="text-[13px] font-medium leading-snug text-ink">
+      <label htmlFor={htmlFor} className={ds.labelCompact}>
         {label}
       </label>
       {children}
-      {note ? <p className="text-xs leading-snug text-ink-soft">{note}</p> : null}
+      {note ? <p className={ds.hint}>{note}</p> : null}
     </div>
   )
 }
@@ -68,7 +68,7 @@ function XMoney({ label, value, onChange }: { label: string; value: number; onCh
             onChange(Math.min(v, 100000000))
           }}
         />
-        <span aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-ink-soft">
+        <span aria-hidden="true" className={ds.unit}>
           원
         </span>
       </span>
@@ -86,7 +86,7 @@ const yn = [
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="grid min-w-0 grid-cols-2 content-start gap-3 sm:grid-cols-1">
-      <legend className="col-span-2 mb-2 w-full border-b border-line pb-1.5 text-xs font-semibold tracking-wide text-ink-soft">{title}</legend>
+      <legend className={`col-span-2 mb-2 w-full border-b border-line pb-1.5 ${ds.eyebrow}`}>{title}</legend>
       {children}
     </fieldset>
   )
@@ -107,7 +107,7 @@ function RaiseRate({ input, set }: { input: SalaryInput; set: Set }) {
         ) : (
           <>
             고시 {Math.round(official * 10000) / 100}%와 다름 ·{' '}
-            <button type="button" className="font-medium text-accent underline underline-offset-2" onClick={() => set({ raiseRate: null })}>
+            <button type="button" className={ds.link} onClick={() => set({ raiseRate: null })}>
               고시값으로
             </button>
           </>
@@ -132,7 +132,7 @@ function RaiseRate({ input, set }: { input: SalaryInput; set: Set }) {
           }}
           onBlur={() => setDraft(null)}
         />
-        <span aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-ink-soft">
+        <span aria-hidden="true" className={ds.unit}>
           %
         </span>
       </span>
@@ -177,7 +177,7 @@ export function ExcelInputs({ input, set }: { input: SalaryInput; set: Set }) {
           ]}
         />
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[13px] font-medium text-ink" id={`${startId}-l`}>
+          <span className={ds.labelCompact} id={`${startId}-l`}>
             근무기간(시작~끝)
           </span>
           <div className="flex items-center gap-2" role="group" aria-labelledby={`${startId}-l`}>
@@ -188,7 +188,7 @@ export function ExcelInputs({ input, set }: { input: SalaryInput; set: Set }) {
             <input id={endId} aria-label="근무 종료일" type="date" min={`${year}-01-01`} max={`${year}-12-31`} className={fieldCls} value={input.workEnd} onChange={(e) => e.target.value && set({ workEnd: e.target.value })} />
           </div>
           {dateErr ? (
-            <p role="alert" className="text-xs font-medium text-bad">
+            <p role="alert" className={ds.error}>
               {dateErr}
             </p>
           ) : null}
@@ -280,8 +280,8 @@ export function ExcelInputs({ input, set }: { input: SalaryInput; set: Set }) {
         <XMoney label="기타 공제(장학금 등)" value={input.deductOther} onChange={(v) => set({ deductOther: v })} />
       </div>
 
-      <details className="rounded-lg border border-line px-4">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-ink">엑셀에 없는 항목 (실제 방식 소득세용)</summary>
+      <details className={`${ds.panel} px-4`}>
+        <summary className={`flex min-h-11 cursor-pointer items-center ${ds.label}`}>엑셀에 없는 항목 (실제 방식 소득세용)</summary>
         <div className="grid grid-cols-2 gap-4 pb-4 lg:grid-cols-4">
           <XSelect<number> label="8세 이상 20세 이하 자녀 수" value={input.taxChildren} options={range(0, 10).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ taxChildren: v })} />
           <XSelect<number> label="6세 이하 자녀 수" value={input.childcareChildren} options={range(0, 10).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ childcareChildren: v })} />
@@ -299,7 +299,7 @@ export function MonthInputRows({ input, set, selected }: { input: SalaryInput; s
     set({ [key]: next } as Partial<SalaryInput>)
   }
   const cellCls = (i: number) => `px-1 py-1 ${i === selected ? 'bg-accent-soft' : ''}`
-  const sel = 'h-8 w-full min-w-[3.25rem] rounded border border-line bg-surface px-1 text-right text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/25'
+  const sel = `${ds.controlCell} min-w-[3.25rem] text-right`
   const rows: { key: 'attendance' | 'overtimeHours'; label: string; max: number; unit: string }[] =
     input.teacherType === 'principal'
       ? []
@@ -310,7 +310,7 @@ export function MonthInputRows({ input, set, selected }: { input: SalaryInput; s
   return (
     <>
       {rows.map((row) => (
-        <tr key={row.key} className="border-t border-line bg-accent-soft/60">
+        <tr key={row.key} className={`border-t border-line ${ds.fieldRow}`}>
           <th scope="row" className="sticky-col whitespace-nowrap bg-surface px-3 py-1 text-left font-medium text-ink">
             {row.label}
           </th>
@@ -327,10 +327,10 @@ export function MonthInputRows({ input, set, selected }: { input: SalaryInput; s
               )}
             </td>
           ))}
-          <td className="px-3 py-1 text-right text-xs text-ink-soft">{row.unit}</td>
+          <td className="px-3 py-1 text-right text-caption text-ink-soft">{row.unit}</td>
         </tr>
       ))}
-      <tr className="border-t border-line bg-accent-soft/60">
+      <tr className={`border-t border-line ${ds.fieldRow}`}>
         <th scope="row" className="sticky-col whitespace-nowrap bg-surface px-3 py-1 text-left font-medium text-ink">
           기타 (달마다)
         </th>
@@ -347,7 +347,7 @@ export function MonthInputRows({ input, set, selected }: { input: SalaryInput; s
             />
           </td>
         ))}
-        <td className="px-3 py-1 text-right text-xs text-ink-soft">원</td>
+        <td className="px-3 py-1 text-right text-caption text-ink-soft">원</td>
       </tr>
     </>
   )

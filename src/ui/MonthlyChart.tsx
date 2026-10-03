@@ -128,7 +128,7 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
           <line x1={left} x2={W - right} y1={avgY} y2={avgY} stroke="var(--c-ink-soft)" strokeDasharray="4 4" strokeOpacity={0.7} pointerEvents="none" />
         </svg>
       </div>
-      <div className="mt-2 min-h-10 rounded-lg bg-sunken px-3 py-2 text-sm" aria-live="polite">
+      <div className="mt-2 min-h-10 rounded-control bg-sunken px-3 py-2 text-body-sm" aria-live="polite">
         <span className="font-semibold text-ink">{show + 1}월</span>{' '}
         <span className="tabular text-ink">실수령 {won(net[show])}</span>
         <span className="tabular text-ink-soft"> · 세전 {won(r.grossPay.months[show])}</span>
@@ -146,13 +146,13 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
           명세서 보기 ↓
         </a>
       </div>
-      <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
+      <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-ink-soft">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-sm bg-accent" /> 정근수당·명절휴가비·성과상여금이 붙은 달
+          <span className="inline-block size-2.5 rounded-control bg-accent" /> 정근수당·명절휴가비·성과상여금이 붙은 달
         </span>
         {thisMonth > 0 && thisMonth < 12 ? (
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block size-2.5 rounded-sm bg-accent opacity-45" /> 흐린 막대는 이미 지난 달 (내년 1월분은 내년 봉급표가 나오면 계산)
+            <span className="inline-block size-2.5 rounded-control bg-accent opacity-45" /> 흐린 막대는 이미 지난 달 (내년 1월분은 내년 봉급표가 나오면 계산)
           </span>
         ) : null}
         <span className="inline-flex items-center gap-1.5">

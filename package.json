@@ -1,7 +1,7 @@
 {
   "name": "teacher-pay",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "verify": "vitest run && tsc -b && oxlint && vite build"
+    "verify": "vitest run && tsc -b && oxlint && node tools/ds-check.mjs && vite build",
+    "ds-check": "node tools/ds-check.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

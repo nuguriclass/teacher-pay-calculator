@@ -16,7 +16,7 @@ export function Scenarios({ input, mode }: { input: SalaryInput; mode: CalcMode 
                 연 {up ? '+' : '−'}
                 {won(Math.abs(s.annualNetDiff))}
               </span>
-              <span className="tabular block text-xs text-ink-soft">
+              <span className="tabular block text-caption text-ink-soft">
                 월평균 {s.monthlyAvgDiff >= 0 ? '+' : '−'}
                 {won(Math.abs(s.monthlyAvgDiff))}
               </span>

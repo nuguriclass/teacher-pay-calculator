@@ -14,17 +14,17 @@ const LINKS: [string, string, string][] = [
 export function TaxLinks() {
   return (
     <Card id="tax-links" title="연말정산 참고 링크" subtitle="원본 엑셀의 '연말정산 참고자료'에 있던 링크입니다" className="no-print">
-      <ul className="divide-y divide-line text-sm">
+      <ul className="divide-y divide-line text-body-sm">
         {LINKS.map(([label, href, who]) => (
           <li key={href}>
             <a href={href} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-between gap-3 py-2 text-ink hover:text-accent">
               <span>{label}</span>
-              <span className="shrink-0 text-xs text-ink-soft">{who} ↗</span>
+              <span className="shrink-0 text-caption text-ink-soft">{who} ↗</span>
             </a>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+      <p className="mt-3 text-body-sm leading-relaxed text-ink-soft">
         더 걷힌 세금 돌려받기(경정청구): 홈택스 → 신고/납부 → 종합소득세 → 근로자 신고서 → 경정청구
       </p>
     </Card>

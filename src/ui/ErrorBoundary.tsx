@@ -13,11 +13,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     if (!this.state.error) return this.props.children
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold text-ink">계산 중 문제가 생겼습니다</h1>
-        <p className="mt-2 text-sm text-ink-soft">저장된 입력 내용이 맞지 않을 수 있습니다. 아래 버튼을 누르면 처음 상태로 다시 시작합니다.</p>
+        <h1 className="text-title font-semibold text-ink">계산 중 문제가 생겼습니다</h1>
+        <p className="mt-2 text-body-sm text-ink-soft">저장된 입력 내용이 맞지 않을 수 있습니다. 아래 버튼을 누르면 처음 상태로 다시 시작합니다.</p>
         <button
           type="button"
-          className="mt-6 min-h-11 rounded-lg bg-accent px-5 font-medium text-on-accent"
+          className="mt-6 min-h-11 rounded-control bg-accent px-5 font-medium text-on-accent"
           onClick={() => {
             clearLocal()
             window.location.hash = ''
@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
         >
           처음부터 다시 시작
         </button>
-        <p className="mt-6 text-xs text-ink-soft">오류 내용: {this.state.error.message}</p>
+        <p className="mt-6 text-caption text-ink-soft">오류 내용: {this.state.error.message}</p>
       </div>
     )
   }

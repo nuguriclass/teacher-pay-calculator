@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
+import { ds } from './ds'
 
 /** 입력칸이 도움말·오류 문구를 화면낭독기로 읽히도록 연결할 id 목록 */
 function describedBy(id: string, hint?: ReactNode, error?: ReactNode): string | undefined {
@@ -9,17 +10,17 @@ function describedBy(id: string, hint?: ReactNode, error?: ReactNode): string | 
 export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: ReactNode; error?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-ink">
+      <label htmlFor={htmlFor} className={ds.label}>
         {label}
       </label>
       {children}
       {error ? (
-        <p id={htmlFor ? `${htmlFor}-err` : undefined} role="alert" className="text-sm font-medium text-bad">
+        <p id={htmlFor ? `${htmlFor}-err` : undefined} role="alert" className={ds.error}>
           {error}
         </p>
       ) : null}
       {hint ? (
-        <p id={htmlFor ? `${htmlFor}-hint` : undefined} className="text-xs leading-relaxed text-ink-soft">
+        <p id={htmlFor ? `${htmlFor}-hint` : undefined} className={ds.hint}>
           {hint}
         </p>
       ) : null}
@@ -27,8 +28,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
   )
 }
 
-const inputCls =
-  'h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:opacity-50'
+const inputCls = ds.control
 
 export function Select<T extends string | number>({
   label,
@@ -117,7 +117,7 @@ export function NumberInput({
           }}
           onBlur={(e) => commit(e.target.value)}
         />
-        {suffix ? <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-ink-soft">{suffix}</span> : null}
+        {suffix ? <span className={ds.unit}>{suffix}</span> : null}
       </div>
     </Field>
   )
@@ -174,10 +174,10 @@ export function Segmented<T extends string | number | boolean>({
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5" role="radiogroup" aria-labelledby={id} aria-describedby={hint ? `${id}-hint` : undefined}>
-      <span id={id} className="text-sm font-medium text-ink">
+      <span id={id} className={ds.label}>
         {label}
       </span>
-      <div className="flex flex-wrap gap-1 rounded-xl bg-sunken p-1">
+      <div className={ds.segmentedTrack}>
         {options.map((o, idx) => {
           const active = o.value === value
           return (
@@ -197,16 +197,14 @@ export function Segmented<T extends string | number | boolean>({
                 const sib = e.currentTarget.parentElement?.children[next] as HTMLElement | undefined
                 sib?.focus()
               }}
-              className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-medium transition ${
-                active ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-ink-soft hover:text-ink'
-              }`}
+              className={`${ds.segmentedItem} ${active ? ds.segmentedOn : ds.segmentedOff}`}
             >
               {o.label}
             </button>
           )
         })}
       </div>
-      {hint ? <p id={`${id}-hint`} className="text-xs leading-relaxed text-ink-soft">{hint}</p> : null}
+      {hint ? <p id={`${id}-hint`} className={ds.hint}>{hint}</p> : null}
     </div>
   )
 }
@@ -248,7 +246,7 @@ export function MoneyInput({ label, hint, value, onChange, max = 100000000 }: { 
             onChange(v)
           }}
         />
-        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-ink-soft">원</span>
+        <span className={ds.unit}>원</span>
       </div>
     </Field>
   )
