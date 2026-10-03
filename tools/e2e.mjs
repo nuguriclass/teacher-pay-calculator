@@ -45,7 +45,11 @@ ok((await typical()) === t2, '되돌리기로 복구된다')
 
 await p.getByRole('button', { name: '지금 확인하기' }).click()
 await p.getByText(/개 중 .*1원까지 같습니다/).waitFor()
-ok(await p.getByText(/11,880개 중 11,880개/).isVisible(), '브라우저 검증 11,880/11,880')
+{
+  const t = (await p.getByText(/개 중 [\d,]+개/).first().textContent()) ?? ''
+  const m = /([\d,]+)개 중 ([\d,]+)개/.exec(t)
+  ok(!!m && m[1] === m[2] && Number(m[1].replace(/,/g, '')) >= 14256, `브라우저 검증 ${m?.[2]}/${m?.[1]}`)
+}
 
 await p.getByRole('button', { name: /3월 실수령/ }).first().click()
 ok(await p.getByRole('heading', { name: '3월 급여명세서' }).isVisible(), '차트 막대를 누르면 그 달 명세서')
