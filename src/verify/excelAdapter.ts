@@ -34,6 +34,11 @@ export interface ExcelInputs {
   deduct_other: number
   attendance: number[]
   overtime_hours: number[]
+  /** 27행 '기타' 1~12월 (없으면 0) */
+  other_pay?: number[]
+  /** C34 '기타1 수당', C35 '기타2 수당' (없으면 0) */
+  other1?: number
+  other2?: number
 }
 
 const TYPES: Record<number, TeacherType> = { 1: 'regular', 2: 'fixedTerm', 3: 'vicePrincipal', 4: 'principal' }
@@ -93,9 +98,9 @@ export function fromExcel(x: ExcelInputs): SalaryInput {
     workEnd: x.work_end,
     attendance: [0, ...x.attendance],
     overtimeHours: [0, ...x.overtime_hours],
-    otherPay: Array(12).fill(0),
-    otherAllowance1: 0,
-    otherAllowance2: 0,
+    otherPay: x.other_pay ?? Array(12).fill(0),
+    otherAllowance1: x.other1 ?? 0,
+    otherAllowance2: x.other2 ?? 0,
     deductMutual: x.deduct_mutual,
     deductSchoolMeal: x.deduct_meal,
     deductClub: x.deduct_club,

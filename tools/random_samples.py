@@ -18,7 +18,9 @@ MAP, ATT_COLS = ns["MAP"], ns["ATT_COLS"]
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 20
 rnd = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
 # 세 번째 인자 edge: 연중 발령·퇴직, 교감·교장·기간제 비중을 높여 경계 조합을 더 많이 만든다
-EDGE = len(sys.argv) > 3 and sys.argv[3] == "edge"
+EDGE = len(sys.argv) > 3 and "edge" in sys.argv[3]
+# 세 번째 인자에 other가 있으면 27행 기타·기타1·2 수당도 채운다 (예: edge,other)
+OTHER = len(sys.argv) > 3 and "other" in sys.argv[3]
 
 
 def date(m, d):
@@ -60,6 +62,10 @@ def sample():
         "deduct_club": rnd.choice([0, 10000]),
         "deduct_other": rnd.choice([0, 50000]),
         "attendance": [rnd.randint(0, 15) for _ in range(11)],
+        # 27행 기타(달마다), 기타1·2 수당(매월 같음): 소득세 기준액에서 빼는 항목인지까지 확인
+        "other_pay": [rnd.choice([0, 0, 0, rnd.randint(1, 50) * 10000]) for _ in range(12)] if OTHER else [0] * 12,
+        "other1": rnd.choice([0, 30000, 100000]) if OTHER else 0,
+        "other2": rnd.choice([0, 20000]) if OTHER else 0,
         "overtime_hours": [rnd.choice([0, 0, rnd.randint(1, 60)]) for _ in range(11)],
     }
 
@@ -75,6 +81,11 @@ for i in range(1, n + 1):
         ws[f"{col}30"] = v
     for col, v in zip(ATT_COLS, s["overtime_hours"]):
         ws[f"{col}32"] = v
+    if OTHER:
+        for col, v in zip("CDEFGHIJKLMN", s["other_pay"]):
+            ws[f"{col}27"] = v
+        ws["C34"] = s["other1"]
+        ws["C35"] = s["other2"]
     fn = f"samples/r{i:03d}.xlsx"
     wb.save(fn)
     inp = {k: (v.strftime("%Y-%m-%d") if isinstance(v, datetime.datetime) else v) for k, v in s.items()}
