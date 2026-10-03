@@ -312,7 +312,11 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
       if (h !== 0 && type !== 'principal') {
         const unit = overtimeUnit(d, type, g[i - 1])
         if (type === 'vicePrincipal') pay.overtime[i] = round(unit * h, -1)
-        else {
+        else if (excel && ((i === 7 && input.seolMonth === 1) || (i === 10 && input.pensionDone))) {
+          // [엑셀 특이점] 33행 수식의 IF(X6="y","",…)가 6행 다른 칸을 본다: 8월(J6)은 '설이 1월이면 Y',
+          // 11월(M6)은 '기여금 완료면 Y'라서 그때 초과근무수당이 빈칸(0)이 된다 (무작위 대조 R002·R010으로 발견)
+          pay.overtime[i] = 0
+        } else {
           const hh = Math.min(Math.floor(h), OVERTIME_HOURS_CAP)
           pay.overtime[i] = roundDown(hh * unit, -1)
         }

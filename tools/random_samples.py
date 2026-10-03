@@ -1,0 +1,80 @@
+"""무작위 입력으로 엑셀 사본을 만든다 (정답지 밖의 조합에서도 1원 일치하는지 확인용).
+
+사용법: python3 random_samples.py <개수> <시드>   (orig.xlsx가 있는 폴더에서 실행, samples/rNNN.xlsx 생성)
+→ 각 사본 recalc → python3 extract_fixtures.py samples/meta_random.json random_fixtures.json
+"""
+import json, random, sys, datetime, os, importlib.util
+import openpyxl
+
+here = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("ms", os.path.join(here, "make_samples.py"))
+src = open(os.path.join(here, "make_samples.py"), encoding="utf-8").read()
+# make_samples.py의 MAP·ATT_COLS만 가져온다 (샘플 생성 부분은 실행하지 않음)
+head = src.split("BASE = {")[0]
+ns = {}
+exec(head, ns)
+MAP, ATT_COLS = ns["MAP"], ns["ATT_COLS"]
+
+n = int(sys.argv[1]) if len(sys.argv) > 1 else 20
+rnd = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
+
+
+def date(m, d):
+    return datetime.datetime(2026, m, d)
+
+
+def sample():
+    start = date(1, 1) if rnd.random() < 0.7 else date(rnd.randint(1, 11), rnd.randint(1, 28))
+    end = date(12, 31) if rnd.random() < 0.75 else date(rnd.randint(start.month, 12), rnd.randint(1, 28))
+    if end < start:
+        end = date(12, 31)
+    return {
+        "teacher_type": rnd.choice([1, 1, 1, 2, 3, 4]),
+        "grade_minus_7": rnd.randint(1, 43),
+        "years": rnd.randint(0, 40),
+        "step_month_minus_1": rnd.randint(1, 12),
+        "cert1_month": rnd.choice([13, 13, 13] + list(range(2, 13))),
+        "prev_h2_months": rnd.randint(0, 7),
+        "bonus_grade_code": rnd.randint(1, 4),
+        "bonus_month": rnd.choice([13] + list(range(1, 13))),
+        "seol_month": rnd.choice([1, 2]),
+        "chuseok_month": rnd.choice([9, 10]),
+        "homeroom_code": rnd.randint(1, 2),
+        "head_code": rnd.randint(1, 2),
+        "senior_code": rnd.choice([2, 2, 2, 1]),
+        "pension_done_code": rnd.choice([2, 2, 2, 1]),
+        "family_code": rnd.randint(1, 20),
+        "research_code": rnd.randint(1, 16),
+        "meal_code": rnd.randint(1, 9),
+        "position_supp_code": rnd.randint(1, 5),
+        "special_code": rnd.randint(1, 8),
+        "tax_dependents_code": rnd.randint(1, 11),
+        "tax_rate": rnd.choice([0.8, 1, 1.2]),
+        "work_start": start,
+        "work_end": end,
+        "deduct_mutual": rnd.choice([0, 0, 100000, 300000]),
+        "deduct_meal": rnd.choice([0, 0, 80000]),
+        "deduct_club": rnd.choice([0, 10000]),
+        "deduct_other": rnd.choice([0, 50000]),
+        "attendance": [rnd.randint(0, 15) for _ in range(11)],
+        "overtime_hours": [rnd.choice([0, 0, rnd.randint(1, 60)]) for _ in range(11)],
+    }
+
+
+meta = []
+for i in range(1, n + 1):
+    s = sample()
+    wb = openpyxl.load_workbook("orig.xlsx")
+    for k, (sheet, cell) in MAP.items():
+        wb[sheet][cell] = s[k]
+    ws = wb["급여명세서"]
+    for col, v in zip(ATT_COLS, s["attendance"]):
+        ws[f"{col}30"] = v
+    for col, v in zip(ATT_COLS, s["overtime_hours"]):
+        ws[f"{col}32"] = v
+    fn = f"samples/r{i:03d}.xlsx"
+    wb.save(fn)
+    inp = {k: (v.strftime("%Y-%m-%d") if isinstance(v, datetime.datetime) else v) for k, v in s.items()}
+    meta.append({"id": f"R{i:03d}", "name": f"무작위 {i}", "file": fn, "inputs": inp})
+json.dump(meta, open("samples/meta_random.json", "w"), ensure_ascii=False, indent=1)
+print("made", len(meta))
