@@ -41,7 +41,7 @@ tests/         Vitest — 검증자 (구현자와 다른 세션)
 src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)          — UI/UX 담당
   util.ts      '지금 호봉'↔'1월 호봉' 변환, 보통 달 실수령 등 화면용 도우미
   persist.ts   공유 링크(#s=)·브라우저 저장·값 범위 점검
-tools/         make_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 13항목), a11y.mjs(axe),
+tools/         make_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 18항목), a11y.mjs(axe),
                new-year.mjs·new-year.md(새해 데이터), og.html(미리보기 그림 원본)
 docs/          beta.md(동료 베타 검증 계획), 배포-따라하기.md(비개발자용)
 docs/rules/    계산규칙.md — 엑셀 규칙·특이점·월별 실제 방식 근거         — 정책 리서처

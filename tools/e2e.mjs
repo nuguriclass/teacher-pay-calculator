@@ -54,5 +54,31 @@ await p.getByText(/개 중 .*1원까지 같습니다/).waitFor()
 await p.getByRole('button', { name: /3월 실수령/ }).first().click()
 ok(await p.getByRole('heading', { name: '3월 급여명세서' }).isVisible(), '차트 막대를 누르면 그 달 명세서')
 
+// 처음 온 동료가 공유 링크를 열면 '내 입력으로 돌아가기'가 없다
+{
+  const c3 = await b.newContext({ viewport: { width: 390, height: 844 } })
+  const p3 = await c3.newPage()
+  await p3.goto(link, { waitUntil: 'networkidle' })
+  ok((await p3.getByText('동료가 보낸 조건').isVisible()) && (await p3.getByRole('button', { name: '내 입력으로 돌아가기' }).count()) === 0, '처음 온 사람에게는 공유 안내만')
+  await c3.close()
+}
+
+// 기간제·올해 임용: 근무 기간을 기본 질문에서, 경력 0년 입력, 날짜 오류 표시
+await p.getByRole('button', { name: '처음부터' }).click()
+await p.getByRole('radio', { name: '기간제' }).click()
+await p.locator('input[type=date]').first().fill('2026-09-01')
+const yrs = p.getByLabel(/교육경력/)
+await yrs.fill('0')
+await yrs.blur()
+ok((await yrs.inputValue()) === '0', '경력 0년을 넣을 수 있다')
+ok(await p.getByText(/근무 \d+개월 평균/).first().isVisible(), '중간 임용이면 근무 개월 평균으로 표시')
+await p.locator('input[type=date]').nth(1).fill('2026-06-30')
+ok(await p.getByRole('alert').filter({ hasText: '발령일보다 빠릅니다' }).first().isVisible(), '날짜 순서 오류를 칸 옆에 보여준다')
+
+// 다른 계산 방식으로 바로 보기
+await p.getByRole('button', { name: '처음부터' }).click()
+await p.getByRole('button', { name: /실제 방식\(참고\)으로 보기/ }).click()
+ok(await p.getByText('지금은 실제 방식(참고)으로 계산했습니다').isVisible(), '요약에서 계산 방식을 바꿀 수 있다')
+
 ok(errors.length === 0, `페이지 오류 없음 ${errors.join(' | ')}`)
 await b.close()
