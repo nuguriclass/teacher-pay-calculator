@@ -181,11 +181,17 @@ export default function App() {
         </Card>
 
         <Card id="payslip-anchor" title={<span id="payslip-title" tabIndex={-1} className="outline-none">{`${month + 1}월 급여명세서`}</span>} subtitle="항목 아래 작은 글씨가 그 금액이 나온 이유입니다">
-          <MonthPicker r={result} selected={month} onSelect={setMonth} />
-          <div className="mt-4">
-            <Payslip r={result} month={month} />
-          </div>
-          <details className="no-print mt-5 rounded-xl border border-line px-4">
+          {datesInvalid ? (
+            <p className="text-sm text-ink-soft">날짜를 고치면 명세서가 나옵니다.</p>
+          ) : (
+            <>
+              <MonthPicker r={result} selected={month} onSelect={setMonth} />
+              <div className="mt-4">
+                <Payslip r={result} month={month} />
+              </div>
+            </>
+          )}
+          <details className={`no-print mt-5 rounded-xl border border-line px-4 ${datesInvalid ? 'hidden' : ''}`}>
             <summary className="flex min-h-12 cursor-pointer items-center font-medium text-ink">내 명세서와 맞춰보기</summary>
             <div className="pb-4">
               <SlipMatch r={result} month={month} input={input} mode={mode} set={set} onMode={setMode} />
@@ -194,6 +200,9 @@ export default function App() {
         </Card>
 
         <Card id="table" title="12개월 전체 표" subtitle="월 이름을 누르면 그 달 명세서로 이동합니다. 옆으로 밀어서 보세요" className="print-break">
+          {datesInvalid ? (
+            <p className="text-sm text-ink-soft">날짜를 고치면 표가 나옵니다.</p>
+          ) : (
           <MonthTable
             r={result}
             selected={month}
@@ -202,6 +211,7 @@ export default function App() {
               document.getElementById('payslip-anchor')?.scrollIntoView({ behavior: 'smooth' })
             }}
           />
+          )}
         </Card>
 
         <div className="no-print grid gap-5 md:grid-cols-2">
@@ -243,7 +253,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-line py-6 text-center text-xs text-ink-soft">
-        {SITE.name} v{SITE.version} · 연간 실수령 {won(result.netPay.total)} · 계산은 모두 이 브라우저 안에서 이뤄집니다
+        {SITE.name} v{SITE.version} · {datesInvalid ? '' : `연간 실수령 ${won(result.netPay.total)} · `}계산은 모두 이 브라우저 안에서 이뤄집니다
       </footer>
 
       <aside aria-label="이달 실수령 요약" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 py-2 backdrop-blur sm:hidden">

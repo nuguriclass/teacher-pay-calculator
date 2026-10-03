@@ -334,7 +334,11 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
 
   // 37·38 소득세·지방소득세, 39 기여금, 40~42 보험
   // 비과세: 식대·연구보조비 각 월 20만, 6세 이하 자녀 보육 관련 급여(가족수당 중) 자녀 1명당 월 20만 (엑셀 방식 소득세는 이 값을 쓰지 않음)
-  const childcareLimit = d.official.nontaxable_childcare_per_child * input.childcareChildren
+  // 가족수당 중 자녀분만 (첫째·둘째·셋째부터 금액) — 배우자·부모 몫은 비과세가 아님
+  const fa = d.official.family_allowance
+  const kids = Math.max(0, Math.floor(input.childcareChildren))
+  const childPart = (kids >= 1 ? fa.child1 : 0) + (kids >= 2 ? fa.child2 : 0) + Math.max(0, kids - 2) * fa.child3plus
+  const childcareLimit = Math.min(d.official.nontaxable_childcare_per_child * kids, childPart)
   const nontaxable = zeros().map((_, i) =>
     Math.min(pay.meal[i], NONTAXABLE_MEAL_LIMIT) + Math.min(pay.research[i], NONTAXABLE_RESEARCH_LIMIT) + Math.min(pay.family[i], childcareLimit),
   )
@@ -370,7 +374,7 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     const lost = [7, 10].filter((i) => (input.overtimeHours[i] ?? 0) > 0 && b[i] !== 0 && pay.overtime[i] === 0 && (type === 'regular' || type === 'fixedTerm'))
     if (lost.length)
       warnings.push({ code: 'excel-overtime-blank', message: `엑셀 방식은 ${lost.map((i) => `${i + 1}월`).join('·')} 초과근무수당을 0원으로 계산합니다(설이 1월이거나 기여금을 다 낸 경우의 엑셀 특이점). '실제 방식'으로 확인하세요` })
-    if (worked && input.workEnd < `${input.year}-12-01` && input.workEnd >= `${input.year}-01-01`)
+    if (worked && b.slice(1).some((x) => x > 1) && input.workEnd < `${input.year}-12-01` && input.workEnd >= `${input.year}-01-01`)
       warnings.push({ code: 'excel-midyear-end', message: "엑셀 방식은 올해 중간에 그만두면 2월부터 소득세를 크게 잡습니다(1년 지급액을 근무한 달 수로 나누기 때문). '실제 방식'과 비교해 보세요" })
   }
   const negative = net.map((v, i) => (v < 0 ? i + 1 : 0)).filter(Boolean)
@@ -417,6 +421,14 @@ interface DedCtx {
   warnings: CalcWarning[]
 }
 
+/**
+ * 엑셀 간이세액표 시트에서 세액 칸이 '-'(글자)로 시작하는 월급여. 그 아래 구간은 빈칸이라 0원(오류 없음),
+ * 이 금액 이상에서 세액이 0이면 엑셀은 '-' × 계수 = #VALUE! 오류를 낸다. (데이터에서는 둘 다 0으로 저장됨)
+ */
+function excelDashFrom(d: YearData): number {
+  return d.income_tax.simplified_table.find((r) => r.by_dependents.some((v) => v > 0))?.from_krw ?? 0
+}
+
 /** 37·38 소득세·지방소득세 — 엑셀 방식. 반환값은 월별 '소득세 기준액'(화면 설명용) */
 function incomeTaxExcel(c: DedCtx, annual: number): Monthly {
   const { input, d, b, pay, ded, warnings } = c
@@ -437,7 +449,7 @@ function incomeTaxExcel(c: DedCtx, annual: number): Monthly {
     taxBase[i] = xl(x)
     const t = simplifiedTax(d, x, input.taxDependents)
     // [엑셀 특이점] 기준액이 표보다 낮으면 #N/A, 표의 빈칸(세액 없음)이면 #VALUE! 오류가 난다. 앱은 0원
-    if (Number.isNaN(t) || t === 0) {
+    if (Number.isNaN(t) || (t === 0 && x >= excelDashFrom(d))) {
       errMonths.push(i + 1)
       continue
     }

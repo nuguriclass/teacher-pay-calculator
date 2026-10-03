@@ -350,6 +350,21 @@ describe('6세 이하 자녀 보육 비과세 (실제 방식)', () => {
   })
 })
 
+describe('검토 10차 회귀 방지', () => {
+  const base = defaultInput(2026)
+  it('보육 비과세는 가족수당 중 자녀 몫까지만', () => {
+    const x = { ...base, familyAllowance: 90000, childcareChildren: 1 }
+    const a = calculate({ ...x, childcareChildren: 0 }, 'standard').taxBase[2]
+    expect(a - calculate(x, 'standard').taxBase[2]).toBe(50000)
+  })
+  it('엑셀 소득세 오류 안내는 표의 \'-\' 구간에서만', () => {
+    expect(calculate({ ...base, workEnd: '2026-02-28' }, 'compat').warnings.map((w) => w.code)).not.toContain('tax-below-table')
+  })
+  it('1월만 근무하면 중간 퇴직 소득세 안내를 하지 않는다', () => {
+    expect(calculate({ ...base, workStart: '2026-01-15', workEnd: '2026-01-28' }, 'compat').warnings.map((w) => w.code)).not.toContain('excel-midyear-end')
+  })
+})
+
 describe('명절휴가비 기준일 (실제 방식)', () => {
   const base = defaultInput(2026)
   it('설날(2/17) 뒤에 발령받으면 설 명절휴가비가 없다', () => {

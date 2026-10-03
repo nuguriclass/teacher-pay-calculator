@@ -71,8 +71,8 @@ np.income_floor_by_month = Array(12).fill(np.income_floor_by_month[11])
 // 달력: 2월 일수는 계산, 설·추석 달은 아래 표 (없는 해는 확인 필요 목록에 남는다)
 // 설날·추석날 (음력 1/1, 8/15). 명절휴가비 기준일. 반드시 달력으로 한 번 더 확인 (_needs_review에 남겨 둔다)
 const LUNAR = {
-  2027: ['2027-02-06', '2027-09-15'],
-  2028: ['2028-01-26', '2028-10-03'],
+  2027: ['2027-02-07', '2027-09-15'], // 한국 설날은 한국 시각 기준이라 중국 춘절(2/6)과 하루 다를 수 있다
+  2028: ['2028-01-27', '2028-10-03'],
   2029: ['2029-02-13', '2029-09-22'],
   2030: ['2030-02-03', '2030-09-12'],
 }
@@ -82,6 +82,7 @@ if (LUNAR[year]) {
   d.calendar.seol_month = Number(seol.slice(5, 7))
   d.calendar.chuseok_month = Number(chuseok.slice(5, 7))
   d.official.holiday_dates = { seol, chuseok }
+  d.official.sources.holiday_dates = `${year}년 설날 ${seol}, 추석 ${chuseok} (tools/new-year.mjs 표 — 달력으로 확인)`
 } else delete d.official.holiday_dates
 
 // 사람이 고시 원문으로 바꿔야 하는 값. 이 목록이 비어 있지 않으면 `npm run verify`가 실패해 배포되지 않는다.

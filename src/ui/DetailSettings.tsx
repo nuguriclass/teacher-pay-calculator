@@ -135,7 +135,7 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
           hint={
             input.familyAllowance === 0 && input.childcareChildren > 0
               ? "가족수당이 0원이라 지금은 계산에 영향이 없습니다. 위 '가족수당·급식비·연구비 등 수당'에서 가족수당을 넣어 주세요"
-              : `가족수당 중 6세 이하 자녀분은 자녀 1명당 월 ${man(yd.official.nontaxable_childcare_per_child)} 원까지 세금을 매기지 않습니다. '실제 방식' 소득세·건강보험에만 반영(엑셀에는 없는 항목)`
+              : `가족수당 중 6세 이하 자녀분은 자녀 1명당 월 ${man(yd.official.nontaxable_childcare_per_child)} 원까지 세금을 매기지 않습니다. 배우자·부모 몫은 빼지 않습니다. '실제 방식' 소득세·보험료 계산에만 반영(엑셀에는 없는 항목)`
           }
           value={input.childcareChildren}
           max={10}
