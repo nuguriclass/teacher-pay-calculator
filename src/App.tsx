@@ -46,7 +46,8 @@ export default function App() {
   const share = async (withInput: boolean) => {
     const url = withInput ? shareUrl({ input, mode }) : window.location.href.split('#')[0]
     try {
-      if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+      // 휴대폰·태블릿(손가락 입력)은 휴대폰 공유창(카카오톡 등), 컴퓨터는 링크 복사
+      if (navigator.share && (window.matchMedia?.('(pointer: coarse)').matches || /Mobi|Android/i.test(navigator.userAgent))) {
         await navigator.share({ title: SITE.name, text: withInput ? `내 조건으로 계산한 ${input.year}년 월급` : SITE.tagline, url })
         return
       }
