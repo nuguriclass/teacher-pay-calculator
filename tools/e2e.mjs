@@ -81,6 +81,15 @@ ok(await p.getByText(/근무 \d+개월 평균/).first().isVisible(), '중간 임
 await p.locator('input[type=date]').nth(1).fill('2026-06-30')
 ok(await p.getByRole('alert').filter({ hasText: '발령일보다 빠릅니다' }).first().isVisible(), '날짜 순서 오류를 칸 옆에 보여준다')
 
+// 날짜가 거꾸로면 요약 대신 안내
+ok(await p.getByText('날짜를 고치면 계산됩니다').isVisible(), '날짜가 거꾸로면 계산 대신 안내')
+
+// 지금 8호봉에서 승급 달을 고르면 막고 안내
+await p.getByRole('button', { name: '처음부터' }).click()
+await p.getByLabel(/호봉$/).first().selectOption('8')
+await p.getByLabel('올해 호봉이 오르는(오른) 달').selectOption('9')
+ok((await p.getByLabel(/호봉$/).first().inputValue()) === '8' && (await p.locator('#basic [role=status]').innerText()).includes('넣을 수 없습니다'), '지킬 수 없는 승급 달은 막고 안내')
+
 // 다른 계산 방식으로 바로 보기
 await p.getByRole('button', { name: '처음부터' }).click()
 await p.getByRole('button', { name: /실제 방식\(참고\)으로 보기/ }).click()
