@@ -84,6 +84,9 @@ export function sanitize(partial: unknown, year?: number): SalaryInput {
   r.taxChildren = numOr('taxChildren', 0, 10, base.taxChildren)
   r.childcareChildren = numOr('childcareChildren', 0, 10, base.childcareChildren)
   r.taxRate = getYearData(y).income_tax.collection_rate_options.includes(src.taxRate as number) ? (src.taxRate as number) : base.taxRate
+  // 보수인상률: 0~20%, 0.01%p 단위. 없거나 범위 밖이면 고시 인상률(null)
+  const rr = src.raiseRate
+  r.raiseRate = typeof rr === 'number' && Number.isFinite(rr) && rr >= 0 && rr <= 0.2 ? Math.round(rr * 10000) / 10000 : null
   const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v.startsWith(`${y}-`)
   if (isDate(src.workStart)) r.workStart = src.workStart as string
   if (isDate(src.workEnd)) r.workEnd = src.workEnd as string

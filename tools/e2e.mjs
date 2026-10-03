@@ -1,4 +1,4 @@
-// 화면 동작 점검: 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
+// 화면 동작 점검(28항목): 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
 import { chromium } from 'playwright'
 const URL = process.argv[2] || 'http://localhost:4173/'
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
@@ -107,6 +107,31 @@ ok(await p.getByText('지금은 실제 방식(참고)으로 계산했습니다')
   await p4.getByRole('button', { name: '처음부터' }).click()
   ok(e4.length === 0 && (await p4.getByText('보통 달 받는 돈').first().isVisible()), '저장소가 막혀도 동작')
   await c4.close()
+}
+
+// 엑셀처럼 화면: 엑셀과 같은 이름의 칸, 보수인상률, 표 안의 출근일수 칸
+{
+  const c5 = await b.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ko-KR' })
+  const p5 = await c5.newPage()
+  p5.on('pageerror', (e) => errors.push(e.message))
+  await p5.goto(URL, { waitUntil: 'networkidle' })
+  await p5.getByRole('radio', { name: '엑셀처럼 한 화면에' }).click()
+  ok(await p5.getByLabel('1월 1일 기준 본인 호봉은?').isVisible(), '엑셀처럼 화면에 엑셀과 같은 이름의 칸이 보인다')
+  const net = async () => (await p5.locator('#table tr', { hasText: '실수령액' }).last().innerText())
+  const n0 = await net()
+  await p5.getByLabel('1월 1일 기준 본인 호봉은?').selectOption('30')
+  const n1 = await net()
+  ok(n0 !== n1, '엑셀처럼 화면에서 호봉을 고르면 12개월 표가 바뀐다')
+  await p5.getByLabel('보수인상률').fill('5')
+  const n2 = await net()
+  ok(n2 !== n1 && (await p5.getByText(/보수인상률을 5%로 바꿔 계산했습니다/).first().isVisible()), '보수인상률을 바꾸면 금액과 안내가 바뀐다')
+  await p5.getByLabel('3월 급여의 전월출근일수').selectOption('0')
+  ok((await net()) !== n2, '표 안의 출근일수 칸을 바꾸면 그 달 금액이 바뀐다')
+  await p5.reload({ waitUntil: 'networkidle' })
+  ok(await p5.getByLabel('1월 1일 기준 본인 호봉은?').isVisible(), '새로고침해도 엑셀처럼 화면이 유지된다')
+  await p5.getByRole('radio', { name: '쉽게 묻고 답하기' }).click()
+  ok(await p5.getByRole('heading', { name: '내 조건' }).isVisible(), '쉽게 화면으로 돌아갈 수 있다')
+  await c5.close()
 }
 
 ok(errors.length === 0, `페이지 오류 없음 ${errors.join(' | ')}`)

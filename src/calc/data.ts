@@ -5,7 +5,7 @@
  * 새해 데이터는 src/data/{연도}.json 파일을 추가하기만 하면 자동으로 읽힌다(아래 import.meta.glob).
  * 가장 최근 연도가 CURRENT_YEAR가 되어 첫 화면·저장값 기본 연도로 쓰인다.
  */
-import { roundDown, roundUp } from './round'
+import { round, roundDown, roundUp } from './round'
 import type { BonusGrade, TeacherType } from './types'
 
 /** 키 이름이 연도를 포함한다: base_{올해}, base_{작년}, base_{재작년} */
@@ -270,6 +270,60 @@ export function overtimeUnit(d: YearData, type: TeacherType, grade: number): num
   if (grade >= 30) return u.grade_30_plus
   if (grade >= 20) return u.grade_20_29
   return u.grade_le_19
+}
+
+/**
+ * 보수인상률을 직접 넣었을 때의 기준 데이터 (엑셀 급여명세서 O4 = 집계표 F1).
+ * 엑셀 집계표 E열(올해 본봉), X열(초과근무 단가), AQ·AR열(5~12월 기여금)이 인상률을 따라 바뀐다.
+ * - 8~12호봉: 엑셀에 값이 직접 적혀 있다(특별 인상분) → 그대로
+ * - 13~40호봉: ROUND(작년 본봉 × (1 + 인상률), -2)
+ * - 41호봉: ROUND(40호봉 + (작년 41호봉 − 작년 40호봉) × (1 + 인상률), -2)
+ * - 42호봉부터: 앞 호봉 + 41호봉 증가분
+ * - 초과근무 단가: 기준호봉 본봉 × 55% × 1 ÷ 209 × 150% (엑셀 X5:X8 순서 그대로)
+ * - 기여금표 5~12월분(집계표 AQ·AR열): 1~4월 기준소득월액 × (1 + 인상률)
+ * 기여금표 1~4월분·성과급표·간이세액표는 엑셀에서도 값이라 바뀌지 않는다.
+ */
+export const RAISE_FORMULA_FROM_GRADE = 13
+export const RAISE_STEP_FROM_GRADE = 41
+const raiseCache = new Map<string, YearData>()
+export function withRaiseRate(d: YearData, raise: number | null | undefined): YearData {
+  if (raise === null || raise === undefined || !Number.isFinite(raise) || raise === d.raise_rate) return d
+  const ck = `${d.year}:${raise}`
+  const hit = raiseCache.get(ck)
+  if (hit) return hit
+  const cur = `base_${d.year}`
+  const prev = `base_${d.year - 1}`
+  const table: Record<string, SalaryRow> = {}
+  const keys = keysOf(d.salary_table)
+  let step = 0
+  for (const g of keys) {
+    const row = { ...d.salary_table[String(g)] }
+    const p = row[prev]
+    if (g >= RAISE_FORMULA_FROM_GRADE && typeof p === 'number') {
+      if (g < RAISE_STEP_FROM_GRADE) row[cur] = round(p * (1 + raise), -2)
+      else if (g === RAISE_STEP_FROM_GRADE) {
+        const lastCur = table[String(g - 1)][cur] as number
+        const lastPrev = d.salary_table[String(g - 1)][prev] as number
+        row[cur] = round(lastCur + (p - lastPrev) * (1 + raise), -2)
+        step = (row[cur] as number) - lastCur
+      } else row[cur] = (table[String(g - 1)][cur] as number) + step
+    }
+    table[String(g)] = row
+  }
+  const next: YearData = { ...d, raise_rate: raise, salary_table: table, overtime: { ...d.overtime, unit_rate: { ...d.overtime.unit_rate } } }
+  for (const k of Object.keys(next.overtime.unit_rate) as (keyof YearData['overtime']['unit_rate'])[]) {
+    next.overtime.unit_rate[k] = ((((baseSalary(next, d.overtime.reference_grade[k]) * 0.55) * 1) / 209) * 1.5)
+  }
+  // 기여금표 5~12월 (집계표 AQ·AR열): 기준소득월액 = ROUNDDOWN(1~4월 기준소득월액 × (1 + 인상률), -1), 기여금 = ROUNDDOWN(그 값 × 기여율, -1)
+  const rows: YearData['pension_table']['rows'] = {}
+  for (const [k, r] of Object.entries(d.pension_table.rows)) {
+    const std = roundDown(r.std_income_jan_apr * (1 + raise), -1)
+    rows[k] = { ...r, std_income_may_dec: std, contribution_may_dec: roundDown(std * d.pension_table.contribution_rate, -1) }
+  }
+  next.pension_table = { ...d.pension_table, rows }
+  if (raiseCache.size > 50) raiseCache.clear()
+  raiseCache.set(ck, next)
+  return next
 }
 
 /** 간이세액표 자녀 세액 차감 (8세 이상 20세 이하 자녀 수, 그 달에 적용되는 개정표 기준) */

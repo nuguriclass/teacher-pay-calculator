@@ -46,7 +46,8 @@ src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)     
   WorkPeriod.tsx     근무 기간 입력(기본 질문·자세히 설정 공용)
   DetailSettings.tsx 자세히 설정 묶음 배치, SettingsParts.tsx 그 안의 보조 입력(가족수당 도우미·출근 표·기타 지급·성과급 표)
   persist.ts   공유 링크(#s=)·브라우저 저장·값 범위 점검
-tools/         make_samples.py·random_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 22항목), a11y.mjs(axe),
+  ExcelView.tsx '엑셀처럼' 화면(엑셀 위쪽 입력 칸 + 12개월 표 안 입력 줄), useView.ts 입력 화면 종류(쉽게/엑셀처럼) 기억
+tools/         make_samples.py·random_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 28항목), a11y.mjs(axe),
                new-year.mjs·new-year.md(새해 데이터), check_data_vs_excel.py(데이터 ↔ 엑셀 칸 대조), og.html(미리보기 그림 원본)
 docs/          beta.md·beta-기록표.csv(동료 베타 검증), 배포-따라하기.md(비개발자용), 검토-요약.md(관리자용 상태·결정 필요 질문)
 docs/rules/    계산규칙.md — 엑셀 규칙·특이점·월별 실제 방식 근거         — 정책 리서처
@@ -77,12 +78,12 @@ LOOP.md        자율 개선 루프 상태판·결정 로그
 | 검사 | 지키는 것 | 깨지면 |
 | --- | --- | --- |
 | compat.test.ts | 엑셀 방식 1원 일치 (정답지 36세트) | 앱 버그 (엑셀이 정답) |
-| excel-random.test.ts | 무작위 입력 191세트 엑셀 1원 일치 (`tools/random_samples.py`로 더 만들 수 있음) | 앱 버그 또는 새 엑셀 특이점 |
+| excel-random.test.ts | 무작위 입력 240세트 엑셀 1원 일치 (`tools/random_samples.py`로 더 만들 수 있음) | 앱 버그 또는 새 엑셀 특이점 |
 | standard-snapshot.test.ts | 실제 방식 결과 | 의도한 변경이면 `-u`로 갱신, 아니면 버그 |
 | integrity.test.ts | 전 호봉·직위 무결성, 저장 왕복, 데이터 파일 모양·단가·_needs_review, 경계 사례 | 새 입력·새해 데이터 누락 |
 | fuzz.test.ts | 망가진 저장값 500건 × 2방식 항등식 | sanitize·엔진 예외 |
 | ui-logic.test.ts | 지금 호봉 변환, 새해 넘기기, 출근일수 복구 | 화면 도우미 |
-| tools/e2e.mjs · a11y.mjs | 실제 브라우저 22항목, 접근성 | 화면 동작 |
+| tools/e2e.mjs · a11y.mjs | 실제 브라우저 28항목, 접근성 | 화면 동작 |
 
 ## 7. 검증 기준값
 `src/verify/excel_fixtures.json` — 36세트(36 × 33항목 × 12개월 = 14,256값), LibreOffice 재계산값. 다시 만들기: `tools/make_samples.py` → `recalc.py` → `tools/extract_fixtures.py`. 재계산 엔진은 기본 설정에서 엑셀 캐시값 497개 셀과 전부 일치함을 확인(2026-10-03). 엑셀 기본 설정(S01, 정교사 9호봉·14년차·담임 — 웹 첫 화면 기본값 20호봉·10년과는 다름): 연 지급 44,340,990 / 공제 6,561,090 / 실수령 37,779,900 / 월평균 3,148,320.

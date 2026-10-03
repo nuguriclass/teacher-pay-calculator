@@ -2,8 +2,8 @@
  * 항목 이름과 "왜 이 금액?" 설명 문장.
  * 화면은 문장만 받아서 보여준다(계산식은 여기와 compat.ts에만 있다).
  */
-import { baseSalary, getYearData, overtimeUnit, type YearData } from './data'
-import { longevityRate } from './compat'
+import { baseSalary, overtimeUnit, type YearData } from './data'
+import { dataFor, longevityRate } from './compat'
 import { familyRuleText } from './family'
 import { man, won, pct, rate } from './format'
 import type { DeductionItem, PayItem, SalaryResult, SpecialAllowanceKind, TeacherType } from './types'
@@ -115,7 +115,7 @@ function prorate(r: SalaryResult, i: number): string {
 }
 
 export function explainPay(item: PayItem, r: SalaryResult, i: number): string {
-  const d = getYearData(r.input.year)
+  const d = dataFor(r.input)
   const g = r.grades[i]
   const y = r.years[i]
   const v = r.pay[item].months[i]
@@ -179,7 +179,7 @@ export function explainPay(item: PayItem, r: SalaryResult, i: number): string {
 }
 
 export function explainDeduction(item: DeductionItem, r: SalaryResult, i: number): string {
-  const d = getYearData(r.input.year)
+  const d = dataFor(r.input)
   const v = r.deductions[item].months[i]
   if (!v) return ''
   const taxNote = (r.input.taxChildren ? `, 자녀 ${r.input.taxChildren}명 차감` : '') + (r.input.taxRate === 1 ? '' : ` × 징수율 ${pct(r.input.taxRate)}`)

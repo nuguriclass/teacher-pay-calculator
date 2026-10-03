@@ -26,6 +26,8 @@ export interface ExcelInputs {
   special_code: number
   tax_dependents_code: number
   tax_rate: number
+  /** 집계표 F1 보수인상률 (없으면 고시 인상률) */
+  raise_rate?: number
   work_start: string
   work_end: string
   deduct_mutual: number
@@ -94,6 +96,7 @@ export function fromExcel(x: ExcelInputs): SalaryInput {
     taxChildren: 0,
     childcareChildren: 0,
     taxRate: x.tax_rate,
+    raiseRate: x.raise_rate ?? null,
     workStart: x.work_start,
     workEnd: x.work_end,
     attendance: [0, ...x.attendance],

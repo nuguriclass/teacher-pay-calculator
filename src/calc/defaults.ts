@@ -41,6 +41,7 @@ export function defaultInput(year = CURRENT_YEAR): SalaryInput {
     taxChildren: 0,
     childcareChildren: 0,
     taxRate: 1,
+    raiseRate: null,
     workStart: `${year}-01-01`,
     workEnd: `${year}-12-31`,
     attendance: [0, 0, 5, 15, 15, 15, 15, 10, 7, 15, 15, 15],

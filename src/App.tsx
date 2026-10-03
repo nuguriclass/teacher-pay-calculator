@@ -3,6 +3,9 @@ import { calculate, CURRENT_YEAR, defaultInput, gradeLabel, man, TEACHER_TYPE_LA
 import { BasicForm } from './ui/BasicForm'
 import { DetailSettings } from './ui/DetailSettings'
 import { Button, Card } from './ui/layout'
+import { ExcelInputs, MonthInputRows } from './ui/ExcelView'
+import { Segmented } from './ui/fields'
+import { useView, type InputView } from './ui/useView'
 import { ModePanel } from './ui/ModePanel'
 import { MonthlyChart } from './ui/MonthlyChart'
 import { MonthTable } from './ui/MonthTable'
@@ -22,6 +25,7 @@ const Verification = lazy(() => import('./ui/Verification'))
 
 export default function App() {
   const { input, mode, setMode, set, linkView, hasMine, keepShared, reset: resetState, backToMine, canRoll, rollToCurrent } = useSalaryState()
+  const [view, setView] = useView()
   const [pickedMonth, setMonth] = useState(() => currentMonthIndex(input.year))
   const [showVerify, setShowVerify] = useState(false)
   const [printDate] = useState(() => new Date().toLocaleDateString('ko-KR'))
@@ -105,15 +109,25 @@ export default function App() {
           ›
         </span>
         <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 py-1 text-sm [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:px-5 sm:[mask-image:none]">
-          {[
-            ['basic', '내 조건'],
-            ['summary', '한눈에'],
-            ['settings', '자세히'],
-            ['payslip-anchor', '월 명세서'],
-            ['table', '12개월 표'],
-            ['compare', '이렇게 바뀌면'],
-            ['verify', '정확도'],
-          ].map(([id, label]) => (
+          {(view === 'excel'
+            ? [
+                ['basic', '입력'],
+                ['table', '12개월 명세서'],
+                ['summary', '한눈에'],
+                ['payslip-anchor', '월 명세서'],
+                ['compare', '이렇게 바뀌면'],
+                ['verify', '정확도'],
+              ]
+            : [
+                ['basic', '내 조건'],
+                ['summary', '한눈에'],
+                ['settings', '자세히'],
+                ['payslip-anchor', '월 명세서'],
+                ['table', '12개월 표'],
+                ['compare', '이렇게 바뀌면'],
+                ['verify', '정확도'],
+              ]
+          ).map(([id, label]) => (
             <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="inline-flex min-h-10 shrink-0 items-center rounded-full px-3 text-ink-soft hover:bg-sunken hover:text-ink">
               {label}
             </a>
@@ -153,15 +167,51 @@ export default function App() {
           {input.departmentHead ? ' · 부장' : ''} · 성과급 {input.bonusGrade ? `${input.bonusGrade}등급` : '없음'} · {mode === 'compat' ? '엑셀 호환 계산' : '실제 방식(참고)'} · 출력일{' '}
           {printDate}
         </p>
-        <Card id="basic" className="no-print" title="내 조건" subtitle="아래 질문에 답하면 바로 계산됩니다. 나머지는 '자세히 설정'에서 바꿀 수 있습니다">
-          {isExample ? (
-            <p className="mb-4 rounded-lg bg-accent-soft p-3 text-sm text-ink">
-              지금 보이는 금액은 <strong>예시 조건</strong>(정교사·담임·기본 호봉)으로 계산한 것입니다. 아래에서 내 호봉부터 고르면 바로 내 금액으로 바뀝니다.
-            </p>
-          ) : null}
-          <BasicForm input={input} set={set} mode={mode} />
+        <div className="no-print flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <div className="w-full max-w-sm">
+            <Segmented<InputView>
+              label="입력 화면"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'easy', label: '쉽게 묻고 답하기' },
+                { value: 'excel', label: '엑셀처럼 한 화면에' },
+              ]}
+            />
+          </div>
+          <p className="text-sm text-ink-soft">{view === 'excel' ? '엑셀 ver19 급여명세서와 같은 칸, 같은 순서입니다. 호봉·재직년수는 1월 1일 기준' : '질문에 답하면 바로 계산됩니다'}</p>
+        </div>
+        {view === 'excel' ? (
+          <Card id="basic" className="no-print" title="급여명세서 입력" subtitle="엑셀 위쪽 입력 칸과 같은 이름입니다. 고르는 즉시 아래 12개월 명세서가 바뀝니다">
+            <ExcelInputs input={input} set={set} />
+          </Card>
+        ) : (
+          <Card id="basic" className="no-print" title="내 조건" subtitle="아래 질문에 답하면 바로 계산됩니다. 나머지는 '자세히 설정'에서 바꿀 수 있습니다">
+            {isExample ? (
+              <p className="mb-4 rounded-lg bg-accent-soft p-3 text-sm text-ink">
+                지금 보이는 금액은 <strong>예시 조건</strong>(정교사·담임·기본 호봉)으로 계산한 것입니다. 아래에서 내 호봉부터 고르면 바로 내 금액으로 바뀝니다.
+              </p>
+            ) : null}
+            <BasicForm input={input} set={set} mode={mode} />
+          </Card>
+        )}
+        {view === 'excel' ? (
+          <>
+        <Card id="table" title={view === 'excel' ? `${input.year}년 월급명세서 및 연봉` : '12개월 전체 표'} subtitle={view === 'excel' ? '색칠된 줄은 직접 고르는 칸입니다(엑셀 30·32·27행). 월 이름을 누르면 그 달 명세서로 이동합니다' : '월 이름을 누르면 그 달 명세서로 이동합니다. 옆으로 밀어서 보세요'} className="print-break">
+          {datesInvalid ? (
+            <p className="text-sm text-ink-soft">날짜를 고치면 표가 나옵니다.</p>
+          ) : (
+          <MonthTable
+            r={result}
+            inputRows={view === 'excel' ? <MonthInputRows input={input} set={set} selected={month} /> : undefined}
+            selected={month}
+            onSelect={(i) => {
+              setMonth(i)
+              document.getElementById('payslip-anchor')?.scrollIntoView({ behavior: 'smooth' })
+            }}
+          />
+          )}
         </Card>
-
         <Card id="summary" title={`${input.year}년 내 월급 한눈에`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '실제 방식으로 계산 (참고값)'}>
           {datesInvalid ? (
             <p className="rounded-xl border border-bad/40 bg-bad/10 p-4 text-sm font-medium text-ink" role="alert">
@@ -183,11 +233,6 @@ export default function App() {
             </div>
           )}
         </Card>
-
-        <Card id="settings" className="no-print" title="자세히 설정" subtitle="급여명세서와 맞춰 보려면 여기 값을 조정하세요">
-          <DetailSettings input={input} set={set} mode={mode} />
-        </Card>
-
         <Card id="payslip-anchor" title={<span id="payslip-title" tabIndex={-1} className="outline-none">{`${month + 1}월 급여명세서`}</span>} subtitle="항목 아래 작은 글씨가 그 금액이 나온 이유입니다">
           {datesInvalid ? (
             <p className="text-sm text-ink-soft">날짜를 고치면 명세서가 나옵니다.</p>
@@ -206,7 +251,51 @@ export default function App() {
             </div>
           </details>
         </Card>
-
+          </>
+        ) : (
+          <>
+        <Card id="summary" title={`${input.year}년 내 월급 한눈에`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '실제 방식으로 계산 (참고값)'}>
+          {datesInvalid ? (
+            <p className="rounded-xl border border-bad/40 bg-bad/10 p-4 text-sm font-medium text-ink" role="alert">
+              마지막 근무일이 발령일보다 빠릅니다. 날짜를 고치면 계산됩니다.
+            </p>
+          ) : (
+            <Summary r={result} onMode={setMode} />
+          )}
+          {!datesInvalid && result.warnings.length ? (
+            <ul className="mt-4 space-y-1 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm text-ink" role="status">
+              {result.warnings.map((w, i) => (
+                <li key={i}>⚠ {w.message}</li>
+              ))}
+            </ul>
+          ) : null}
+          {datesInvalid ? null : (
+            <div className="mt-5">
+              <MonthlyChart r={result} selected={month} onSelect={setMonth} />
+            </div>
+          )}
+        </Card>
+        <Card id="settings" className="no-print" title="자세히 설정" subtitle="급여명세서와 맞춰 보려면 여기 값을 조정하세요">
+          <DetailSettings input={input} set={set} mode={mode} />
+        </Card>
+        <Card id="payslip-anchor" title={<span id="payslip-title" tabIndex={-1} className="outline-none">{`${month + 1}월 급여명세서`}</span>} subtitle="항목 아래 작은 글씨가 그 금액이 나온 이유입니다">
+          {datesInvalid ? (
+            <p className="text-sm text-ink-soft">날짜를 고치면 명세서가 나옵니다.</p>
+          ) : (
+            <>
+              <MonthPicker r={result} selected={month} onSelect={setMonth} />
+              <div className="mt-4">
+                <Payslip r={result} month={month} />
+              </div>
+            </>
+          )}
+          <details className={`no-print mt-5 rounded-xl border border-line px-4 ${datesInvalid ? 'hidden' : ''}`}>
+            <summary className="flex min-h-12 cursor-pointer items-center font-medium text-ink">내 명세서와 맞춰보기</summary>
+            <div className="pb-4">
+              <SlipMatch r={result} month={month} input={input} mode={mode} set={set} onMode={setMode} />
+            </div>
+          </details>
+        </Card>
         <Card id="table" title="12개월 전체 표" subtitle="월 이름을 누르면 그 달 명세서로 이동합니다. 옆으로 밀어서 보세요" className="print-break">
           {datesInvalid ? (
             <p className="text-sm text-ink-soft">날짜를 고치면 표가 나옵니다.</p>
@@ -221,6 +310,8 @@ export default function App() {
           />
           )}
         </Card>
+          </>
+        )}
 
         <div className="no-print grid gap-5 md:grid-cols-2">
           <Card id="compare" title="이렇게 바뀌면?" subtitle="지금 조건에서 하나만 바꿨을 때 연간 실수령액 차이">

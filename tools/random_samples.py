@@ -23,6 +23,8 @@ EDGE = len(sys.argv) > 3 and "edge" in sys.argv[3]
 OTHER = len(sys.argv) > 3 and "other" in sys.argv[3]
 # dates: 시작·종료일을 1일·2일·15일·말일처럼 경계 날짜로
 DATES = len(sys.argv) > 3 and "dates" in sys.argv[3]
+# raise: 집계표 F1 보수인상률도 무작위로 바꾼다 (엑셀식 화면의 '보수인상률' 입력 확인용)
+RAISE = len(sys.argv) > 3 and "raise" in sys.argv[3]
 
 
 def date(m, d):
@@ -72,6 +74,7 @@ def sample():
         "other1": rnd.choice([0, 30000, 100000]) if OTHER else 0,
         "other2": rnd.choice([0, 20000]) if OTHER else 0,
         "overtime_hours": [rnd.choice([0, 0, rnd.randint(1, 60)]) for _ in range(11)],
+        **({"raise_rate": rnd.choice([0, 0.01, 0.017, 0.025, 0.03, 0.045, 0.05, 0.068, 0.1])} if RAISE else {}),
     }
 
 
@@ -91,6 +94,8 @@ for i in range(1, n + 1):
             ws[f"{col}27"] = v
         ws["C34"] = s["other1"]
         ws["C35"] = s["other2"]
+    if RAISE:
+        wb["집계표"]["F1"] = s["raise_rate"]
     fn = f"samples/r{i:03d}.xlsx"
     wb.save(fn)
     inp = {k: (v.strftime("%Y-%m-%d") if isinstance(v, datetime.datetime) else v) for k, v in s.items()}

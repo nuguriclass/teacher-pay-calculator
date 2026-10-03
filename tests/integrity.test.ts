@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { calculate, CURRENT_YEAR, defaultInput, familyAllowance, runScenarios, DEDUCTION_ITEMS, PAY_ITEMS, type CalcMode, type SalaryInput, type TeacherType } from '../src/calc'
 import { decodeShare, encodeShare, sanitize } from '../src/ui/persist'
-import { AVAILABLE_YEARS, getYearData, missingPaths, overtimeUnitFormula } from '../src/calc/data'
+import { AVAILABLE_YEARS, getYearData, missingPaths, overtimeUnitFormula, withRaiseRate } from '../src/calc/data'
 import { SITE } from '../src/ui/site'
 import fixtures from '../src/verify/excel_fixtures.json'
 import randomFixtures from './fixtures/excel_random.json'
@@ -131,6 +131,7 @@ describe('공유 링크·저장값 복원', () => {
       workStart: `${y}-02-03`, workEnd: `${y}-11-27`, attendance: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
       overtimeHours: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], otherPay: [0, 0, 10000, 0, 0, 0, 0, 0, 0, 0, 0, 20000],
       otherAllowance1: 11000, otherAllowance2: 22000, deductMutual: 33000, deductSchoolMeal: 44000, deductClub: 5000, deductOther: 6000,
+      raiseRate: 0.05,
     }
     // 입력 항목이 새로 생기면 이 줄이 실패한다 → 위 객체와 persist.ts sanitize()에 새 항목을 넣는다
     expect(Object.keys(all).sort()).toEqual(Object.keys(defaultInput()).sort())
@@ -399,5 +400,31 @@ describe('엑셀 특이점 안내', () => {
   it('중간 퇴직이면 엑셀 방식 소득세 안내', () => {
     expect(calculate({ ...base, workEnd: '2026-08-31' }, 'compat').warnings.map((w) => w.code)).toContain('excel-midyear-end')
     expect(calculate(base, 'compat').warnings).toEqual([])
+  })
+})
+
+describe('보수인상률 직접 입력 (엑셀 O4 = 집계표 F1)', () => {
+  it('고시 인상률로 다시 계산하면 데이터의 본봉표·초과근무 단가와 같다 (엑셀 E열·X열 공식 재현)', () => {
+    const d = getYearData(CURRENT_YEAR)
+    const re = withRaiseRate({ ...d, raise_rate: -1 }, d.raise_rate)
+    for (const g of Object.keys(d.salary_table)) expect(re.salary_table[g][`base_${d.year}`], `${g}호봉`).toBe(d.salary_table[g][`base_${d.year}`])
+    for (const k of Object.keys(d.overtime.unit_rate) as (keyof typeof d.overtime.unit_rate)[]) expect(re.overtime.unit_rate[k]).toBeCloseTo(d.overtime.unit_rate[k], 5)
+    for (const [g, r] of Object.entries(d.pension_table.rows)) {
+      expect(re.pension_table.rows[g].std_income_may_dec, `${g}호봉 5~12월 기준소득월액`).toBe(r.std_income_may_dec)
+      expect(re.pension_table.rows[g].contribution_may_dec, `${g}호봉 5~12월 기여금`).toBe(r.contribution_may_dec)
+    }
+  })
+  it('인상률을 바꾸면 13호봉 이상만 바뀌고, null이면 고시 값 그대로', () => {
+    const d = getYearData(CURRENT_YEAR)
+    const up = withRaiseRate(d, 0.05)
+    expect(up.salary_table['12'][`base_${d.year}`]).toBe(d.salary_table['12'][`base_${d.year}`])
+    expect(up.salary_table['13'][`base_${d.year}`]).toBeGreaterThan(d.salary_table['13'][`base_${d.year}`] as number)
+    expect(withRaiseRate(d, null)).toBe(d)
+    const a = calculate({ ...defaultInput(), raiseRate: null })
+    const b = calculate({ ...defaultInput(), raiseRate: 0.05 })
+    expect(b.pay.base.total).toBeGreaterThan(a.pay.base.total)
+    expect(b.warnings.some((w) => w.code === 'raise-rate')).toBe(true)
+    expect(sanitize({ raiseRate: 0.9 }).raiseRate).toBe(null)
+    expect(sanitize({ raiseRate: 0.03 }).raiseRate).toBe(0.03)
   })
 })

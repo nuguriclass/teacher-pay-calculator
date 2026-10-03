@@ -64,6 +64,8 @@ export interface SalaryInput {
   childcareChildren: number
   /** 소득세 원천징수 비율 0.8 / 1 / 1.2 */
   taxRate: number
+  /** 보수인상률 직접 입력 (엑셀 급여명세서 O4). null = 그 해 고시 인상률(데이터의 raise_rate) */
+  raiseRate: number | null
   /** 근무 시작일 YYYY-MM-DD */
   workStart: string
   /** 근무 종료일 YYYY-MM-DD */

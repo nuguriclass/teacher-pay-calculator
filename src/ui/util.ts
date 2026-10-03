@@ -1,4 +1,5 @@
-import { calculate, defaultInput, MAX_GRADE, MIN_GRADE, monthHighlights, monthlyGrades, monthlyYears, monthlyYearsStandard, type CalcMode, type SalaryInput, type SalaryResult } from '../calc'
+import { calculate, defaultInput, man, MAX_GRADE, MIN_GRADE, monthHighlights, monthlyGrades, monthlyYears, monthlyYearsStandard, SPECIAL_CODE, specialAmount, type CalcMode, type SalaryInput, type SalaryResult, type SpecialAllowanceKind } from '../calc'
+import type { YearData } from '../calc/data'
 
 /** 오늘이 계산 연도 안이면 이번 달, 아니면 1월 */
 export function currentMonthIndex(year: number): number {
@@ -127,6 +128,7 @@ export function rollToYear(input: SalaryInput, toYear: number): SalaryInput {
     attendance: fresh.attendance,
     overtimeHours: fresh.overtimeHours,
     otherPay: fresh.otherPay,
+    raiseRate: null,
     mealAllowance: input.mealAllowance === defaultInput(input.year).mealAllowance ? fresh.mealAllowance : input.mealAllowance,
     researchAllowance: input.researchAllowance === defaultInput(input.year).researchAllowance ? fresh.researchAllowance : input.researchAllowance,
   }
@@ -152,4 +154,17 @@ export function nearestWorkedMonth(r: SalaryResult, m: number): number {
     if (m + d < 12 && worked(m + d)) return m + d
   }
   return m
+}
+
+/** 특수업무 수당 선택지 (자세히 설정·엑셀처럼 화면 공용) */
+export function specialOptions(yd: YearData): { value: SpecialAllowanceKind; label: string }[] {
+  const amounts = yd.allowance_codes.special_teacher_grade6_by_grade.map((t) => t.amount)
+  return [
+    { value: 'none', label: '해당 없음' },
+    ...(['special', 'health', 'nutrition', 'counselor', 'librarian'] as const).map((k) => ({
+      value: k,
+      label: `${yd.allowance_codes.special_teacher[SPECIAL_CODE[k]].name} (${man(specialAmount(k, 0, yd))} 원)`,
+    })),
+    { value: 'practical', label: `실과 수당 (호봉별 ${man(Math.min(...amounts))}~${man(Math.max(...amounts))} 원)` },
+  ]
 }

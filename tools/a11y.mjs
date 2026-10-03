@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
-for (const scheme of ['light', 'dark']) {
+for (const [scheme, view] of [['light', 'easy'], ['dark', 'easy'], ['light', 'excel'], ['dark', 'excel']]) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme, locale: 'ko-KR' })
+  await p.addInitScript((v) => { try { localStorage.setItem('teacher-pay:view', v) } catch { /* 저장 불가 */ } }, view)
   await p.goto('http://localhost:4173/', { waitUntil: 'networkidle' })
   await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
   // 펼치는 도우미·검증 결과·공유받은 안내까지 연 상태로 검사
@@ -17,7 +18,7 @@ for (const scheme of ['light', 'dark']) {
   await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
   await p.addScriptTag({ content: axe })
   const res = await p.evaluate(async () => await window.axe.run(document, { resultTypes: ['violations'] }))
-  console.log('==', scheme, 'violations', res.violations.length)
+  console.log('==', scheme, view, 'violations', res.violations.length)
   for (const v of res.violations) console.log(v.impact, v.id, v.nodes.length, '|', v.help, '|', v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' ; '))
   await p.close()
 }

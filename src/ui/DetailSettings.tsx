@@ -1,6 +1,6 @@
-import { getYearData, man, pct, SPECIAL_CODE, specialAmount, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
+import { getYearData, man, pct, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
 import { MoneyInput, NumberInput, Segmented, Select, YesNo } from './fields'
-import { currentMonthIndex, monthOptions, reanchor } from './util'
+import { currentMonthIndex, monthOptions, reanchor, specialOptions } from './util'
 import { Disclosure } from './layout'
 import { WorkPeriodFields } from './WorkPeriod'
 import { BonusTable, FamilyHelper, MonthlyGrid, OtherPayGrid } from './SettingsParts'
@@ -49,17 +49,7 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
           label="특수업무 수당"
           value={input.specialAllowance}
           onChange={(v) => set({ specialAllowance: v })}
-          options={[
-            { value: 'none', label: '해당 없음' },
-            ...(['special', 'health', 'nutrition', 'counselor', 'librarian'] as const).map((k) => ({
-              value: k,
-              label: `${yd.allowance_codes.special_teacher[SPECIAL_CODE[k]].name} (${man(specialAmount(k, 0, yd))} 원)`,
-            })),
-            {
-              value: 'practical',
-              label: `실과 수당 (호봉별 ${man(Math.min(...yd.allowance_codes.special_teacher_grade6_by_grade.map((t) => t.amount)))}~${man(Math.max(...yd.allowance_codes.special_teacher_grade6_by_grade.map((t) => t.amount)))} 원)`,
-            },
-          ]}
+          options={specialOptions(yd)}
         />
         <YesNo label="원로교사수당 대상인가요?" hint={`교육경력 30년 이상이고 만 55세 생일이 지난 다음 달부터 월 ${man(yd.allowances.senior_teacher)} 원`} value={input.seniorTeacher} onChange={(v) => set({ seniorTeacher: v })} />
         <MoneyInput label="월 보전·직책수당" hint="해당되는 분만 입력" value={input.positionSupplement} onChange={(v) => set({ positionSupplement: v })} />

@@ -18,6 +18,7 @@ import {
   performanceBonus,
   simplifiedTax,
   childTaxDeduction,
+  withRaiseRate,
   type YearData,
 } from './data'
 import { round, roundDown, sum, xl } from './round'
@@ -100,8 +101,13 @@ export function validateInput(input: SalaryInput): CalcWarning[] {
   // 성과상여금이 실제로 계산되는 경우(지급월이 발령 달 이후)에만 알린다
   if (input.bonusGrade && input.bonusMonth !== null && input.workStart > `${input.year}-01-01` && input.workStart <= y1 && Number(input.workStart.slice(5, 7)) <= input.bonusMonth)
     w.push({ code: 'bonus-midyear', message: '올해 중간에 발령받았다면 전년도 근무 기간에 따라 성과상여금이 없거나 줄 수 있습니다. 성과상여금 설정을 확인해 주세요' })
+  const official = getYearData(input.year).raise_rate
+  if (input.raiseRate !== null && input.raiseRate !== official)
+    w.push({ code: 'raise-rate', message: `보수인상률을 ${pctText(input.raiseRate)}로 바꿔 계산했습니다(${input.year}년 고시 ${pctText(official)}). 13호봉 이상 본봉과 초과근무 단가가 달라집니다` })
   return w
 }
+
+const pctText = (x: number) => `${Math.round(x * 10000) / 100}%`
 
 /** 정근수당 지급률 (재직년수별, data allowances.longevity_rate_by_years) */
 export function longevityRate(y: number, d: YearData = getYearData(CURRENT_YEAR)): number {
@@ -188,12 +194,17 @@ export function monthlyYearsStandard(input: SalaryInput): Monthly {
   return zeros().map((_, i) => input.years + (input.stepMonth !== null && i + 1 >= input.stepMonth ? 1 : 0))
 }
 
+/** 입력에 맞는 기준 데이터 (보수인상률을 직접 넣었으면 본봉·초과근무 단가를 다시 계산) */
+export function dataFor(input: SalaryInput, d: YearData = getYearData(input.year)): YearData {
+  return withRaiseRate(d, input.raiseRate)
+}
+
 export function calculateCompat(input: SalaryInput, d: YearData = getYearData(input.year)): SalaryResult {
-  return calculateCore(input, d, true)
+  return calculateCore(input, dataFor(input, d), true)
 }
 
 export function calculateStandard(input: SalaryInput, d: YearData = getYearData(input.year)): SalaryResult {
-  return calculateCore(input, d, false)
+  return calculateCore(input, dataFor(input, d), false)
 }
 
 /**

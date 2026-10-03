@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react'
 import { DEDUCTION_ITEMS, PAY_ITEMS, deductionLabel, gradeLabel, num, payLabel, type SalaryResult } from '../calc'
 
-export function MonthTable({ r, selected, onSelect }: { r: SalaryResult; selected: number; onSelect: (i: number) => void }) {
+/** inputRows: 엑셀처럼 화면에서 표 안에 넣는 입력 줄(출근일수·초과근무·기타) */
+export function MonthTable({ r, selected, onSelect, inputRows }: { r: SalaryResult; selected: number; onSelect: (i: number) => void; inputRows?: ReactNode }) {
   const payRows = PAY_ITEMS.filter((k) => r.pay[k].months.some((v) => v !== 0))
   const dedRows = DEDUCTION_ITEMS.filter((k) => r.deductions[k].months.some((v) => v !== 0))
   const cell = (v: number) => (v ? num(v) : '')
@@ -39,6 +41,7 @@ export function MonthTable({ r, selected, onSelect }: { r: SalaryResult; selecte
             ))}
             <td />
           </tr>
+          {inputRows}
           {payRows.map((k) => (
             <tr key={k} className="border-t border-line">
               <th scope="row" className="sticky-col whitespace-nowrap px-3 py-1.5 text-left font-normal text-ink">
