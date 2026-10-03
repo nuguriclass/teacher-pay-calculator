@@ -156,7 +156,7 @@ export default function App() {
         </p>
       </header>
       <nav aria-label="바로 가기" className="no-print sticky top-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
-        <span aria-hidden="true" className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-lg text-ink-soft sm:hidden">
+        <span aria-hidden="true" className="pointer-events-none absolute right-1 top-1/2 z-10 -translate-y-1/2 text-lg text-ink-soft sm:hidden">
           ›
         </span>
         <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 py-1 text-sm [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:px-5 sm:[mask-image:none]">
