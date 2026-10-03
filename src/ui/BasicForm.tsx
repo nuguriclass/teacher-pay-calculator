@@ -25,10 +25,10 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
   // 1정 반영으로 50을 넘는 등 목록 밖 값도 지금 값으로는 보여 준다
   if (!grades.includes(curGrade) && Number.isFinite(curGrade)) grades.push(curGrade)
 
-  // 지금 값을 고르면 그 값이 나오는 1월 값을 찾아 넣는다. 올해 승급으로는 나올 수 없는 값이면 승급월을 '올해는 오르지 않음'으로
-  // 안내는 그 결과 입력값과 묶어 둔다: 입력이 다른 경로로 바뀌면(처음부터, 공유 링크, 다른 칸) 저절로 사라진다
+  // 지금 값을 고르면 그 값이 나오는 1월 값을 찾아 넣는다. 올해 승급으로는 나올 수 없는 값이면 승급월을 '올해는 오르지 않음'으로.
+  // 그때 띄우는 안내는 호봉·승급 달·1정 달과 묶어 둔다: 이 값들이 다른 경로로 바뀌면(처음부터, 공유 링크) 저절로 사라지고,
+  // 경력만 고쳐서는 사라지지 않는다
   const [note, setNote] = useState<{ for: string; text: string } | null>(null)
-  // 안내는 승급 달·1정 달·호봉이 그대로인 동안 남는다 (경력만 고쳐도 사라지지 않게)
   const keyOf = (x: SalaryInput) => `${x.grade}|${x.stepMonth}|${x.cert1Month}`
   const stepNote = note && note.for === keyOf(input) ? note.text : null
   const setCurrent = (target: { grade?: number; years?: number }) => {
@@ -51,11 +51,17 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
   const setStep = (m: number | null) => {
     const patch = reanchor(input, { stepMonth: m }, cur, mode)
     const next = { ...input, ...patch }
-    // 지금 호봉을 지킬 수 없는 승급 달(예: 지금 8호봉인데 이미 승급했다고 고름)이면 바꾸지 않고 알린다
-    if (monthlyGrades(next)[cur] !== curGrade) {
+    // 지금 호봉·경력을 지킬 수 없는 승급 달(예: 지금 8호봉·0년인데 이미 승급했다고 고름)이면 바꾸지 않고 알린다
+    const gradeKept = monthlyGrades(next)[cur] === curGrade
+    if (!gradeKept || yearsFor(next, mode)[cur] !== curYears) {
       setNote({
         for: keyOf(input),
-        text: `지금 ${curGrade}호봉이면 ${m}월 승급을 넣을 수 없습니다(1월 호봉이 ${MIN_GRADE}호봉보다 낮아짐). 올해 임용됐다면 "올해는 오르지 않음"이 맞습니다`,
+        text:
+          m === null
+            ? '지금 호봉·경력을 그대로 두고는 바꿀 수 없습니다. 호봉이나 경력을 먼저 고쳐 주세요'
+            : !gradeKept && curGrade <= MIN_GRADE
+              ? `지금 ${curGrade}호봉이면 올해 ${m}월에 승급했을 수 없습니다. 올해 임용됐다면 "올해는 오르지 않음"이 맞습니다`
+              : `지금 ${gradeKept ? `경력 ${curYears}년` : `${curGrade}호봉`}과 ${m}월 승급이 맞지 않아 바꾸지 않았습니다. 호봉·경력을 먼저 확인해 주세요`,
       })
       return
     }

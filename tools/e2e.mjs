@@ -88,7 +88,7 @@ ok(await p.getByText('날짜를 고치면 계산됩니다').isVisible(), '날짜
 await p.getByRole('button', { name: '처음부터' }).click()
 await p.getByLabel(/호봉$/).first().selectOption('8')
 await p.getByLabel('올해 호봉이 오르는(오른) 달').selectOption('9')
-ok((await p.getByLabel(/호봉$/).first().inputValue()) === '8' && (await p.locator('#basic [role=status]').innerText()).includes('넣을 수 없습니다'), '지킬 수 없는 승급 달은 막고 안내')
+ok((await p.getByLabel(/호봉$/).first().inputValue()) === '8' && (await p.locator('#basic [role=status]').innerText()).includes('수 없습니다'), '지킬 수 없는 승급 달은 막고 안내')
 
 // 다른 계산 방식으로 바로 보기
 await p.getByRole('button', { name: '처음부터' }).click()
