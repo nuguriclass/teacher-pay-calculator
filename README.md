@@ -11,7 +11,7 @@
 - 데이터(본봉·기여금표·간이세액표 7,418칸)가 엑셀 원본과 같음 (`tools/check_data_vs_excel.py`)
 - '실제 방식' 결과 고정(스냅숏) 36건 — 규칙을 바꾸면 무엇이 바뀌었는지 테스트가 보여 줌
 - 무결성 테스트: 8~50호봉 × 4개 직위 × 2개 계산 방식에서 NaN·음수 없음, 호봉 단조성, 공유 링크 왕복 등
-- 타입 검사·린트·프로덕션 빌드 통과 (`npm run verify`)
+- 타입 검사·린트·프로덕션 빌드 통과 (`npm run verify`, GitHub 배포 때도 같은 검사)
 - 실제 브라우저 동작 점검 22항목 통과 (`tools/e2e.mjs`)
 
 ## 처음 실행 (내 컴퓨터에서 보기)
@@ -27,7 +27,7 @@ npm run dev        # http://localhost:5173 에서 열림
 
 ```bash
 npm test           # 엑셀 1원 일치 + 무결성 테스트
-npm run verify     # 테스트 + 타입 검사 + 빌드를 한 번에
+npm run verify     # 테스트 + 타입 검사 + 린트 + 빌드를 한 번에 (배포 전 검사와 같음)
 npm run build      # dist/ 폴더에 배포용 파일 생성
 npm run preview    # 빌드 결과를 http://localhost:4173 에서 확인
 ```
