@@ -8,6 +8,7 @@ import { decodeShare, encodeShare, sanitize } from '../src/ui/persist'
 import { AVAILABLE_YEARS, getYearData, missingPaths, overtimeUnitFormula } from '../src/calc/data'
 import { SITE } from '../src/ui/site'
 import fixtures from '../src/verify/excel_fixtures.json'
+import randomFixtures from './fixtures/excel_random.json'
 
 const TYPES: TeacherType[] = ['regular', 'fixedTerm', 'vicePrincipal', 'principal']
 const MODES: CalcMode[] = ['compat', 'standard']
@@ -330,6 +331,7 @@ describe('기준 데이터 파일', () => {
   })
   it('화면에 적힌 엑셀 검증 조건 수가 정답지와 같다', () => {
     expect(fixtures.length).toBe(SITE.fixtureCount)
+    expect(randomFixtures.length).toBe(SITE.randomFixtureCount)
   })
   it('모든 연도 × 직위 × 방식에서 기본값 계산이 된다', () => {
     for (const y of AVAILABLE_YEARS)

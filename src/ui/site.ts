@@ -6,4 +6,6 @@ export const SITE = {
   version: '0.1.0',
   /** src/verify/excel_fixtures.json의 조건 수 (tests/integrity.test.ts가 실제 개수와 같은지 확인) */
   fixtureCount: 36,
+  /** tests/fixtures/excel_random.json의 무작위 대조 조건 수 (화면 안내용, 테스트가 실제 개수와 비교) */
+  randomFixtureCount: 133,
 }

@@ -12,7 +12,7 @@ export function About() {
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
               교사들이 써 온 엑셀 파일 「{SITE.sourceWorkbook}」의 계산 방식과 호봉표·수당 단가를 그대로 옮겼습니다. 엑셀 파일에 {SITE.fixtureCount}가지 조건을 넣어 계산한 값(LibreOffice로 재계산, 기본 설정은 엑셀에 저장된 값 497개와 일치 확인)과
-              이 사이트 결과가 모든 항목에서 1원까지 같은지 자동으로 검사합니다.
+              이 사이트 결과가 모든 항목에서 1원까지 같은지 자동으로 검사합니다. 개발 중에는 무작위로 만든 조건 {SITE.randomFixtureCount}가지도 엑셀 파일로 계산해 대조했습니다.
             </li>
             <li>
               {d.year}년 봉급 인상률 {Math.round(d.raise_rate * 1000) / 10}%(9~12호봉은 추가 인상)는 엑셀 값이며, 9·10·15·20·21·25·29·30·35·40호봉 본봉이 공개된 {d.year} 호봉표와 같은지 확인했습니다. 41~50호봉은
