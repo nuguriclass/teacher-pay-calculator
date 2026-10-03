@@ -38,6 +38,8 @@ tests/         Vitest — 검증자 (구현자와 다른 세션)
   standard-snapshot.test.ts  실제 방식 결과 고정 (__snapshots__/). 의도한 규칙 변경이면 `npx vitest run -u`
   integrity.test.ts          전 호봉·직위·방식 무결성, 저장·공유 왕복, 데이터 파일 모양
   ui-logic.test.ts           '지금 호봉' 변환 등 화면 도우미
+  excel-random.test.ts       무작위 입력 엑셀 대조 (fixtures/excel_random.json, 화면에는 안 실림)
+  fuzz.test.ts               망가진 저장값 무작위 500건
 src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)          — UI/UX 담당
   util.ts      '지금 호봉'↔'1월 호봉' 변환(setCurrentValues), 보통 달 실수령 등 화면용 도우미
   useSalaryState.ts  입력·계산 방식 상태와 저장·공유 링크 규칙 (App.tsx는 화면 배치만)
@@ -46,7 +48,7 @@ src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)     
   persist.ts   공유 링크(#s=)·브라우저 저장·값 범위 점검
 tools/         make_samples.py·random_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 22항목), a11y.mjs(axe),
                new-year.mjs·new-year.md(새해 데이터), check_data_vs_excel.py(데이터 ↔ 엑셀 칸 대조), og.html(미리보기 그림 원본)
-docs/          beta.md(동료 베타 검증 계획), 배포-따라하기.md(비개발자용)
+docs/          beta.md·beta-기록표.csv(동료 베타 검증), 배포-따라하기.md(비개발자용), 검토-요약.md(관리자용 상태·결정 필요 질문)
 docs/rules/    계산규칙.md — 엑셀 규칙·특이점·월별 실제 방식 근거         — 정책 리서처
 LOOP.md        자율 개선 루프 상태판·결정 로그
 ```
