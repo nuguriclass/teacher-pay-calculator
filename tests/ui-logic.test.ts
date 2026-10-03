@@ -1,7 +1,7 @@
 /** 화면의 '지금 호봉' 변환 등 순수 함수 검사 */
 import { describe, expect, it } from 'vitest'
 import { calculate, defaultInput, monthlyGrades, type SalaryInput } from '../src/calc'
-import { janGradeFor, janYearsFor, reachableGrades, reanchor, yearsFor } from '../src/ui/util'
+import { janGradeFor, janYearsFor, reachableGrades, reanchor, setCurrentValues, yearsFor } from '../src/ui/util'
 
 const variants: Partial<SalaryInput>[] = [
   { stepMonth: 3 },
@@ -69,4 +69,30 @@ describe('3차 검토 반영: 실제 방식 세부', () => {
     expect(r.pay.holidayBonus.months[8]).toBeGreaterThan(0)
     expect(r.deductions.incomeTax.months[8]).toBeGreaterThan(r.deductions.incomeTax.months[9])
   })
+})
+
+describe('지금 호봉·경력 입력 (올해 임용 등)', () => {
+  const base = { ...defaultInput(2026), stepMonth: 3 }
+  for (const mode of ['compat', 'standard'] as const) {
+    it(`${mode}: 3월 승급 뒤 10월에 경력 0년을 넣으면 '올해는 오르지 않음'으로 맞춘다`, () => {
+      const r = setCurrentValues(base, 9, mode, { years: 0 })!
+      expect(r.stepCleared).toBe(true)
+      const next = { ...base, ...r.patch }
+      expect(yearsFor(next, mode)[9]).toBe(0)
+      expect(monthlyGrades(next)[9]).toBe(monthlyGrades(base)[9])
+    })
+    it(`${mode}: 10월에 8호봉을 고를 수 있다`, () => {
+      const r = setCurrentValues(base, 9, mode, { grade: 8 })!
+      expect(r.stepCleared).toBe(true)
+      expect(monthlyGrades({ ...base, ...r.patch })[9]).toBe(8)
+    })
+    it(`${mode}: 가능한 값은 승급월을 건드리지 않는다`, () => {
+      const r = setCurrentValues(base, 9, mode, { grade: 25, years: 12 })!
+      expect(r.stepCleared).toBe(false)
+      const next = { ...base, ...r.patch }
+      expect(next.stepMonth).toBe(3)
+      expect(monthlyGrades(next)[9]).toBe(25)
+      expect(yearsFor(next, mode)[9]).toBe(12)
+    })
+  }
 })

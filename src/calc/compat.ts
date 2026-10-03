@@ -97,7 +97,8 @@ export function validateInput(input: SalaryInput): CalcWarning[] {
     w.push({ code: 'step-cert1', message: `정기승급과 1정 호봉 반영이 같은 달(${input.stepMonth}월)이면 그 달 호봉이 2 오릅니다. 맞는지 확인해 주세요` })
   if (input.years > input.grade + 5) w.push({ code: 'years-grade', message: '재직년수가 호봉에 비해 많습니다. 1월 1일 기준 값인지 확인해 주세요' })
   if (input.bonusGrade && input.bonusMonth === null) w.push({ code: 'bonus-month', message: '성과상여금 등급은 골랐지만 지급되는 달이 없어 계산에 넣지 않았습니다' })
-  if (input.bonusGrade && input.workStart > `${input.year}-01-01` && input.workStart <= y1)
+  // 성과상여금이 실제로 계산되는 경우(지급월이 발령 달 이후)에만 알린다
+  if (input.bonusGrade && input.bonusMonth !== null && input.workStart > `${input.year}-01-01` && input.workStart <= y1 && Number(input.workStart.slice(5, 7)) <= input.bonusMonth)
     w.push({ code: 'bonus-midyear', message: '올해 중간에 발령받았다면 전년도 근무 기간에 따라 성과상여금이 없거나 줄 수 있습니다. 성과상여금 설정을 확인해 주세요' })
   return w
 }

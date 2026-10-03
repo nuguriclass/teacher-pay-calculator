@@ -50,7 +50,8 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
               <g
                 key={i}
                 role="button"
-                tabIndex={0}
+                tabIndex={active ? 0 : -1}
+                data-bar={i}
                 aria-label={`${i + 1}월 실수령 ${won(v)}${special ? `, ${why.join('·')} 포함` : ''}. 눌러서 명세서 보기`}
                 aria-pressed={active}
                 className="cursor-pointer outline-none"
@@ -59,8 +60,15 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
                     onSelect(i)
-                  } else if (e.key === 'ArrowRight') onSelect(Math.min(11, i + 1))
-                  else if (e.key === 'ArrowLeft') onSelect(Math.max(0, i - 1))
+                    return
+                  }
+                  const to = e.key === 'ArrowRight' ? Math.min(11, i + 1) : e.key === 'ArrowLeft' ? Math.max(0, i - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 11 : -1
+                  if (to < 0) return
+                  e.preventDefault()
+                  onSelect(to)
+                  // 한 번의 Tab으로 들어와 화살표로 달을 옮긴다 (막대 12개를 Tab으로 지나가지 않게)
+                  const svg = e.currentTarget.ownerSVGElement
+                  requestAnimationFrame(() => (svg?.querySelector(`[data-bar="${to}"]`) as SVGElement | null)?.focus())
                 }}
                 onMouseEnter={() => setHover(i)}
                 onMouseLeave={() => setHover(null)}
@@ -96,7 +104,17 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
         <span className="font-semibold text-ink">{show + 1}월</span>{' '}
         <span className="tabular text-ink">실수령 {won(net[show])}</span>
         <span className="tabular text-ink-soft"> · 세전 {won(r.grossPay.months[show])}</span>
-        {monthHighlights(r, show).length ? <span className="text-accent"> · {monthHighlights(r, show).join('·')} 포함</span> : null}
+        {monthHighlights(r, show).length ? <span className="text-accent"> · {monthHighlights(r, show).join('·')} 포함</span> : null}{' '}
+        <a
+          href="#payslip-anchor"
+          onClick={(e) => {
+            e.preventDefault()
+            document.getElementById('payslip-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }}
+          className="no-print whitespace-nowrap font-medium text-accent underline underline-offset-4"
+        >
+          명세서 보기 ↓
+        </a>
       </div>
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
         <span className="inline-flex items-center gap-1.5">
@@ -105,7 +123,7 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block w-4 border-t border-dashed border-ink-soft" /> 월평균 {man(r.averageNetPay)}
         </span>
-        <span>막대를 누르면 그 달 명세서를 봅니다</span>
+        <span>막대를 누르면(또는 ← → 키) 그 달을 고릅니다</span>
       </figcaption>
     </figure>
   )

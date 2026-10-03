@@ -1,13 +1,28 @@
 import { useId, useState, type ReactNode } from 'react'
 
-export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
+/** 입력칸이 도움말·오류 문구를 화면낭독기로 읽히도록 연결할 id 목록 */
+function describedBy(id: string, hint?: ReactNode, error?: ReactNode): string | undefined {
+  const ids = [hint ? `${id}-hint` : '', error ? `${id}-err` : ''].filter(Boolean)
+  return ids.length ? ids.join(' ') : undefined
+}
+
+export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: ReactNode; error?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={htmlFor} className="text-sm font-medium text-ink">
         {label}
       </label>
       {children}
-      {hint ? <p className="text-xs leading-relaxed text-ink-soft">{hint}</p> : null}
+      {error ? (
+        <p id={htmlFor ? `${htmlFor}-err` : undefined} role="alert" className="text-sm font-medium text-bad">
+          {error}
+        </p>
+      ) : null}
+      {hint ? (
+        <p id={htmlFor ? `${htmlFor}-hint` : undefined} className="text-xs leading-relaxed text-ink-soft">
+          {hint}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -33,6 +48,7 @@ export function Select<T extends string | number>({
     <Field label={label} hint={hint} htmlFor={id}>
       <select
         id={id}
+        aria-describedby={describedBy(id, hint)}
         className={inputCls}
         value={String(value)}
         onChange={(e) => {
@@ -85,6 +101,7 @@ export function NumberInput({
       <div className="relative">
         <input
           id={id}
+          aria-describedby={describedBy(id, hint)}
           type="text"
           inputMode="numeric"
           autoComplete="off"
@@ -92,7 +109,8 @@ export function NumberInput({
           value={text}
           onFocus={() => setDraft(String(value))}
           onChange={(e) => {
-            const raw = e.target.value.replace(/[^0-9]/g, '')
+            // 소수점 아래는 버린다 ('3.5' → 3, '35'가 되지 않게)
+            const raw = e.target.value.split(/[.,]/)[0].replace(/[^0-9]/g, '')
             setDraft(raw)
             const n = Number(raw)
             if (raw !== '' && n >= min && (max === undefined || n <= max)) onChange(n)
@@ -105,11 +123,37 @@ export function NumberInput({
   )
 }
 
-export function DateInput({ label, hint, value, onChange, min, max }: { label: string; hint?: ReactNode; value: string; onChange: (v: string) => void; min?: string; max?: string }) {
+export function DateInput({
+  label,
+  hint,
+  error,
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  label: string
+  hint?: ReactNode
+  error?: ReactNode
+  value: string
+  onChange: (v: string) => void
+  min?: string
+  max?: string
+}) {
   const id = useId()
   return (
-    <Field label={label} hint={hint} htmlFor={id}>
-      <input id={id} type="date" className={inputCls} value={value} min={min} max={max} onChange={(e) => e.target.value && onChange(e.target.value)} />
+    <Field label={label} hint={hint} error={error} htmlFor={id}>
+      <input
+        id={id}
+        type="date"
+        aria-describedby={describedBy(id, hint, error)}
+        aria-invalid={error ? true : undefined}
+        className={`${inputCls} ${error ? 'border-bad' : ''}`}
+        value={value}
+        min={min}
+        max={max}
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+      />
     </Field>
   )
 }
@@ -129,7 +173,7 @@ export function Segmented<T extends string | number | boolean>({
 }) {
   const id = useId()
   return (
-    <div className="flex flex-col gap-1.5" role="radiogroup" aria-labelledby={id}>
+    <div className="flex flex-col gap-1.5" role="radiogroup" aria-labelledby={id} aria-describedby={hint ? `${id}-hint` : undefined}>
       <span id={id} className="text-sm font-medium text-ink">
         {label}
       </span>
@@ -162,7 +206,7 @@ export function Segmented<T extends string | number | boolean>({
           )
         })}
       </div>
-      {hint ? <p className="text-xs leading-relaxed text-ink-soft">{hint}</p> : null}
+      {hint ? <p id={`${id}-hint`} className="text-xs leading-relaxed text-ink-soft">{hint}</p> : null}
     </div>
   )
 }
@@ -191,6 +235,7 @@ export function MoneyInput({ label, hint, value, onChange, max = 100000000 }: { 
       <div className="relative">
         <input
           id={id}
+          aria-describedby={describedBy(id, hint)}
           type="text"
           inputMode="numeric"
           autoComplete="off"

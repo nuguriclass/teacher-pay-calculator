@@ -58,12 +58,13 @@ export function SlipMatch({ r, month, input, mode, set, onMode }: { r: SalaryRes
       ) : canImprove ? (
         <div className="rounded-xl bg-accent-soft p-4 text-sm">
           <p className="text-ink">
-            소득세 공제가족 <strong>{best.taxDependents}명</strong>, 8~20세 자녀 <strong>{best.taxChildren}명</strong>, 징수 비율 <strong>{pct(best.taxRate)}</strong>로 바꾸면 {month + 1}월 소득세가 {won(best.tax)}
+            실제로 소득세 공제가족이 <strong>{best.taxDependents}명</strong>(본인 포함), 8~20세 자녀가 <strong>{best.taxChildren}명</strong>, 징수 비율이 <strong>{pct(best.taxRate)}</strong>라면 {month + 1}월 소득세가 {won(best.tax)}
             {best.diff === 0 ? '으로 명세서와 같아집니다.' : `(차이 ${won(Math.abs(best.diff))})이 됩니다.`}
           </p>
+          <p className="mt-1 text-xs text-ink-soft">숫자를 맞추려고 실제와 다른 가족 수를 넣지는 마세요. 연말정산 때 내 실제 공제와 달라집니다.</p>
           <div className="mt-3">
             <Button variant="primary" onClick={() => set({ taxDependents: best.taxDependents, taxChildren: best.taxChildren, taxRate: best.taxRate })}>
-              이 설정 적용
+              내 상황이 맞아요, 적용
             </Button>
           </div>
         </div>

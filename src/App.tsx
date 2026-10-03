@@ -45,6 +45,8 @@ export default function App() {
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
   // 공유 링크로 들어온 경우: 내 저장값을 덮어쓰지 않고 보기만 한다 (수정하거나 '내 것으로'를 누르면 저장)
   const [linkView, setLinkView] = useState(init.fromLink)
+  // 이 기기에 저장된 내 입력이 있는지 (처음 온 동료에게는 '내 입력으로 돌아가기'를 보이지 않는다)
+  const [hasMine] = useState(() => loadLocal() !== null)
 
   const result = useMemo(() => calculate(input, mode), [input, mode])
   const set = useCallback((patch: Partial<SalaryInput>) => {
@@ -154,6 +156,9 @@ export default function App() {
         </p>
       </header>
       <nav aria-label="바로 가기" className="no-print sticky top-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
+        <span aria-hidden="true" className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-lg text-ink-soft sm:hidden">
+          ›
+        </span>
         <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 py-1 text-sm [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:px-5 sm:[mask-image:none]">
           {[
             ['basic', '내 조건'],
@@ -161,8 +166,8 @@ export default function App() {
             ['settings', '자세히'],
             ['payslip-anchor', '월 명세서'],
             ['table', '12개월 표'],
-            ['compare', '비교'],
-            ['verify', '검증'],
+            ['compare', '이렇게 바뀌면'],
+            ['verify', '정확도'],
           ].map(([id, label]) => (
             <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="inline-flex min-h-10 shrink-0 items-center rounded-full px-3 text-ink-soft hover:bg-sunken hover:text-ink">
               {label}
@@ -174,9 +179,9 @@ export default function App() {
       {linkView ? (
         <div className="no-print mx-auto mt-4 max-w-5xl px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent-soft p-3 text-sm text-ink">
-            <span>공유받은 조건으로 보고 있습니다. 내 입력은 그대로 보관되어 있습니다.</span>
+            <span>{hasMine ? '공유받은 조건으로 보고 있습니다. 내 입력은 그대로 보관되어 있습니다.' : '동료가 보낸 조건으로 계산한 결과입니다. 내 호봉으로 바꿔 보려면 아래 값을 고치세요.'}</span>
             <span className="flex gap-2">
-              <Button onClick={backToMine}>내 입력으로 돌아가기</Button>
+              {hasMine ? <Button onClick={backToMine}>내 입력으로 돌아가기</Button> : null}
               <Button variant="primary" onClick={() => setLinkView(false)}>
                 이 조건을 내 것으로
               </Button>
@@ -196,7 +201,7 @@ export default function App() {
         </Card>
 
         <Card id="summary" title={`${input.year}년 내 월급 한눈에`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '실제 방식으로 계산 (참고값)'}>
-          <Summary r={result} />
+          <Summary r={result} onMode={setMode} />
           {result.warnings.length ? (
             <ul className="mt-4 space-y-1 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm text-ink" role="status">
               {result.warnings.map((w, i) => (

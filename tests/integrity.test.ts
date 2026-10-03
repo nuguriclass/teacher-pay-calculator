@@ -160,6 +160,8 @@ describe('입력 점검 안내', () => {
     expect(codes({ workEnd: '2027-02-28' })).toContain('date-year')
     expect(codes({ stepMonth: 3, cert1Month: 3 })).toContain('step-cert1')
     expect(codes({ bonusMonth: null })).toContain('bonus-month')
+    expect(codes({ workStart: '2026-03-02', bonusMonth: 4 })).toContain('bonus-midyear')
+    expect(codes({ workStart: '2026-09-01', bonusMonth: 4 })).not.toContain('bonus-midyear')
   })
 })
 

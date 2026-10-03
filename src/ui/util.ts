@@ -64,3 +64,36 @@ export function reanchor(input: SalaryInput, patch: Partial<SalaryInput>, cur: n
   const y0 = janYearsFor(withG, cur, curYears, mode)
   return { ...patch, grade: withG.grade, years: y0 ?? next.years }
 }
+
+/**
+ * '지금 호봉'·'지금 재직년수'를 바꾸는 값을 만든다 (1월 값으로 변환).
+ * 지금 승급월로는 나올 수 없는 값이면(예: 3월에 오른 뒤인데 지금 8호봉·0년 = 올해 임용) 승급월을 '올해는 오르지 않음'으로 바꿔 맞춘다.
+ * 그래도 안 되면 null.
+ */
+export function setCurrentValues(
+  input: SalaryInput,
+  cur: number,
+  mode: CalcMode,
+  target: { grade?: number; years?: number },
+): { patch: Partial<SalaryInput>; stepCleared: boolean } | null {
+  const tryWith = (base: SalaryInput): Partial<SalaryInput> | null => {
+    let next = base
+    if (target.grade !== undefined) {
+      const g0 = janGradeFor(next, cur, target.grade)
+      if (g0 === null) return null
+      next = { ...next, grade: g0 }
+    }
+    if (target.years !== undefined) {
+      const y0 = janYearsFor(next, cur, target.years, mode)
+      if (y0 === null) return null
+      next = { ...next, years: y0 }
+    }
+    return { grade: next.grade, years: next.years, stepMonth: next.stepMonth }
+  }
+  const direct = tryWith(input)
+  if (direct) return { patch: direct, stepCleared: false }
+  if (input.stepMonth === null) return null
+  const noStep = { ...input, ...reanchor(input, { stepMonth: null }, cur, mode) }
+  const p = tryWith(noStep)
+  return p ? { patch: p, stepCleared: true } : null
+}

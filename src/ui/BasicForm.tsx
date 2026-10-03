@@ -1,6 +1,8 @@
-import { getYearData, man, monthlyGrades, rate, type CalcMode, type SalaryInput, type TeacherType } from '../calc'
+import { getYearData, man, MAX_GRADE, MIN_GRADE, monthlyGrades, rate, type CalcMode, type SalaryInput, type TeacherType } from '../calc'
 import { Segmented, Select, YesNo, NumberInput } from './fields'
-import { currentMonthIndex, janGradeFor, janYearsFor, monthOptions, reachableGrades, reanchor, yearsFor } from './util'
+import { useState } from 'react'
+import { WorkPeriodFields } from './WorkPeriod'
+import { currentMonthIndex, monthOptions, reanchor, setCurrentValues, yearsFor } from './util'
 
 type Set = (patch: Partial<SalaryInput>) => void
 
@@ -17,18 +19,22 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
   const curGrade = monthlyGrades(input)[cur]
   const curYears = yearsFor(input, mode)[cur]
   const label = cur === 0 ? '1월 1일' : `지금(${cur + 1}월)`
-  const grades = reachableGrades(input, cur)
+  // 8~50호봉 모두 고를 수 있다 (올해 승급으로 나올 수 없는 값은 setCurrentValues가 승급월을 바꿔 맞춘다)
+  const grades = Array.from({ length: MAX_GRADE - MIN_GRADE + 1 }, (_, i) => MIN_GRADE + i)
 
-  // 지금 값을 고르면 그 값이 나오는 1월 값을 찾아 넣는다
-  const setCurrentGrade = (v: number) => {
-    const g0 = janGradeFor(input, cur, v)
-    if (g0 !== null) set({ grade: g0 })
+  // 지금 값을 고르면 그 값이 나오는 1월 값을 찾아 넣는다. 올해 승급으로는 나올 수 없는 값이면 승급월을 '올해는 오르지 않음'으로
+  const [stepNote, setStepNote] = useState(false)
+  const setCurrent = (target: { grade?: number; years?: number }) => {
+    const r = setCurrentValues(input, cur, mode, target)
+    if (r) {
+      set(r.patch)
+      setStepNote(r.stepCleared)
+    } else if (target.years !== undefined) set({ years: Math.max(0, input.years + (target.years - curYears)) })
   }
-  const setCurrentYears = (v: number) => {
-    const y0 = janYearsFor(input, cur, v, mode)
-    set({ years: y0 ?? Math.max(0, input.years + (v - curYears)) })
+  const setStep = (m: number | null) => {
+    setStepNote(false)
+    set(reanchor(input, { stepMonth: m }, cur, mode))
   }
-  const setStep = (m: number | null) => set(reanchor(input, { stepMonth: m }, cur, mode))
 
   return (
     <div className="grid gap-5 sm:grid-cols-2">
@@ -56,12 +62,16 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
         label={`${label} 호봉`}
         hint="급여명세서 맨 위나 나이스 인사기록에서 확인할 수 있습니다. 40호봉 다음은 근속가봉(월 81,000원)이 최대 10회 붙습니다"
         value={curGrade}
-        onChange={setCurrentGrade}
+        onChange={(v) => setCurrent({ grade: v })}
         options={grades.map(gradeOpt)}
       />
       <Select<number>
         label="올해 호봉이 오르는(오른) 달"
-        hint="해마다 정해진 달에 1호봉씩 오릅니다. 보통 3월에 발령받았다면 3월입니다"
+        hint={
+          stepNote
+            ? '입력하신 지금 호봉·경력에 맞추려고 "올해는 오르지 않음"으로 바꿨습니다(올해 임용 등). 다르면 다시 고르세요'
+            : '해마다 정해진 달에 1호봉씩 오릅니다. 보통 3월에 발령받았다면 3월입니다. 올해 처음 임용됐다면 "올해는 오르지 않음"'
+        }
         value={input.stepMonth ?? 0}
         onChange={(v) => setStep(v === 0 ? null : v)}
         options={[{ value: 0, label: '올해는 오르지 않음' }, ...monthOptions().filter((o) => o.value >= 2)]}
@@ -71,7 +81,7 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
         hint={
           <>
             정근수당·가산금 계산에 씁니다.{' '}
-            <button type="button" className="inline-flex min-h-8 items-center font-medium text-accent underline underline-offset-4" onClick={() => setCurrentYears(Math.max(0, curGrade - 9))}>
+            <button type="button" className="inline-flex min-h-8 items-center font-medium text-accent underline underline-offset-4" onClick={() => setCurrent({ years: Math.max(0, curGrade - 9) })}>
               모르면 호봉으로 어림잡기
             </button>
           </>
@@ -80,8 +90,14 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
         min={0}
         max={45}
         suffix="년"
-        onChange={(v) => setCurrentYears(Math.round(v))}
+        onChange={(v) => setCurrent({ years: Math.round(v) })}
       />
+      {input.teacherType === 'fixedTerm' ? (
+        <>
+          <p className="text-sm text-ink-soft sm:col-span-2">기간제는 계약 기간만 계산합니다. 올해 근무 기간을 넣어 주세요.</p>
+          <WorkPeriodFields input={input} set={set} />
+        </>
+      ) : null}
       {isTeacher ? (
         <>
           <YesNo label="담임을 맡고 계신가요?" hint={`담임수당 월 ${man(al.homeroom)} 원`} value={input.homeroom} onChange={(v) => set({ homeroom: v })} />

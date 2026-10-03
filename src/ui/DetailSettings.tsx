@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { defaultInput, familyAllowance, familyRuleText, getYearData, man, SPECIAL_CODE, specialAmount, performanceBonus, TEACHER_TYPE_LABEL, won, type BonusGrade, type CalcMode, type SalaryInput, type SpecialAllowanceKind } from '../calc'
-import { DateInput, MoneyInput, NumberInput, Segmented, Select, YesNo } from './fields'
+import { MoneyInput, NumberInput, Segmented, Select, YesNo } from './fields'
 import { currentMonthIndex, monthOptions, reanchor } from './util'
 import { Button, Disclosure } from './layout'
+import { WorkPeriodFields } from './WorkPeriod'
 
 type Set = (patch: Partial<SalaryInput>) => void
 
@@ -105,12 +106,7 @@ export function DetailSettings({ input, set, mode }: { input: SalaryInput; set: 
       </Disclosure>
 
       <Disclosure title="근무 기간" summary={input.workStart === `${year}-01-01` && input.workEnd === `${year}-12-31` ? '1년 내내' : `${md(input.workStart)}~${md(input.workEnd)}`}>
-        <DateInput label="발령일(임용·복직일)" hint="3월 2일에 첫 출근해도 발령일이 3월 1일이면 3월 1일. 1년 내내 근무했다면 그대로 두세요" value={input.workStart} min={`${year}-01-01`} max={`${year}-12-31`} onChange={(v) => {
-            // 발령 전 달의 출근일수는 0으로 (시간외 정액분이 생기지 않도록)
-            const startIdx = Number(v.slice(5, 7)) - 1
-            set({ workStart: v, attendance: input.attendance.map((a, i) => (i <= startIdx ? 0 : a)) })
-          }} />
-        <DateInput label="마지막 근무일(퇴직·휴직 전날)" hint="연말까지 근무한다면 그대로 두세요" value={input.workEnd} min={`${year}-01-01`} max={`${year}-12-31`} onChange={(v) => set({ workEnd: v })} />
+        <WorkPeriodFields input={input} set={set} />
       </Disclosure>
 
       {input.teacherType !== 'principal' ? (

@@ -47,8 +47,7 @@ export function ModePanel({ input, mode, onMode }: { input: SalaryInput; mode: C
                   {d.kind === 'pay' ? payLabel(d.item as PayItem, compat) : deductionLabel(d.item as DeductionItem, compat)} {d.kind === 'pay' ? '(지급)' : '(공제)'}
                 </span>
                 <span>
-                  {d.diff > 0 ? '+' : '−'}
-                  {won(Math.abs(d.diff))}
+                  실제 방식이 {won(Math.abs(d.diff))} {d.diff > 0 ? '많음' : '적음'}
                 </span>
               </li>
             ))}
