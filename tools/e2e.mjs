@@ -1,4 +1,4 @@
-// 화면 동작 점검(35항목): 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
+// 화면 동작 점검(40항목): 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
 import { chromium } from 'playwright'
 const URL = process.argv[2] || 'http://localhost:4173/'
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
@@ -76,6 +76,23 @@ await go(p, '한눈에')
 await p.getByRole('button', { name: /3월 실수령/ }).first().click()
 await p.getByRole('link', { name: /명세서 보기/ }).click()
 ok(await p.getByRole('heading', { name: '3월 급여명세서' }).isVisible(), '차트 막대를 누르고 명세서 보기로 그 달 명세서')
+
+// 명세서 탭: 항목을 누르면 설명, 보통 달과 다른 항목 배지, 내 명세서와 비교, 12개월 표 전환
+{
+  await go(p, '명세서')
+  await p.getByRole('button', { name: '1월', exact: true }).click()
+  ok(await p.getByText('이번 달만').first().isVisible(), '명세서: 보통 달에 없는 항목에 배지')
+  const row = p.getByRole('button', { name: /정근수당.*원/ }).first()
+  await row.click()
+  ok((await row.getAttribute('aria-expanded')) === 'true' && (await p.getByText(/본봉 × /).first().isVisible()), '명세서: 항목을 누르면 계산 방법이 펼쳐진다')
+  await p.getByLabel('내 명세서와 비교').check()
+  await p.getByLabel('내 명세서 지급 합계').fill('1')
+  ok(await p.getByText(/계산이 [\d,]+원 많음/).first().isVisible(), '명세서: 내 명세서 금액을 넣으면 차이를 보여 준다')
+  await p.getByRole('radio', { name: '12개월 표' }).click()
+  ok(await p.locator('#table').isVisible(), '명세서: 12개월 표로 바꿔 본다')
+  await p.getByRole('button', { name: '5월 명세서 보기' }).click()
+  ok(await p.getByRole('heading', { name: '5월 급여명세서' }).isVisible(), '명세서: 표의 월 이름을 누르면 그 달 명세서로')
+}
 
 // 차트: 한 번 Tab으로 들어와 화살표로 달 이동
 await go(p, '한눈에')

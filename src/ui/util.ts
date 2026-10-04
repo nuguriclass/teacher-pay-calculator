@@ -178,3 +178,13 @@ export function stepSummary(step: 1 | 2 | 3 | 4, input: SalaryInput): string {
   if (step === 3) return [input.bonusGrade && input.bonusMonth ? `성과급 ${input.bonusGrade} ${input.bonusMonth}월` : '성과급 없음', `설 ${input.seolMonth}월·추석 ${input.chuseokMonth}월`, input.workStart.endsWith('-01-01') && input.workEnd.endsWith('-12-31') ? '1년 내내' : `${md(input.workStart)}~${md(input.workEnd)}`].join(' · ')
   return [`공제가족 ${input.taxDependents}명`, input.taxChildren ? `자녀 ${input.taxChildren}명` : '', `징수 ${Math.round(input.taxRate * 100)}%`].filter(Boolean).join(' · ')
 }
+
+/** 보통 달(목돈 없는 만근 달) 하나의 위치. 명세서 탭에서 '보통 달과 다른 항목'을 찾을 때 쓴다. 없으면 -1 */
+export function typicalMonthIndex(r: SalaryResult): number {
+  const target = typicalNet(r)
+  const regular = r.netPay.months
+    .map((v, i) => ({ v, i }))
+    .filter(({ i }) => r.pay.base.months[i] > 0 && monthHighlights(r, i).length === 0 && r.workDays[i] >= r.fullDays[i])
+  if (!regular.length) return -1
+  return regular.reduce((best, x) => (Math.abs(x.v - target) < Math.abs(best.v - target) ? x : best)).i
+}

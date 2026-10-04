@@ -9,9 +9,9 @@ import { Segmented } from './ui/fields'
 import { useView, type InputView } from './ui/useView'
 import { MonthlyChart } from './ui/MonthlyChart'
 import { MonthTable } from './ui/MonthTable'
-import { MonthPicker, Payslip } from './ui/Payslip'
+import { MonthPicker } from './ui/Payslip'
+import { SlipView } from './ui/SlipView'
 import { Scenarios } from './ui/Scenarios'
-import { SlipMatch } from './ui/SlipMatch'
 import { Summary } from './ui/Summary'
 import { currentMonthIndex, nearestWorkedMonth } from './ui/util'
 import { FlowCard, Hero } from './ui/Hero'
@@ -44,11 +44,16 @@ export default function App() {
   const [tab, setTabState] = useState<TabId>(() => (isExample ? 'input' : 'glance'))
   const [dir, setDir] = useState<'right' | 'left'>('right')
   const [printAll, setPrintAll] = useState(false)
+  const [slipView, setSlipView] = useState<'month' | 'year'>('month')
   const setTab = (t: TabId) => {
     if (t === tab) return
     setDir(TAB_ORDER.indexOf(t) > TAB_ORDER.indexOf(tab) ? 'right' : 'left')
     setTabState(t)
     window.scrollTo({ top: 0 })
+  }
+  const openSlip = () => {
+    setSlipView('month')
+    setTab('slip')
   }
   const linkSeen = useRef(linkView)
   useEffect(() => {
@@ -125,7 +130,7 @@ export default function App() {
     <Card
       id="table"
       title={withInputs ? `${input.year}년 12개월 급여` : '12개월 전체 표'}
-      subtitle={withInputs ? '색칠된 줄은 달마다 직접 고르는 칸입니다. 옆으로 밀어서 보세요' : '월 이름을 누르면 위 명세서가 그 달로 바뀝니다. 옆으로 밀어서 보세요'}
+      subtitle={withInputs ? '색칠된 줄은 달마다 직접 고르는 칸입니다. 옆으로 밀어서 보세요' : '월 이름을 누르면 그 달 명세서로 넘어갑니다. 옆으로 밀어서 보세요'}
       className="print-break"
     >
       {datesInvalid ? (
@@ -137,7 +142,7 @@ export default function App() {
           selected={month}
           onSelect={(i) => {
             setMonth(i)
-            if (!withInputs) document.getElementById('payslip-anchor')?.scrollIntoView({ behavior: 'smooth' })
+            if (!withInputs) setSlipView('month')
           }}
         />
       )}
@@ -186,11 +191,11 @@ export default function App() {
       {datesInvalid ? null : (
         <>
           <Card id="chart" title="달마다 받는 돈" subtitle="막대를 누르면 그 달로 바뀝니다">
-            <MonthlyChart r={result} selected={month} onSelect={setMonth} onOpenSlip={() => setTab('slip')} />
+            <MonthlyChart r={result} selected={month} onSelect={setMonth} onOpenSlip={openSlip} />
           </Card>
           <div className="grid gap-5 lg:grid-cols-2">
             <Card title={`${month + 1}월에 들어오고 나가는 돈`}>
-              <FlowCard r={result} month={month} onOpenSlip={() => setTab('slip')} />
+              <FlowCard r={result} month={month} onOpenSlip={openSlip} />
             </Card>
             <Card id="summary" title={`${input.year}년 합계`}>
               <Summary r={result} />
@@ -201,27 +206,41 @@ export default function App() {
     </>
   )
 
-  const slipPanel = (
-    <>
-      <Card id="payslip-anchor" title={<span id="payslip-title" tabIndex={-1} className="outline-none">{`${month + 1}월 급여명세서`}</span>} subtitle="항목 아래 작은 글씨가 그 금액이 나온 이유입니다">
-        {datesInvalid ? (
-          datesNotice
-        ) : (
-          <>
-            <MonthPicker r={result} selected={month} onSelect={setMonth} />
-            <div key={month} className="mt-4 animate-pop">
-              <Payslip r={result} month={month} />
-            </div>
-          </>
-        )}
-        <details className={`no-print mt-5 ${ds.panel} px-4 ${datesInvalid ? 'hidden' : ''}`}>
-          <summary className="flex min-h-12 cursor-pointer items-center font-medium text-ink">내 명세서와 맞춰보기</summary>
-          <div className="pb-4">
-            <SlipMatch r={result} month={month} input={input} mode={mode} set={set} />
+  const monthSlip = (
+    <Card id="payslip-anchor" title={<span id="payslip-title" tabIndex={-1} className="outline-none">{`${month + 1}월 급여명세서`}</span>}>
+      {datesInvalid ? (
+        datesNotice
+      ) : (
+        <>
+          <MonthPicker r={result} selected={month} onSelect={setMonth} />
+          <div className="mt-5">
+            <SlipView r={result} month={month} input={input} mode={mode} set={set} />
           </div>
-        </details>
-      </Card>
+        </>
+      )}
+    </Card>
+  )
+  const slipPanel = printAll ? (
+    <>
+      {monthSlip}
       {tableCard(false)}
+    </>
+  ) : (
+    <>
+      <div className="no-print w-full max-w-xs">
+        <Segmented<'month' | 'year'>
+          label="보기"
+          value={slipView}
+          onChange={setSlipView}
+          options={[
+            { value: 'month', label: '한 달' },
+            { value: 'year', label: '12개월 표' },
+          ]}
+        />
+      </div>
+      <div key={slipView} className="animate-pop">
+        {slipView === 'month' ? monthSlip : tableCard(false)}
+      </div>
     </>
   )
 
