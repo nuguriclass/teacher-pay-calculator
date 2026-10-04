@@ -175,6 +175,7 @@ export function FutureCard({ input, r, d }: { input: SalaryInput; r: SalaryResul
   const [birth, setBirth] = useBirth(d.year)
   const [over, setOver] = useState<{ first?: number; after?: number }>({})
   const [infl, setInfl] = useState<number | null>(null)
+  const [allow, setAllow] = useState<number | null>(null)
   const [edit, setEdit] = useState(false)
   const [pick, setPick] = useState(1)
   const [month, setMonth] = useState(birth?.month ?? 3)
@@ -182,7 +183,8 @@ export function FutureCard({ input, r, d }: { input: SalaryInput; r: SalaryResul
   const retireYear = retire ? Number(retire.slice(0, 4)) : null
   const horizon = retireYear !== null ? retireYear - d.year : (p?.max_years ?? 10)
   const rates = useMemo(() => (p && horizon > 0 ? projectionRates(d, horizon, over) : []), [p, d, horizon, over])
-  const years = useMemo(() => projectSalary(input, d, rates, retire ?? undefined), [input, d, rates, retire])
+  const allowanceRate = allow ?? p?.allowance_rate ?? 0
+  const years = useMemo(() => projectSalary(input, d, rates, retire ?? undefined, allowanceRate), [input, d, rates, retire, allowanceRate])
   const inflation = infl ?? p?.inflation_rate ?? 0.02
   const points: Point[] = useMemo(() => {
     const now = typicalNet(r)
@@ -209,8 +211,9 @@ export function FutureCard({ input, r, d }: { input: SalaryInput; r: SalaryResul
   const sel = points[n] ?? points[0]
   const shown = useCountUp(sel.typical, sel.typical)
   const gain = sel.typical - points[0].typical
-  const sum = points.reduce((a, x) => a + x.total, 0)
-  const sumReal = points.reduce((a, x) => a + x.realTotal, 0)
+  // 합계는 내년부터(올해는 이미 대부분 받은 돈)
+  const sum = points.slice(1).reduce((a, x) => a + x.total, 0)
+  const sumReal = points.slice(1).reduce((a, x) => a + x.realTotal, 0)
   const sliderId = useId()
   if (!p) return null
 
@@ -298,7 +301,7 @@ export function FutureCard({ input, r, d }: { input: SalaryInput; r: SalaryResul
             </div>
             <div className="rounded-panel bg-sunken p-4">
               <p className="text-caption text-ink-soft">
-                올해부터 {retire ? '정년까지' : `${points[last].year}년까지`} 실수령 합계
+                내년부터 {retire ? '정년까지' : `${points[last].year}년까지`} 실수령 합계
               </p>
               <p className="tabular text-title font-semibold text-ink" data-testid="future-sum">
                 {bigWon(sum)}
@@ -359,16 +362,17 @@ export function FutureCard({ input, r, d }: { input: SalaryInput; r: SalaryResul
       <div className="rounded-panel border border-line p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-body-sm text-ink">
-            가정: <strong className="font-semibold">{thisYear + 1}년 {pctText(first)}</strong>, 그 뒤 <strong className="font-semibold">매년 {pctText(after)}</strong> 봉급 인상 · 해마다 호봉 1 승급 · 물가 {pctText(inflation)}
+            가정: <strong className="font-semibold">{thisYear + 1}년 {pctText(first)}</strong>, 그 뒤 <strong className="font-semibold">매년 {pctText(after)}</strong> 봉급 인상 · 수당 매년 {pctText(allowanceRate)} · 해마다 호봉 1 승급 · 물가 {pctText(inflation)}
           </p>
           <button type="button" className={`${ds.link} text-body-sm`} aria-expanded={edit} onClick={() => setEdit((x) => !x)}>
             {edit ? '닫기' : '가정 바꾸기'}
           </button>
         </div>
         {edit ? (
-          <div className="mt-3 grid animate-pop grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+          <div className="mt-3 grid animate-pop grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] sm:items-end">
             <RateField label={`${thisYear + 1}년 인상률`} value={first} onChange={(v) => setOver((o) => ({ ...o, first: v }))} />
             <RateField label="그 뒤 매년 인상률" value={after} onChange={(v) => setOver((o) => ({ ...o, after: v }))} />
+            <RateField label="수당 매년 인상률" value={allowanceRate} onChange={setAllow} />
             <RateField label="물가상승률" value={inflation} onChange={setInfl} />
             <button
               type="button"
@@ -376,6 +380,7 @@ export function FutureCard({ input, r, d }: { input: SalaryInput; r: SalaryResul
               onClick={() => {
                 setOver({})
                 setInfl(null)
+                setAllow(null)
               }}
             >
               기본값으로
@@ -383,8 +388,8 @@ export function FutureCard({ input, r, d }: { input: SalaryInput; r: SalaryResul
           </div>
         ) : null}
         <p className="mt-2 text-caption text-ink-soft">
-          {thisYear + 1}년 {pctText(p.raise_rates[String(thisYear + 1)] ?? p.default_rate)}는 정부 예산안(국회 확정 전), 그 뒤 {pctText(p.default_rate)}는 최근 5년 평균, 물가 {pctText(p.inflation_rate)}는 한국은행 물가안정목표입니다. 수당
-          정액·세율·보험료율은 올해 값 그대로이고 승진·휴직·퇴직수당·연금은 넣지 않은 예상값입니다.
+          {thisYear + 1}년 {pctText(p.raise_rates[String(thisYear + 1)] ?? p.default_rate)}는 정부 예산안(국회 확정 전), 그 뒤 {pctText(p.default_rate)}는 최근 5년 평균, 수당 {pctText(p.allowance_rate)}는 몇 년에 한 번 오르는 수당을 해마다 고르게 나눈 값, 물가 {pctText(p.inflation_rate)}는 한국은행 물가안정목표입니다. 세율·보험료율은 올해 값 그대로이고
+          승진·휴직·퇴직수당·연금은 넣지 않은 예상값입니다.
         </p>
       </div>
       {input.teacherType === 'fixedTerm' ? <Notice tone="warn">기간제는 해마다 같은 조건으로 재계약하고 호봉이 오른다고 가정한 값입니다.</Notice> : null}

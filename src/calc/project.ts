@@ -1,7 +1,8 @@
 /**
  * n년 뒤 월급 (앞으로 카드).
  * 해마다 ① 봉급표가 인상률만큼 오르고 ② 호봉이 승급월에 1 오르고 ③ 재직년수가 1 늘어난다고 보고,
- * 그해 12개월을 실제 방식으로 다시 계산한다. 수당 정액(급식비·교직수당 등)·세율·보험료율·간이세액표는 올해 값 그대로.
+ * 그해 12개월을 실제 방식으로 다시 계산한다. 수당 정액(급식비·교직수당·가족수당 등)은 수당 인상률(기본 매년 1.5%)로 오르고,
+ * 세율·보험료율·간이세액표·비과세 한도는 올해 값 그대로.
  * 성과상여금은 전년 보수 수준을 따라 함께 오른다고 본다(올해 금액 × 기준호봉 본봉 인상 비율).
  */
 import { calculateStandard, monthlyGrades } from './compat'
@@ -28,6 +29,46 @@ export function projectionRates(d: YearData, years: number, overrides: { first?:
     if (k > 0 && overrides.after !== undefined) return overrides.after
     return p.raise_rates[String(y)] ?? p.default_rate
   })
+}
+
+/** 정액 수당: 올해 금액 × 수당 배율, 1,000원 단위 반올림 */
+const scaleAmt = (v: number, af: number) => (af === 1 ? v : Math.round((v * af) / 1000) * 1000)
+
+/** 데이터 안의 정액 수당(교직·담임·보직·직위·수석·연구비(5년 미만)·정근 가산금·특수교사 등·가족수당 기준)을 배율만큼 올린다 */
+function scaleAllowances(d: YearData, af: number): YearData {
+  if (af === 1) return d
+  const A = d.allowances
+  const tiers = <T extends { amount: number }>(xs: T[]) => xs.map((t) => ({ ...t, amount: scaleAmt(t.amount, af) }))
+  const byKey = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, scaleAmt(v, af)]))
+  const fa = d.official.family_allowance
+  return {
+    ...d,
+    allowances: {
+      ...A,
+      teaching: scaleAmt(A.teaching, af),
+      homeroom: scaleAmt(A.homeroom, af),
+      department_head: scaleAmt(A.department_head, af),
+      vice_principal_position: scaleAmt(A.vice_principal_position, af),
+      principal_position: scaleAmt(A.principal_position, af),
+      senior_teacher: scaleAmt(A.senior_teacher, af),
+      research_under_5_years: scaleAmt(A.research_under_5_years, af),
+      longevity_addon_by_years: byKey(A.longevity_addon_by_years),
+      longevity_extra_addon: byKey(A.longevity_extra_addon),
+    },
+    allowance_codes: {
+      ...d.allowance_codes,
+      special_teacher: Object.fromEntries(
+        Object.entries(d.allowance_codes.special_teacher).map(([k, t]) => [k, t.amount == null ? t : { ...t, amount: scaleAmt(t.amount, af) }]),
+      ) as YearData['allowance_codes']['special_teacher'],
+      special_teacher_grade6_by_grade: tiers(d.allowance_codes.special_teacher_grade6_by_grade),
+    },
+    official: {
+      ...d.official,
+      longevity_addon: tiers(d.official.longevity_addon),
+      longevity_extra: tiers(d.official.longevity_extra),
+      family_allowance: { ...fa, spouse: scaleAmt(fa.spouse, af), child1: scaleAmt(fa.child1, af), child2: scaleAmt(fa.child2, af), child3plus: scaleAmt(fa.child3plus, af), other: scaleAmt(fa.other, af) },
+    },
+  }
 }
 
 /** 올해 데이터에서 Y년 데이터를 만든다(봉급표·기여금표·초과근무 단가·성과급 기준·명절 날짜) */
@@ -134,7 +175,13 @@ export function presentValue(amount: number, yearsAhead: number, inflation: numb
  * 올해 조건에서 시작해 years년 뒤까지 해마다 계산한다.
  * rates[k] = (올해+k+1)년 봉급 인상률. endDate(정년퇴직일)가 있으면 그해는 그날까지만 근무하고 거기서 멈춘다.
  */
-export function projectSalary(input: SalaryInput, base: YearData, rates: number[], endDate?: string): ProjectionYear[] {
+export function projectSalary(
+  input: SalaryInput,
+  base: YearData,
+  rates: number[],
+  endDate?: string,
+  allowanceRate: number = base.projection?.allowance_rate ?? 0,
+): ProjectionYear[] {
   const factors = new Map<number, number>([[base.year, 1]])
   let fx = 1
   rates.forEach((rt, k) => {
@@ -147,10 +194,19 @@ export function projectSalary(input: SalaryInput, base: YearData, rates: number[
   let prevResult = calculateStandard(input, base)
   for (let k = 0; k < rates.length; k++) {
     const year = base.year + k + 1
-    const d = dataForYear(base, year, factorOf)
+    const af = (1 + allowanceRate) ** (k + 1)
+    const d = scaleAllowances(dataForYear(base, year, factorOf), af)
     const last = endDate !== undefined && Number(endDate.slice(0, 4)) === year
     const next = nextInput(prevInput, prevResult, year, d)
-    const inp = last ? { ...next, workEnd: endDate } : next
+    // 직접 넣은 정액 수당(가족수당·연구비·급식비·보전수당)도 같은 배율로. 기타 수당·공제는 그대로
+    const scaled = {
+      ...next,
+      familyAllowance: scaleAmt(input.familyAllowance, af),
+      researchAllowance: scaleAmt(input.researchAllowance, af),
+      mealAllowance: scaleAmt(input.mealAllowance, af),
+      positionSupplement: scaleAmt(input.positionSupplement, af),
+    }
+    const inp = last ? { ...scaled, workEnd: endDate } : scaled
     const res = calculateStandard(inp, d)
     out.push({ year, factor: factorOf(year), rate: rates[k], input: inp, result: res })
     if (last) break

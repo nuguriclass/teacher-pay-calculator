@@ -85,3 +85,22 @@ describe('정년까지', () => {
     expect(presentValue(1_040_400, 2, 0.02)).toBe(1_000_000)
   })
 })
+
+describe('정액 수당 인상', () => {
+  it('정액 수당은 매년 수당 인상률(기본 1.5%)로 오르고 1,000원 단위로 반올림', () => {
+    const input = { ...defaultInput(), homeroom: true }
+    const p = projectSalary(input, d, projectionRates(d, 10))
+    const af = (k: number) => (1 + d.projection!.allowance_rate) ** k
+    expect(d.projection!.allowance_rate).toBe(0.015)
+    expect(p[0].result.pay.teaching.months[5]).toBe(Math.round((d.allowances.teaching * af(1)) / 1000) * 1000)
+    expect(p[9].result.pay.teaching.months[5]).toBe(Math.round((d.allowances.teaching * af(10)) / 1000) * 1000)
+    expect(p[9].result.pay.meal.months[5]).toBe(Math.round((input.mealAllowance * af(10)) / 1000) * 1000)
+  })
+  it('수당 인상률 0%면 수당은 올해와 같다', () => {
+    const input = { ...defaultInput(), homeroom: true }
+    const now = calculate(input, 'standard')
+    const p = projectSalary(input, d, projectionRates(d, 3), undefined, 0)
+    expect(p[2].result.pay.teaching.months[5]).toBe(now.pay.teaching.months[5])
+    expect(p[2].result.pay.meal.months[5]).toBe(now.pay.meal.months[5])
+  })
+})

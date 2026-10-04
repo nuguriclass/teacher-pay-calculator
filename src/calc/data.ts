@@ -41,6 +41,8 @@ export interface YearData {
     default_rate: number
     /** 태어난 해를 모를 때 보여 줄 햇수 */
     max_years: number
+    /** 정액 수당(급식비·교직수당·가족수당 등) 매년 인상률 */
+    allowance_rate: number
     /** 지금 돈 가치 환산 물가상승률 */
     inflation_rate: number
     /** 교원 정년(만 나이) */

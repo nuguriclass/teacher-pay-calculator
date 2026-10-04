@@ -1,4 +1,4 @@
-// 화면 동작 점검(50항목): 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
+// 화면 동작 점검(51항목): 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
 import { chromium } from 'playwright'
 const URL = process.argv[2] || 'http://localhost:4173/'
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
@@ -227,6 +227,11 @@ ok((await selectedTab(p)).includes('한눈에'), '입력을 마치고 결과 탭
   await card.getByRole('button', { name: '기본값으로' }).click()
   await p6.waitForTimeout(900)
   ok((await amount()) === a10, '기본값으로 돌아간다')
+  await card.getByLabel('수당 매년 인상률').fill('0')
+  await p6.waitForTimeout(900)
+  ok(num(await amount()) < num(a10) && (await card.innerText()).includes('수당 매년 0%'), '수당 인상률을 0%로 바꾸면 금액이 줄어든다')
+  await card.getByRole('button', { name: '기본값으로' }).click()
+  await p6.waitForTimeout(900)
   await card.getByLabel('태어난 달').selectOption('5')
   await card.getByLabel('태어난 해').selectOption('1990')
   ok((await card.innerText()).includes('2052년 8월 31일') && (await slider.getAttribute('max')) === '26', '1990년 5월생이면 2052년 8월 31일 정년, 26년 뒤까지')
