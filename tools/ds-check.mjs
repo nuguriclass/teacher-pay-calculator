@@ -19,7 +19,7 @@ const PALETTE = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|gree
 const RULES = [
   [/#[0-9a-fA-F]{3,8}\b(?![\w-])/, '색 값을 직접 쓰지 말고 토큰(bg-surface, text-ink-soft …)을 쓰세요'],
   [/\b(rgba?|hsla?|oklch)\(/, '색 값을 직접 쓰지 말고 토큰을 쓰세요'],
-  [/(?<![\w-])text-(xs|sm|base|lg|xl|[2-9]xl)\b/, '글자 크기는 text-caption·label·body-sm·body·lead·title·heading·display만'],
+  [/(?<![\w-])text-(xs|sm|base|lg|xl|[2-9]xl)\b/, '글자 크기는 text-caption·label·body-sm·body·lead·title·heading·display·jumbo만'],
   [/(?<![\w-])rounded(-(none|xs|sm|md|lg|xl|2xl|3xl|full))?(?![\w-])/, '둥글기는 rounded-control·panel·card·pill만'],
   [/(?<![\w-])shadow(-(xs|sm|md|lg|xl|2xl|inner))?(?![\w-])/, '그림자는 shadow-thumb·shadow-float만 (떠 있는 것에만)'],
   [/(?<![\w-])(text|bg|border|ring|fill|stroke|rounded|shadow|outline|decoration)-\[/, '임의 값 대신 토큰을 쓰세요'],

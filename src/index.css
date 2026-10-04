@@ -31,6 +31,12 @@
   --color-warn-soft: var(--c-warn-soft);
   --color-bad: var(--c-bad);
   --color-bad-soft: var(--c-bad-soft);
+  /* 히어로(한눈에 맨 위 파란 면) */
+  --color-hero: var(--c-hero);
+  --color-hero-2: var(--c-hero-2);
+  --color-on-hero: var(--c-on-hero);
+  --color-on-hero-soft: var(--c-on-hero-soft);
+  --color-hero-chip: var(--c-hero-chip);
 
   /* 글자 — 한 서체(Pretendard), 8단계 */
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
@@ -53,6 +59,9 @@
   --text-display: 2rem;
   --text-display--line-height: 2.5rem;
   --text-display--letter-spacing: -0.025em;
+  --text-jumbo: 2.5rem;
+  --text-jumbo--line-height: 3rem;
+  --text-jumbo--letter-spacing: -0.03em;
   --text-print: 0.47rem;
 
   /* 둥글기 — 칸 8 / 안쪽 묶음 12 / 카드 16 / 알약 */
@@ -66,6 +75,43 @@
   --shadow-float: 0 12px 32px -12px var(--c-shadow-strong), 0 2px 6px var(--c-shadow);
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* 움직임 — 의미 있는 것만: 탭 넘김, 막대 자람, 숫자 굴림(useCountUp), 바뀐 값 깜빡 */
+  --animate-tab-from-right: tab-from-right 0.32s var(--ease-out) both;
+  --animate-tab-from-left: tab-from-left 0.32s var(--ease-out) both;
+  --animate-pop: pop 0.4s var(--ease-out);
+  @keyframes tab-from-right {
+    from { opacity: 0; transform: translateX(24px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes tab-from-left {
+    from { opacity: 0; transform: translateX(-24px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pop {
+    from { opacity: 0.4; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* 막대그래프: 탭에 들어올 때 아래에서 자란다(달마다 35ms씩 늦게) */
+.bar-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bar-grow 0.6s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.meter-grow {
+  transform-origin: left;
+  animation: meter-grow 0.7s var(--ease-out) 0.1s both;
+}
+@keyframes meter-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 :root {
@@ -88,6 +134,11 @@
   --c-warn-soft: #fbf1dd;
   --c-bad: #b3362f;
   --c-bad-soft: #fbe8e6;
+  --c-hero: #1a4a9c;
+  --c-hero-2: #2864c8;
+  --c-on-hero: #ffffff;
+  --c-on-hero-soft: rgb(255 255 255 / 0.76);
+  --c-hero-chip: rgb(255 255 255 / 0.14);
   --c-shadow: rgb(20 26 34 / 0.06);
   --c-shadow-strong: rgb(20 26 34 / 0.22);
   --chart-muted: #c9ced6;
@@ -115,6 +166,11 @@
     --c-warn-soft: #2c2414;
     --c-bad: #ec7a73;
     --c-bad-soft: #321b1a;
+    --c-hero: #183a73;
+    --c-hero-2: #24539f;
+    --c-on-hero: #ffffff;
+    --c-on-hero-soft: rgb(255 255 255 / 0.76);
+    --c-hero-chip: rgb(255 255 255 / 0.12);
     --c-shadow: rgb(0 0 0 / 0.3);
     --c-shadow-strong: rgb(0 0 0 / 0.6);
     --chart-muted: #3a4350;
@@ -142,6 +198,11 @@
   --c-warn-soft: #2c2414;
   --c-bad: #ec7a73;
   --c-bad-soft: #321b1a;
+  --c-hero: #183a73;
+  --c-hero-2: #24539f;
+  --c-on-hero: #ffffff;
+  --c-on-hero-soft: rgb(255 255 255 / 0.76);
+  --c-hero-chip: rgb(255 255 255 / 0.12);
   --c-shadow: rgb(0 0 0 / 0.3);
   --c-shadow-strong: rgb(0 0 0 / 0.6);
   --chart-muted: #3a4350;

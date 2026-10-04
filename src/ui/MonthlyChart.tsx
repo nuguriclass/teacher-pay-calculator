@@ -5,7 +5,7 @@ import { man, monthHighlights, won, type SalaryResult } from '../calc'
  * 월별 실수령액 막대그래프 (외부 차트 라이브러리 없이 SVG).
  * 파란 막대 = 정근수당·명절휴가비·성과상여금이 붙은 달, 회색 = 평달, 점선 = 월평균.
  */
-export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selected: number; onSelect: (i: number) => void }) {
+export function MonthlyChart({ r, selected, onSelect, onOpenSlip }: { r: SalaryResult; selected: number; onSelect: (i: number) => void; onOpenSlip?: () => void }) {
   // 올해를 보고 있으면 지난 달은 흐리게 (앞으로 받을 달과 구분)
   const [thisMonth] = useState(() => {
     const now = new Date()
@@ -62,6 +62,8 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
               <g key={i}>
                 <rect x={left + band * i} y={top - 20} width={band} height={H - top + 20} fill={hover === i ? 'var(--c-sunken)' : 'transparent'} rx={6} pointerEvents="none" />
                 <rect
+                  className="bar-grow"
+                  style={{ ['--i' as string]: i }}
                   x={x(i)}
                   y={base - h}
                   width={bw}
@@ -137,13 +139,18 @@ export function MonthlyChart({ r, selected, onSelect }: { r: SalaryResult; selec
           href="#payslip-anchor"
           onClick={(e) => {
             e.preventDefault()
+            if (onOpenSlip) {
+              onOpenSlip()
+              // 키보드 사용자: 명세서 탭으로 넘어간 뒤 제목에 초점
+              window.setTimeout(() => document.getElementById('payslip-title')?.focus({ preventScroll: true }), 0)
+              return
+            }
             document.getElementById('payslip-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            // 키보드 사용자: 다음 Tab이 명세서에서 이어지도록 초점도 옮긴다
             document.getElementById('payslip-title')?.focus({ preventScroll: true })
           }}
           className="no-print whitespace-nowrap font-medium text-accent underline underline-offset-4"
         >
-          명세서 보기 ↓
+          명세서 보기 →
         </a>
       </div>
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-ink-soft">

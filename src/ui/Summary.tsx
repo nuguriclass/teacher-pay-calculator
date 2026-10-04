@@ -31,7 +31,6 @@ export function Summary({ r, onMode }: { r: SalaryResult; onMode?: (m: CalcMode)
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="col-span-2 lg:col-span-1">
           <Stat
-            emphasis
             label="보통 달 받는 돈 (실수령)"
             value={won(typical)}
             sub={
