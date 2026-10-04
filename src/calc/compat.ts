@@ -101,7 +101,7 @@ export function validateInput(input: SalaryInput): CalcWarning[] {
   // 성과상여금이 실제로 계산되는 경우(지급월이 발령 달 이후)에만 알린다
   if (input.bonusGrade && input.bonusMonth !== null && input.workStart > `${input.year}-01-01` && input.workStart <= y1 && Number(input.workStart.slice(5, 7)) <= input.bonusMonth)
     w.push({ code: 'bonus-midyear', message: '올해 중간에 발령받았다면 전년도 근무 기간에 따라 성과상여금이 없거나 줄 수 있습니다. 성과상여금 설정을 확인해 주세요' })
-  const official = getYearData(input.year).raise_rate
+  const official = input.raiseRate !== null ? getYearData(input.year).raise_rate : 0
   if (input.raiseRate !== null && input.raiseRate !== official)
     w.push({ code: 'raise-rate', message: `보수인상률을 ${pctText(input.raiseRate)}로 바꿔 계산했습니다(${input.year}년 고시 ${pctText(official)}). 13호봉 이상 본봉과 초과근무 단가가 달라집니다` })
   return w

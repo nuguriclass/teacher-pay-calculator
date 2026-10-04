@@ -34,6 +34,15 @@ interface TaxRow {
 export interface YearData {
   year: number
   raise_rate: number
+  /** n년 뒤 월급 계산의 기본 가정(인상률·명절 날짜). 없으면 그 기능을 숨긴다 */
+  projection?: {
+    note?: string
+    raise_rates: Record<string, number>
+    default_rate: number
+    max_years: number
+    holidays: Record<string, { seol: string; chuseok: string }>
+    sources?: string[]
+  }
   salary_table: Record<string, SalaryRow>
   /** contribution_rate: 공무원연금 기여율 (엑셀 4대보험 시트의 기간제 국민연금 상한 판정에도 쓰임) */
   pension_table: { contribution_rate: number; rows: Record<string, PensionRow> }

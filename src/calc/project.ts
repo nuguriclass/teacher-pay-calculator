@@ -1,0 +1,142 @@
+/**
+ * n년 뒤 월급 (앞으로 카드).
+ * 해마다 ① 봉급표가 인상률만큼 오르고 ② 호봉이 승급월에 1 오르고 ③ 재직년수가 1 늘어난다고 보고,
+ * 그해 12개월을 실제 방식으로 다시 계산한다. 수당 정액(급식비·교직수당 등)·세율·보험료율·간이세액표는 올해 값 그대로.
+ * 성과상여금은 전년 보수 수준을 따라 함께 오른다고 본다(올해 금액 × 기준호봉 본봉 인상 비율).
+ */
+import { calculateStandard, monthlyGrades } from './compat'
+import { baseSalary, MAX_GRADE, type YearData } from './data'
+import { roundDown } from './round'
+import type { SalaryInput, SalaryResult } from './types'
+
+export interface ProjectionYear {
+  year: number
+  /** 올해 대비 봉급표 누적 배율 */
+  factor: number
+  rate: number
+  input: SalaryInput
+  result: SalaryResult
+}
+
+/** 연도별 인상률: 데이터의 기본값 위에 화면에서 바꾼 값(overrides)을 덮는다 */
+export function projectionRates(d: YearData, years: number, overrides: { first?: number; after?: number } = {}): number[] {
+  const p = d.projection
+  if (!p) return []
+  return Array.from({ length: years }, (_, k) => {
+    const y = d.year + k + 1
+    if (k === 0 && overrides.first !== undefined) return overrides.first
+    if (k > 0 && overrides.after !== undefined) return overrides.after
+    return p.raise_rates[String(y)] ?? p.default_rate
+  })
+}
+
+/** 올해 데이터에서 Y년 데이터를 만든다(봉급표·기여금표·초과근무 단가·성과급 기준·명절 날짜) */
+function dataForYear(base: YearData, year: number, factorOf: (y: number) => number): YearData {
+  const y0 = base.year
+  const f = factorOf(year)
+  const fPrev = factorOf(year - 1)
+  const fPrev2 = factorOf(year - 2)
+  const cur = (row: Record<string, number | string>, fx: number, yy: number) => {
+    if (yy === y0) return row[`base_${y0}`] as number
+    if (yy < y0) return row[`base_${yy}`] as number
+    return Math.round(((row[`base_${y0}`] as number) * fx) / 100) * 100
+  }
+  const salary_table: YearData['salary_table'] = {}
+  for (const [g, row] of Object.entries(base.salary_table)) {
+    salary_table[g] = {
+      ...row,
+      [`base_${year}`]: cur(row, f, year),
+      [`base_${year - 1}`]: cur(row, fPrev, year - 1),
+      [`base_${year - 2}`]: cur(row, fPrev2, year - 2),
+    }
+  }
+  const rows: YearData['pension_table']['rows'] = {}
+  for (const [g, r] of Object.entries(base.pension_table.rows)) {
+    // 1~4월 = 전년 5~12월 기준소득월액, 5~12월 = 그해 인상 반영
+    const ja = year - 1 === y0 ? r.std_income_may_dec : roundDown(r.std_income_may_dec * fPrev, -1)
+    const md = roundDown(r.std_income_may_dec * f, -1)
+    rows[g] = {
+      ...r,
+      std_income_jan_apr: ja,
+      contribution_jan_apr: roundDown(ja * base.pension_table.contribution_rate, -1),
+      std_income_may_dec: md,
+      contribution_may_dec: roundDown(md * base.pension_table.contribution_rate, -1),
+    }
+  }
+  const next: YearData = {
+    ...base,
+    year,
+    raise_rate: f / fPrev - 1,
+    salary_table,
+    pension_table: { ...base.pension_table, rows },
+    overtime: { ...base.overtime, unit_rate: { ...base.overtime.unit_rate } },
+    performance_bonus: { ...base.performance_bonus },
+  }
+  for (const k of Object.keys(next.overtime.unit_rate) as (keyof YearData['overtime']['unit_rate'])[]) {
+    next.overtime.unit_rate[k] = (baseSalary(next, base.overtime.reference_grade[k]) * 0.55 * 1.5) / 209
+  }
+  // 성과급: 올해 금액 × (전년 봉급표 배율). 계산식(전년 금액 × 기준호봉 전년/전전년 본봉)이 이 값을 내도록 전년 금액을 맞춘다
+  for (const key of ['regular_teacher', 'fixed_term', 'vice_principal', 'principal'] as const) {
+    const t = base.performance_bonus[key]
+    // 올해 성과급은 작년 보수 수준 기준 → 내년 성과급 = 올해 금액 × (올해/작년 기준호봉 본봉) × 그 뒤 누적 배율
+    const lift = (baseSalary(base, t.ref_grade) / baseSalary(base, t.ref_grade, 'prev')) * fPrev
+    const ratio = baseSalary(next, t.ref_grade, 'prev') / baseSalary(next, t.ref_grade, 'prev2')
+    next.performance_bonus[key] = {
+      ...t,
+      prev_year: { S: (t.S * lift) / ratio, A: (t.A * lift) / ratio, B: (t.B * lift) / ratio },
+    }
+  }
+  const h = base.projection?.holidays[String(year)]
+  if (h) next.official = { ...base.official, holiday_dates: { seol: h.seol, chuseok: h.chuseok } }
+  next.calendar = { ...base.calendar, days_in_month: base.calendar.days_in_month.map((v, i) => (i === 1 ? (new Date(year, 2, 0).getDate()) : v)) }
+  return next
+}
+
+/** 다음 해 입력: 12월 호봉, 재직년수 +1, 1년 내내 근무, 작년 7~12월 근무 6개월 */
+function nextInput(input: SalaryInput, r: SalaryResult, year: number, d: YearData): SalaryInput {
+  const dec = Math.min(MAX_GRADE, monthlyGrades(input)[11])
+  const h = d.official.holiday_dates
+  const h2 = r.workDays.slice(6).filter((x) => x >= 15).length
+  return {
+    ...input,
+    year,
+    grade: Number.isFinite(dec) ? dec : input.grade,
+    years: input.years + 1,
+    cert1Month: null,
+    prevH2Months: h2,
+    seolMonth: h ? Number(h.seol.slice(5, 7)) : input.seolMonth,
+    chuseokMonth: h ? Number(h.chuseok.slice(5, 7)) : input.chuseokMonth,
+    workStart: `${year}-01-01`,
+    workEnd: `${year}-12-31`,
+    otherPay: input.otherPay.map(() => 0),
+    raiseRate: null,
+    // 기간제는 다음 해 재계약을 가정하지 않는다 → 화면에서 안내
+  }
+}
+
+/**
+ * 올해 조건에서 시작해 years년 뒤까지 해마다 계산한다.
+ * rates[k] = (올해+k+1)년 봉급 인상률
+ */
+export function projectSalary(input: SalaryInput, base: YearData, rates: number[]): ProjectionYear[] {
+  const factors = new Map<number, number>([[base.year, 1]])
+  let fx = 1
+  rates.forEach((rt, k) => {
+    fx *= 1 + rt
+    factors.set(base.year + k + 1, fx)
+  })
+  const factorOf = (y: number) => (y <= base.year ? 1 : (factors.get(y) ?? fx))
+  const out: ProjectionYear[] = []
+  let prevInput = input
+  let prevResult = calculateStandard(input, base)
+  for (let k = 0; k < rates.length; k++) {
+    const year = base.year + k + 1
+    const d = dataForYear(base, year, factorOf)
+    const inp = nextInput(prevInput, prevResult, year, d)
+    const res = calculateStandard(inp, d)
+    out.push({ year, factor: factorOf(year), rate: rates[k], input: inp, result: res })
+    prevInput = inp
+    prevResult = res
+  }
+  return out
+}

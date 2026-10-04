@@ -1,4 +1,4 @@
-// 화면 동작 점검(40항목): 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
+// 화면 동작 점검(44항목): 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
 import { chromium } from 'playwright'
 const URL = process.argv[2] || 'http://localhost:4173/'
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
@@ -203,6 +203,31 @@ ok((await selectedTab(p)).includes('한눈에'), '입력을 마치고 결과 탭
   }
   ok(found.length === 0, `화면에 '엑셀'이 없다 ${found.join(' ')}`)
   await c5.close()
+}
+
+// 앞으로 카드: 연도 바꾸기·인상률 바꾸기
+{
+  const c6 = await b.newContext({ viewport: { width: 390, height: 844 } })
+  const p6 = await c6.newPage()
+  await p6.goto(URL, { waitUntil: 'networkidle' })
+  await go(p6, '한눈에')
+  const card = p6.locator('#future')
+  ok(await card.isVisible(), "한눈에 탭에 '앞으로' 카드가 있다")
+  const amount = async () => (await card.locator('[aria-live=polite]').innerText()).trim()
+  const a2 = await amount()
+  await card.getByRole('slider').fill('10')
+  await p6.waitForTimeout(900)
+  const a10 = await amount()
+  const num = (t) => Number(t.replace(/\D/g, ''))
+  ok(num(a10) > num(a2) && (await card.innerText()).includes('2036년'), `10년 뒤로 옮기면 금액이 커진다 ${a2} → ${a10}`)
+  await card.getByRole('button', { name: '인상률 바꾸기' }).click()
+  await card.getByLabel('그 뒤 매년').fill('0')
+  await p6.waitForTimeout(900)
+  ok(num(await amount()) < num(a10), '인상률을 0%로 바꾸면 10년 뒤 금액이 줄어든다')
+  await card.getByRole('button', { name: '기본값으로' }).click()
+  await p6.waitForTimeout(900)
+  ok((await amount()) === a10, '기본값으로 돌아간다')
+  await c6.close()
 }
 
 ok(errors.length === 0, `페이지 오류 없음 ${errors.join(' | ')}`)

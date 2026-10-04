@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { calculate, CURRENT_YEAR, defaultInput, gradeLabel, man, TEACHER_TYPE_LABEL, won, type CalcMode } from './calc'
+import { calculate, CURRENT_YEAR, defaultInput, getYearData, gradeLabel, man, TEACHER_TYPE_LABEL, won, type CalcMode } from './calc'
 import { InputSteps, LiveResult } from './ui/InputSteps'
 import { Button, Card, Notice } from './ui/layout'
 import { ds } from './ui/ds'
@@ -15,6 +15,7 @@ import { Scenarios } from './ui/Scenarios'
 import { Summary } from './ui/Summary'
 import { currentMonthIndex, nearestWorkedMonth } from './ui/util'
 import { FlowCard, Hero } from './ui/Hero'
+import { FutureCard } from './ui/FutureCard'
 import { TabBar } from './ui/TabBar'
 import { TAB_ORDER, type TabId } from './ui/tabs'
 import { About } from './ui/About'
@@ -201,6 +202,11 @@ export default function App() {
               <Summary r={result} />
             </Card>
           </div>
+          {input.year === CURRENT_YEAR && getYearData(input.year).projection ? (
+            <Card id="future" title="앞으로 내 월급은?" subtitle="해마다 호봉이 오르고 봉급표가 인상된다고 가정한 예상값">
+              <FutureCard input={input} r={result} d={getYearData(input.year)} />
+            </Card>
+          ) : null}
         </>
       )}
     </>
