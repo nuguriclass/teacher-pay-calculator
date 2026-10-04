@@ -3,8 +3,6 @@ import { typicalNet } from './util'
 import { useCountUp } from './useCountUp'
 import { ds } from './ds'
 
-const MODE_NAME = { compat: '엑셀과 같은 계산', standard: '실제 방식(참고)' } as const
-
 /** 한눈에 탭 맨 위: 고른 달의 실수령액(숫자가 굴러가며 바뀜), 보통 달과의 차이, 1~12월 고르기 */
 export function Hero({ r, month, onMonth, example }: { r: SalaryResult; month: number; onMonth: (i: number) => void; example: boolean }) {
   const net = r.netPay.months[month]
@@ -18,7 +16,7 @@ export function Hero({ r, month, onMonth, example }: { r: SalaryResult; month: n
       <div className="relative">
         <div className="flex items-center justify-between gap-3 text-body-sm text-on-hero-soft">
           <span>
-            {r.input.year}년 · {MODE_NAME[r.mode]}
+            {r.input.year}년 봉급표 기준
           </span>
           <span className="rounded-pill bg-hero-chip px-2.5 py-0.5 text-caption font-semibold text-on-hero">{example ? '예시 조건' : '내 조건'}</span>
         </div>

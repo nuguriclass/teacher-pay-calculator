@@ -1,14 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { calculate, CURRENT_YEAR, defaultInput, gradeLabel, man, TEACHER_TYPE_LABEL, won } from './calc'
-import { BasicForm } from './ui/BasicForm'
-import { DetailSettings } from './ui/DetailSettings'
+import { calculate, CURRENT_YEAR, defaultInput, gradeLabel, man, TEACHER_TYPE_LABEL, won, type CalcMode } from './calc'
+import { InputSteps, LiveResult } from './ui/InputSteps'
 import { Button, Card, Notice } from './ui/layout'
 import { ds } from './ui/ds'
-import { ExcelInputs, MonthInputRows } from './ui/ExcelView'
+import { GridInputs, MonthInputRows } from './ui/GridView'
 import { Segmented } from './ui/fields'
 import { useView, type InputView } from './ui/useView'
-import { ModePanel } from './ui/ModePanel'
 import { MonthlyChart } from './ui/MonthlyChart'
 import { MonthTable } from './ui/MonthTable'
 import { MonthPicker, Payslip } from './ui/Payslip'
@@ -26,16 +24,17 @@ import { shareUrl } from './ui/persist'
 import { useSalaryState } from './ui/useSalaryState'
 import { SITE } from './ui/site'
 
-const Verification = lazy(() => import('./ui/Verification'))
+/** 화면에 보이는 계산은 법령대로 계산하는 방식 하나다(2026-10-04 결정). 엑셀 재현 계산(compat)은 내부 검사용 */
+const MODE: CalcMode = 'standard'
 
 export default function App() {
-  const { input, mode, setMode, set, linkView, hasMine, keepShared, reset: resetState, backToMine, canRoll, rollToCurrent } = useSalaryState()
+  const { input, set, linkView, hasMine, keepShared, reset: resetState, backToMine, canRoll, rollToCurrent } = useSalaryState()
   const [view, setView] = useView()
   const [pickedMonth, setMonth] = useState(() => currentMonthIndex(input.year))
-  const [showVerify, setShowVerify] = useState(false)
   const [printDate] = useState(() => new Date().toLocaleDateString('ko-KR'))
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
-  const result = useMemo(() => calculate(input, mode), [input, mode])
+  const mode = MODE
+  const result = useMemo(() => calculate(input, MODE), [input])
   // 고른 달에 근무하지 않았으면(발령 전·퇴직 후) 가장 가까운 근무한 달을 보여 준다
   const month = nearestWorkedMonth(result, pickedMonth)
   const datesInvalid = input.workStart > input.workEnd
@@ -106,7 +105,7 @@ export default function App() {
     })
   }
 
-  const excel = view === 'excel'
+  const grid = view === 'grid'
   const datesNotice = (
     <Notice tone="bad" role="alert" className="font-medium">
       마지막 근무일이 발령일보다 빠릅니다. 입력 탭에서 날짜를 고치면 계산됩니다.
@@ -125,8 +124,8 @@ export default function App() {
   const tableCard = (withInputs: boolean) => (
     <Card
       id="table"
-      title={withInputs ? `${input.year}년 월급명세서 및 연봉` : '12개월 전체 표'}
-      subtitle={withInputs ? '색칠된 줄은 직접 고르는 칸입니다(엑셀 30·32·27행). 옆으로 밀어서 보세요' : '월 이름을 누르면 위 명세서가 그 달로 바뀝니다. 옆으로 밀어서 보세요'}
+      title={withInputs ? `${input.year}년 12개월 급여` : '12개월 전체 표'}
+      subtitle={withInputs ? '색칠된 줄은 달마다 직접 고르는 칸입니다. 옆으로 밀어서 보세요' : '월 이름을 누르면 위 명세서가 그 달로 바뀝니다. 옆으로 밀어서 보세요'}
       className="print-break"
     >
       {datesInvalid ? (
@@ -159,42 +158,24 @@ export default function App() {
             value={view}
             onChange={setView}
             options={[
-              { value: 'easy', label: '쉽게 묻고 답하기' },
-              { value: 'excel', label: '엑셀처럼 한 화면에' },
+              { value: 'easy', label: '차례로 답하기' },
+              { value: 'grid', label: '한 화면에 모두' },
             ]}
           />
         </div>
-        <p className="text-body-sm text-ink-soft">{excel ? '엑셀 ver19 급여명세서와 같은 칸, 같은 순서입니다. 호봉·재직년수는 1월 1일 기준' : '질문에 답하면 바로 계산됩니다'}</p>
+        <p className="text-body-sm text-ink-soft">{grid ? '모든 조건을 한 화면에서 고릅니다. 호봉·재직년수는 1월 1일 기준' : '네 단계로 나눠 묻습니다. 1단계만 답해도 계산됩니다'}</p>
       </div>
-      {excel ? (
+      {grid ? (
         <>
-          <Card id="basic" title="급여명세서 입력" subtitle="엑셀 위쪽 입력 칸과 같은 이름입니다. 고르는 즉시 아래 12개월 명세서가 바뀝니다">
-            <ExcelInputs input={input} set={set} />
+          <Card id="basic" title="모든 조건" subtitle="고르는 즉시 아래 12개월 표와 실시간 결과가 바뀝니다">
+            <GridInputs input={input} set={set} />
           </Card>
           {tableCard(true)}
         </>
       ) : (
-        <>
-          <Card id="basic" title="내 조건" subtitle="이것만 답해도 계산됩니다. 명세서와 맞추려면 아래 '자세히 설정'을 여세요">
-            <BasicForm input={input} set={set} mode={mode} />
-          </Card>
-          <Card id="settings" title="자세히 설정" subtitle="급여명세서와 맞춰 보려면 여기 값을 조정하세요">
-            <DetailSettings input={input} set={set} mode={mode} />
-          </Card>
-        </>
+        <InputSteps input={input} set={set} mode={mode} onDone={() => setTab('glance')} />
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-4">
-        <span className="text-body-sm text-ink-soft">
-          {datesInvalid ? '날짜를 확인해 주세요' : (
-            <>
-              {month + 1}월 실수령 <strong className="tabular font-semibold text-ink">{won(result.netPay.months[month])}</strong>
-            </>
-          )}
-        </span>
-        <Button variant="primary" onClick={() => setTab('glance')}>
-          결과 한눈에 보기 →
-        </Button>
-      </div>
+      <LiveResult r={result} month={month} invalid={datesInvalid} onGo={() => setTab('glance')} />
     </>
   )
 
@@ -211,8 +192,8 @@ export default function App() {
             <Card title={`${month + 1}월에 들어오고 나가는 돈`}>
               <FlowCard r={result} month={month} onOpenSlip={() => setTab('slip')} />
             </Card>
-            <Card id="summary" title={`${input.year}년 합계`} subtitle={mode === 'compat' ? '엑셀과 같은 방식으로 계산' : '실제 방식으로 계산 (참고값)'}>
-              <Summary r={result} onMode={setMode} />
+            <Card id="summary" title={`${input.year}년 합계`}>
+              <Summary r={result} />
             </Card>
           </div>
         </>
@@ -236,7 +217,7 @@ export default function App() {
         <details className={`no-print mt-5 ${ds.panel} px-4 ${datesInvalid ? 'hidden' : ''}`}>
           <summary className="flex min-h-12 cursor-pointer items-center font-medium text-ink">내 명세서와 맞춰보기</summary>
           <div className="pb-4">
-            <SlipMatch r={result} month={month} input={input} mode={mode} set={set} onMode={setMode} />
+            <SlipMatch r={result} month={month} input={input} mode={mode} set={set} />
           </div>
         </details>
       </Card>
@@ -246,33 +227,8 @@ export default function App() {
 
   const morePanel = (
     <>
-      <div className="grid gap-5 md:grid-cols-2">
-        <Card id="compare" title="이렇게 바뀌면?" subtitle="지금 조건에서 하나만 바꿨을 때 연간 실수령액 차이">
-          <Scenarios input={input} mode={mode} />
-        </Card>
-        <Card title="계산 방식">
-          <ModePanel input={input} mode={mode} onMode={setMode} />
-        </Card>
-      </div>
-      <Card
-        id="verify"
-        title="엑셀과 정말 같은가요?"
-        subtitle={`엑셀 파일에 ${SITE.fixtureCount}가지 조건을 넣어 얻은 정답을 이 기기에서 바로 다시 계산해 확인합니다`}
-        actions={
-          !showVerify ? (
-            <Button variant="primary" onClick={() => setShowVerify(true)}>
-              지금 확인하기
-            </Button>
-          ) : null
-        }
-      >
-        {showVerify ? (
-          <Suspense fallback={<p className="text-body-sm text-ink-soft">불러오는 중…</p>}>
-            <Verification />
-          </Suspense>
-        ) : (
-          <p className="text-body-sm text-ink-soft">신규 1년차부터 40호봉 근속가봉, 교감·교장·기간제, 성과급 S·A·B, 중도 발령·퇴직, 초과근무, 학교 공제까지 {SITE.fixtureCount}가지 조건을 담았습니다.</p>
-        )}
+      <Card id="compare" title="이렇게 바뀌면?" subtitle="지금 조건에서 하나만 바꿨을 때 연간 실수령액 차이">
+        <Scenarios input={input} mode={mode} />
       </Card>
       <Faq />
       <TaxLinks />
@@ -289,8 +245,7 @@ export default function App() {
           <div className="min-w-0">
             <h1 className="text-title font-semibold text-ink sm:text-heading">{SITE.name}</h1>
             <p className="text-balance text-caption text-ink-soft sm:text-body-sm">
-              {input.year}년 봉급표 ·{' '}
-              {mode === 'compat' ? <span className="font-medium text-good">교사용 엑셀(ver19)과 같은 결과</span> : <span className="font-medium text-ink">실제 방식(참고값)</span>} · 입력한 내용은 이 기기에만 저장
+              {input.year}년 공무원 보수·수당 규정 기준 · 입력한 내용은 이 기기에만 저장
             </p>
           </div>
           <div className="no-print flex flex-wrap gap-2">
@@ -342,7 +297,7 @@ export default function App() {
       <main className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-6">
         <p className="mb-4 hidden text-body-sm print:block">
           {TEACHER_TYPE_LABEL[input.teacherType]} · 1월 {gradeLabel(input.grade)} · 재직 {input.years}년 · {input.homeroom ? '담임' : '비담임'}
-          {input.departmentHead ? ' · 부장' : ''} · 성과급 {input.bonusGrade ? `${input.bonusGrade}등급` : '없음'} · {mode === 'compat' ? '엑셀 호환 계산' : '실제 방식(참고)'} · 출력일{' '}
+          {input.departmentHead ? ' · 부장' : ''} · 성과급 {input.bonusGrade ? `${input.bonusGrade}등급` : '없음'} · 출력일{' '}
           {printDate}
         </p>
         {printAll ? (

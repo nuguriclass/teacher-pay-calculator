@@ -13,7 +13,7 @@ const LINKS: [string, string, string][] = [
 /** 원본 엑셀 「연말정산 참고자료」 시트의 링크 모음 */
 export function TaxLinks() {
   return (
-    <Card id="tax-links" title="연말정산 참고 링크" subtitle="원본 엑셀의 '연말정산 참고자료'에 있던 링크입니다" className="no-print">
+    <Card id="tax-links" title="연말정산 참고 링크" subtitle="연말정산을 준비할 때 자주 찾는 곳입니다" className="no-print">
       <ul className="divide-y divide-line text-body-sm">
         {LINKS.map(([label, href, who]) => (
           <li key={href}>

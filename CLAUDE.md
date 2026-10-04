@@ -14,6 +14,8 @@
 | 2026-10-03 | 기준 데이터는 엑셀 값으로 시작하되 인사혁신처 2026 고시 봉급표와 전 호봉 대조 후 확정 |
 | 2026-10-03 | 개발은 터미널 Claude Code 에이전트 팀, 기획·검수·문서는 Cowork 세션 |
 | 2026-10-03 | 첫 화면 기본값·가족수당 금액·자녀 차감·국민연금 등 세부 결정은 LOOP.md 결정 로그 참고 (19:00 보고 때 관리자 확인) |
+| 2026-10-04 | **화면에서 엑셀 흔적 제거.** 화면 계산은 실제 방식(standard) 하나만 보여 준다(`App.tsx`의 `MODE`). 엑셀 재현 계산(compat)은 엑셀 1원 일치 테스트로만 유지(계산 엔진·정답지 그대로). 화면 문구·메타·미리보기 그림에 '엑셀'을 쓰지 않는다(`tests/integrity.test.ts`, `tools/e2e.mjs`가 검사) |
+| 2026-10-04 | 화면을 탭 4개(입력·한눈에·명세서·더보기)로 나눔. 입력은 '차례로 답하기'(4단계)와 '한 화면에 모두'(드롭다운 격자) |
 | 미정 | 서비스 이름·도메인 (가칭 '교사 월급 계산기', src/ui/site.ts) |
 
 ## 3. 작업 규칙 10개
@@ -44,13 +46,14 @@ tests/         Vitest — 검증자 (구현자와 다른 세션)
 src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)          — UI/UX 담당
   util.ts      '지금 호봉'↔'1월 호봉' 변환(setCurrentValues), 보통 달 실수령 등 화면용 도우미
   useSalaryState.ts  입력·계산 방식 상태와 저장·공유 링크 규칙 (App.tsx는 화면 배치만)
-  WorkPeriod.tsx     근무 기간 입력(기본 질문·자세히 설정 공용)
-  DetailSettings.tsx 자세히 설정 묶음 배치, SettingsParts.tsx 그 안의 보조 입력(가족수당 도우미·출근 표·기타 지급·성과급 표)
+  WorkPeriod.tsx     근무 기간 입력
+  InputSteps.tsx     입력 탭 '차례로 답하기' 4단계(1 BasicForm · 2~4 DetailSettings의 AllowanceStep·BonusStep·TaxStep)와 실시간 결과 막대(LiveResult)
+  SettingsParts.tsx  보조 입력(가족수당 도우미·출근 표·기타 지급·성과급 표)
   persist.ts   공유 링크(#s=)·브라우저 저장·값 범위 점검
   ds.ts        디자인 시스템 조합표(입력 칸·버튼·카드·안내 띠) — 토큰은 src/index.css @theme, 규칙은 docs/디자인-시스템.md
   TabBar.tsx·tabs.ts 탭 4개(입력·한눈에·명세서·더보기), Hero.tsx 한눈에 히어로·들어오고 나가는 돈, useCountUp.ts 숫자 굴림
-  ExcelView.tsx '엑셀처럼' 화면(엑셀 위쪽 입력 칸 + 12개월 표 안 입력 줄), useView.ts 입력 화면 종류(쉽게/엑셀처럼) 기억
-tools/         ds-check.mjs(디자인 시스템 밖의 값 검사), make_samples.py·random_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 34항목), a11y.mjs(axe),
+  GridView.tsx '한 화면에 모두' 입력(드롭다운 격자 + 12개월 표 안 입력 줄), useView.ts 입력 화면 종류(easy/grid) 기억
+tools/         ds-check.mjs(디자인 시스템 밖의 값 검사), make_samples.py·random_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 35항목), a11y.mjs(axe),
                new-year.mjs·new-year.md(새해 데이터), check_data_vs_excel.py(데이터 ↔ 엑셀 칸 대조), og.html(미리보기 그림 원본)
 docs/          디자인-시스템.md(토큰·컴포넌트·새 기능 체크리스트), beta.md·beta-기록표.csv(동료 베타 검증), 배포-따라하기.md(비개발자용), 검토-요약.md(관리자용 상태·결정 필요 질문)
 docs/rules/    계산규칙.md — 엑셀 규칙·특이점·월별 실제 방식 근거         — 정책 리서처
@@ -86,7 +89,7 @@ LOOP.md        자율 개선 루프 상태판·결정 로그
 | integrity.test.ts | 전 호봉·직위 무결성, 저장 왕복, 데이터 파일 모양·단가·_needs_review, 경계 사례 | 새 입력·새해 데이터 누락 |
 | fuzz.test.ts | 망가진 저장값 500건 × 2방식 항등식 | sanitize·엔진 예외 |
 | ui-logic.test.ts | 지금 호봉 변환, 새해 넘기기, 출근일수 복구 | 화면 도우미 |
-| tools/e2e.mjs · a11y.mjs | 실제 브라우저 34항목, 접근성 | 화면 동작 |
+| tools/e2e.mjs · a11y.mjs | 실제 브라우저 35항목, 접근성 | 화면 동작 |
 
 ## 7. 검증 기준값
 `src/verify/excel_fixtures.json` — 36세트(36 × 33항목 × 12개월 = 14,256값), LibreOffice 재계산값. 다시 만들기: `tools/make_samples.py` → `recalc.py` → `tools/extract_fixtures.py`. 재계산 엔진은 기본 설정에서 엑셀 캐시값 497개 셀과 전부 일치함을 확인(2026-10-03). 엑셀 기본 설정(S01, 정교사 9호봉·14년차·담임 — 웹 첫 화면 기본값 20호봉·10년과는 다름): 연 지급 44,340,990 / 공제 6,561,090 / 실수령 37,779,900 / 월평균 3,148,320.

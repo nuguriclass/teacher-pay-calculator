@@ -7,9 +7,9 @@ type Set = (patch: Partial<SalaryInput>) => void
 type Opt<T> = { value: T; label: string }
 
 /**
- * 엑셀 ver19 급여명세서 위쪽 입력 칸(1~6행)을 같은 이름·같은 순서로 옮긴 화면.
- * 엑셀 표의 열(D·G·J·M·O)을 한 묶음씩 세로로 놓는다. 휴대폰에서는 묶음이 차례로 쌓인다.
- * 값은 모두 1월 1일 기준(엑셀과 같음). '쉽게' 화면과 같은 입력값을 쓴다.
+ * '한 화면에 모두' 입력: 모든 조건을 드롭다운 격자 하나에 모은 화면.
+ * 다섯 묶음을 세로로 놓고, 휴대폰에서는 묶음이 차례로 쌓인다.
+ * 호봉·재직년수는 1월 1일 기준. '차례로 답하기' 화면과 같은 입력값을 쓴다.
  */
 
 const fieldCls = ds.controlCompact
@@ -79,8 +79,8 @@ function XMoney({ label, value, onChange }: { label: string; value: number; onCh
 const wonLabel = (v: number) => (v === 0 ? '0원' : v % 10000 === 0 ? `${v / 10000}만원` : `${num(v)}원`)
 const range = (from: number, to: number, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step)
 const yn = [
-  { value: 1, label: 'Y' },
-  { value: 0, label: 'N' },
+  { value: 1, label: '예' },
+  { value: 0, label: '아니요' },
 ]
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -140,7 +140,7 @@ function RaiseRate({ input, set }: { input: SalaryInput; set: Set }) {
   )
 }
 
-export function ExcelInputs({ input, set }: { input: SalaryInput; set: Set }) {
+export function GridInputs({ input, set }: { input: SalaryInput; set: Set }) {
   const yd = getYearData(input.year)
   const year = input.year
   const isTeacher = input.teacherType === 'regular' || input.teacherType === 'fixedTerm'
@@ -160,7 +160,7 @@ export function ExcelInputs({ input, set }: { input: SalaryInput; set: Set }) {
     <div className="grid gap-6">
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <XSelect<TeacherType>
-          label="교원의 종류"
+          label="근무 자리"
           value={input.teacherType}
           onChange={(v) =>
             set({
@@ -171,14 +171,14 @@ export function ExcelInputs({ input, set }: { input: SalaryInput; set: Set }) {
           }
           options={[
             { value: 'regular', label: '정교사' },
-            { value: 'fixedTerm', label: '기간제교사' },
+            { value: 'fixedTerm', label: '기간제' },
             { value: 'vicePrincipal', label: '교감' },
             { value: 'principal', label: '교장' },
           ]}
         />
         <div className="flex min-w-0 flex-col gap-1">
           <span className={ds.labelCompact} id={`${startId}-l`}>
-            근무기간(시작~끝)
+            근무 기간
           </span>
           <div className="flex items-center gap-2" role="group" aria-labelledby={`${startId}-l`}>
             <input id={startId} aria-label="근무 시작일" type="date" min={`${year}-01-01`} max={`${year}-12-31`} className={fieldCls} value={input.workStart} onChange={(e) => e.target.value && set({ workStart: e.target.value })} />
@@ -197,13 +197,13 @@ export function ExcelInputs({ input, set }: { input: SalaryInput; set: Set }) {
 
       <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2 lg:grid-cols-5">
         <Group title="호봉·경력">
-          <XSelect<number> label="1월 1일 기준 본인 호봉은?" value={input.grade} options={grades} onChange={(v) => set({ grade: v })} />
-          <XSelect<number> label="1월 1일 기준 재직 년수는?" value={input.years} options={range(0, 40).map((n) => ({ value: n, label: `${n}년` }))} onChange={(v) => set({ years: v })} />
-          <XSelect<number> label="호봉 승급월은?(1월 승급 생략)" value={input.stepMonth ?? 0} options={months('해당없음')} onChange={(v) => set({ stepMonth: v === 0 ? null : v })} />
+          <XSelect<number> label="1월 1일 호봉" value={input.grade} options={grades} onChange={(v) => set({ grade: v })} />
+          <XSelect<number> label="1월 1일 재직년수" value={input.years} options={range(0, 40).map((n) => ({ value: n, label: `${n}년` }))} onChange={(v) => set({ years: v })} />
+          <XSelect<number> label="정기승급 달" value={input.stepMonth ?? 0} options={months('해당 없음')} onChange={(v) => set({ stepMonth: v === 0 ? null : v })} />
           <XSelect<number>
-            label="전년 7월~12월 월급받은 개월?"
+            label="작년 7~12월 근무 달 수"
             value={input.prevH2Months ?? -1}
-            options={[...range(0, 6).map((n) => ({ value: n, label: `${n}개월` })), { value: -1, label: '해당없음' }]}
+            options={[...range(0, 6).map((n) => ({ value: n, label: `${n}개월` })), { value: -1, label: '1월 정근수당 없음' }]}
             onChange={(v) => set({ prevH2Months: v < 0 ? null : v })}
             note="15일 이상 근무한 달만 1개월"
           />
@@ -211,20 +211,20 @@ export function ExcelInputs({ input, set }: { input: SalaryInput; set: Set }) {
 
         <Group title="성과상여금·연구비">
           <XSelect<string>
-            label="성과급 등급?"
+            label="성과상여금 등급"
             value={input.bonusGrade ?? 'none'}
             options={[
               { value: 'S', label: 'S' },
               { value: 'A', label: 'A' },
               { value: 'B', label: 'B' },
-              { value: 'none', label: '해당없음' },
+              { value: 'none', label: '없음' },
             ]}
             onChange={(v) => set({ bonusGrade: v === 'none' ? null : (v as 'S' | 'A' | 'B') })}
           />
-          <XSelect<number> label="성과 지급월?" value={input.bonusMonth ?? 0} options={monthOptions('해당없음')} onChange={(v) => set({ bonusMonth: v === 0 ? null : v })} />
-          <XSelect<number> label="성과급개월수?" value={input.bonusMonths} options={range(1, 12).map((n) => ({ value: n, label: `${n}개월` }))} onChange={(v) => set({ bonusMonths: v })} />
+          <XSelect<number> label="성과상여금 지급 달" value={input.bonusMonth ?? 0} options={monthOptions('해당 없음')} onChange={(v) => set({ bonusMonth: v === 0 ? null : v })} />
+          <XSelect<number> label="성과상여금 기준 개월" value={input.bonusMonths} options={range(1, 12).map((n) => ({ value: n, label: `${n}개월` }))} onChange={(v) => set({ bonusMonths: v })} />
           <XSelect<number>
-            label="교원연구비?"
+            label="교원연구비"
             value={input.researchAllowance}
             options={[0, ...range(50000, 125000, 5000)].map((v) => ({ value: v, label: wonLabel(v) }))}
             onChange={(v) => set({ researchAllowance: v })}
@@ -233,35 +233,35 @@ export function ExcelInputs({ input, set }: { input: SalaryInput; set: Set }) {
         </Group>
 
         <Group title="명절·수당">
-          <XSelect<number> label="설날은?" value={input.seolMonth} options={[1, 2].map((m) => ({ value: m, label: `${m}월` }))} onChange={(v) => set({ seolMonth: v })} />
-          <XSelect<number> label="추석은?" value={input.chuseokMonth} options={[9, 10].map((m) => ({ value: m, label: `${m}월` }))} onChange={(v) => set({ chuseokMonth: v })} />
-          <XSelect<number> label="보전및직책?" value={input.positionSupplement} options={range(0, 20000, 5000).map((v) => ({ value: v, label: wonLabel(v) }))} onChange={(v) => set({ positionSupplement: v })} />
-          <XSelect<number> label="정액급식비?" value={input.mealAllowance} options={[0, ...range(140000, 210000, 10000)].map((v) => ({ value: v, label: wonLabel(v) }))} onChange={(v) => set({ mealAllowance: v })} />
+          <XSelect<number> label="설 달" value={input.seolMonth} options={[1, 2].map((m) => ({ value: m, label: `${m}월` }))} onChange={(v) => set({ seolMonth: v })} />
+          <XSelect<number> label="추석 달" value={input.chuseokMonth} options={[9, 10].map((m) => ({ value: m, label: `${m}월` }))} onChange={(v) => set({ chuseokMonth: v })} />
+          <XSelect<number> label="보전·직책수당" value={input.positionSupplement} options={range(0, 20000, 5000).map((v) => ({ value: v, label: wonLabel(v) }))} onChange={(v) => set({ positionSupplement: v })} />
+          <XSelect<number> label="정액급식비" value={input.mealAllowance} options={[0, ...range(140000, 210000, 10000)].map((v) => ({ value: v, label: wonLabel(v) }))} onChange={(v) => set({ mealAllowance: v })} />
         </Group>
 
         <Group title="맡은 일·연금">
           {isTeacher ? (
             <>
-              <XSelect<number> label="담임여부?" value={input.homeroom ? 1 : 0} options={yn} onChange={(v) => set({ homeroom: v === 1 })} />
-              <XSelect<number> label="부장여부?" value={input.departmentHead ? 1 : 0} options={yn} onChange={(v) => set({ departmentHead: v === 1 })} />
+              <XSelect<number> label="담임" value={input.homeroom ? 1 : 0} options={yn} onChange={(v) => set({ homeroom: v === 1 })} />
+              <XSelect<number> label="부장(보직교사)" value={input.departmentHead ? 1 : 0} options={yn} onChange={(v) => set({ departmentHead: v === 1 })} />
             </>
           ) : null}
-          <XSelect<number> label="원로교사?" value={input.seniorTeacher ? 1 : 0} options={yn} onChange={(v) => set({ seniorTeacher: v === 1 })} />
+          <XSelect<number> label="원로교사수당" value={input.seniorTeacher ? 1 : 0} options={yn} onChange={(v) => set({ seniorTeacher: v === 1 })} />
           <XSelect<number>
-            label={input.teacherType === 'fixedTerm' ? '국민연금 안 냄?' : '기여금 완료?'}
+            label={input.teacherType === 'fixedTerm' ? '국민연금 제외' : '연금 기여금 완료'}
             value={input.pensionDone ? 1 : 0}
             options={yn}
             onChange={(v) => set({ pensionDone: v === 1 })}
-            note={input.teacherType === 'fixedTerm' ? '국민연금을 내지 않으면 Y' : undefined}
+            note={input.teacherType === 'fixedTerm' ? '국민연금을 내지 않으면 예' : '기여 기간을 다 채웠으면 예'}
           />
         </Group>
 
         <Group title="가족·그 밖에">
-          <XSelect<number> label="가족수당?" value={input.familyAllowance} options={[0, ...range(20000, 200000, 10000)].map((v) => ({ value: v, label: wonLabel(v) }))} onChange={(v) => set({ familyAllowance: v })} />
+          <XSelect<number> label="가족수당" value={input.familyAllowance} options={[0, ...range(20000, 200000, 10000)].map((v) => ({ value: v, label: wonLabel(v) }))} onChange={(v) => set({ familyAllowance: v })} />
           <RaiseRate input={input} set={set} />
-          <XSelect<number> label="1정후 호봉반영" value={input.cert1Month ?? 0} options={months('해당없음')} onChange={(v) => set({ cert1Month: v === 0 ? null : v })} />
+          <XSelect<number> label="1정 호봉 오르는 달" value={input.cert1Month ?? 0} options={months('해당 없음')} onChange={(v) => set({ cert1Month: v === 0 ? null : v })} />
           <XSelect<number>
-            label="소득세징수율"
+            label="소득세 원천징수 비율"
             value={input.taxRate}
             options={yd.income_tax.collection_rate_options.map((r) => ({ value: r, label: `${Math.round(r * 100)}%` }))}
             onChange={(v) => set({ taxRate: v })}
@@ -270,28 +270,23 @@ export function ExcelInputs({ input, set }: { input: SalaryInput; set: Set }) {
       </div>
 
       <div className="grid grid-cols-2 gap-x-3 gap-y-4 border-t border-line pt-5 sm:gap-x-5 lg:grid-cols-4">
-        <XSelect label="특수업무수당" value={input.specialAllowance} options={specialOptions(yd)} onChange={(v) => set({ specialAllowance: v })} />
+        <XSelect label="특수업무 수당" value={input.specialAllowance} options={specialOptions(yd)} onChange={(v) => set({ specialAllowance: v })} />
         <XSelect<number> label="소득세 공제대상 가족 수(본인 포함)" value={input.taxDependents} options={range(1, 11).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ taxDependents: v })} />
-        <XMoney label="기타1 수당(매월)" value={input.otherAllowance1} onChange={(v) => set({ otherAllowance1: v })} />
-        <XMoney label="기타2 수당(매월)" value={input.otherAllowance2} onChange={(v) => set({ otherAllowance2: v })} />
+        <XSelect<number> label="8세 이상 20세 이하 자녀 수" value={input.taxChildren} options={range(0, 10).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ taxChildren: v })} />
+          <XSelect<number> label="6세 이하 자녀 수" value={input.childcareChildren} options={range(0, 10).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ childcareChildren: v })} />
+        <XMoney label="그 밖의 수당 1(매월)" value={input.otherAllowance1} onChange={(v) => set({ otherAllowance1: v })} />
+        <XMoney label="그 밖의 수당 2(매월)" value={input.otherAllowance2} onChange={(v) => set({ otherAllowance2: v })} />
         <XMoney label="교직원공제회비" value={input.deductMutual} onChange={(v) => set({ deductMutual: v })} />
-        <XMoney label="급식비" value={input.deductSchoolMeal} onChange={(v) => set({ deductSchoolMeal: v })} />
+        <XMoney label="학교 급식비" value={input.deductSchoolMeal} onChange={(v) => set({ deductSchoolMeal: v })} />
         <XMoney label="상조회비" value={input.deductClub} onChange={(v) => set({ deductClub: v })} />
-        <XMoney label="기타 공제(장학금 등)" value={input.deductOther} onChange={(v) => set({ deductOther: v })} />
+        <XMoney label="그 밖의 공제(장학금 등)" value={input.deductOther} onChange={(v) => set({ deductOther: v })} />
       </div>
 
-      <details className={`${ds.panel} px-4`}>
-        <summary className={`flex min-h-11 cursor-pointer items-center ${ds.label}`}>엑셀에 없는 항목 (실제 방식 소득세용)</summary>
-        <div className="grid grid-cols-2 gap-4 pb-4 lg:grid-cols-4">
-          <XSelect<number> label="8세 이상 20세 이하 자녀 수" value={input.taxChildren} options={range(0, 10).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ taxChildren: v })} />
-          <XSelect<number> label="6세 이하 자녀 수" value={input.childcareChildren} options={range(0, 10).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ childcareChildren: v })} />
-        </div>
-      </details>
     </div>
   )
 }
 
-/** 12개월 표 안의 입력 줄 (엑셀 30행 전월출근일수·32행 전월초과근무시간·27행 기타) */
+/** 12개월 표 안의 입력 줄 (지난달 출근일수·지난달 초과근무·기타 지급) */
 export function MonthInputRows({ input, set, selected }: { input: SalaryInput; set: Set; selected: number }) {
   const upd = (key: 'attendance' | 'overtimeHours' | 'otherPay', i: number, v: number) => {
     const next = [...input[key]]
@@ -304,8 +299,8 @@ export function MonthInputRows({ input, set, selected }: { input: SalaryInput; s
     input.teacherType === 'principal'
       ? []
       : [
-          { key: 'attendance', label: '전월출근일수', max: 15, unit: '일' },
-          { key: 'overtimeHours', label: '전월초과근무시간', max: 114, unit: '시간' },
+          { key: 'attendance', label: '지난달 출근일수', max: 15, unit: '일' },
+          { key: 'overtimeHours', label: '지난달 초과근무', max: 114, unit: '시간' },
         ]
   return (
     <>
@@ -332,7 +327,7 @@ export function MonthInputRows({ input, set, selected }: { input: SalaryInput; s
       ))}
       <tr className={`border-t border-line ${ds.fieldRow}`}>
         <th scope="row" className="sticky-col whitespace-nowrap bg-surface px-3 py-1 text-left font-medium text-ink">
-          기타 (달마다)
+          기타 지급
         </th>
         {input.otherPay.map((v, i) => (
           <td key={i} className={cellCls(i)}>

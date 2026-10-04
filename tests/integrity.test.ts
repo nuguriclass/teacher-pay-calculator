@@ -3,7 +3,7 @@
  * 모든 호봉 × 직위 × 두 계산 방식에서 NaN·음수 없이 계산되고, 상식적인 관계가 성립하는지 본다.
  */
 import { describe, expect, it } from 'vitest'
-import { calculate, CURRENT_YEAR, defaultInput, familyAllowance, runScenarios, DEDUCTION_ITEMS, PAY_ITEMS, type CalcMode, type SalaryInput, type TeacherType } from '../src/calc'
+import { calculate, CURRENT_YEAR, defaultInput, deductionLabel, explainDeduction, explainPay, familyAllowance, payLabel, runScenarios, DEDUCTION_ITEMS, PAY_ITEMS, type CalcMode, type SalaryInput, type TeacherType } from '../src/calc'
 import { decodeShare, encodeShare, sanitize } from '../src/ui/persist'
 import { AVAILABLE_YEARS, getYearData, missingPaths, overtimeUnitFormula, withRaiseRate } from '../src/calc/data'
 import { SITE } from '../src/ui/site'
@@ -426,5 +426,29 @@ describe('보수인상률 직접 입력 (엑셀 O4 = 집계표 F1)', () => {
     expect(b.warnings.some((w) => w.code === 'raise-rate')).toBe(true)
     expect(sanitize({ raiseRate: 0.9 }).raiseRate).toBe(null)
     expect(sanitize({ raiseRate: 0.03 }).raiseRate).toBe(0.03)
+  })
+})
+
+describe('화면에 보이는 계산(실제 방식)에는 엑셀 흔적이 없다', () => {
+  it('경고·항목 이름·설명 문구에 "엑셀"이 나오지 않는다', () => {
+    const bad: string[] = []
+    const types: TeacherType[] = ['regular', 'fixedTerm', 'vicePrincipal', 'principal']
+    for (const teacherType of types)
+      for (const grade of [8, 15, 30, 45])
+        for (const workStart of [`${CURRENT_YEAR}-01-01`, `${CURRENT_YEAR}-09-01`, `${CURRENT_YEAR}-10-15`])
+          for (const workEnd of [`${CURRENT_YEAR}-12-31`, `${CURRENT_YEAR}-05-20`]) {
+            if (workEnd < workStart) continue
+            const r = calculate({ ...defaultInput(), teacherType, grade, workStart, workEnd, seolMonth: 1, pensionDone: grade > 40, overtimeHours: Array(12).fill(10), raiseRate: grade === 15 ? 0.05 : null }, 'standard')
+            for (const w of r.warnings) if (w.message.includes('엑셀')) bad.push(`경고 ${w.code}`)
+            for (const k of PAY_ITEMS) {
+              if (r.pay[k].total && payLabel(k, r).includes('엑셀')) bad.push(`이름 ${k}`)
+              for (let i = 0; i < 12; i++) if (r.pay[k].months[i] && explainPay(k, r, i).includes('엑셀')) bad.push(`설명 ${k} ${i + 1}월`)
+            }
+            for (const k of DEDUCTION_ITEMS) {
+              if (r.deductions[k].total && deductionLabel(k, r).includes('엑셀')) bad.push(`이름 ${k}`)
+              for (let i = 0; i < 12; i++) if (r.deductions[k].months[i] && explainDeduction(k, r, i).includes('엑셀')) bad.push(`설명 ${k} ${i + 1}월`)
+            }
+          }
+    expect([...new Set(bad)]).toEqual([])
   })
 })

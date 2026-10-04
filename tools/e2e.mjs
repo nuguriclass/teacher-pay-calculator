@@ -1,4 +1,4 @@
-// 화면 동작 점검(34항목): 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
+// 화면 동작 점검(35항목): 실행 전 `npm run build && npx vite preview --port 4173` (playwright 필요)
 import { chromium } from 'playwright'
 const URL = process.argv[2] || 'http://localhost:4173/'
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
@@ -17,10 +17,12 @@ const typical = () => typicalOf(p)
 const selectedTab = (pg) => pg.locator('[role=tab][aria-selected=true]').innerText()
 
 await p.goto(URL, { waitUntil: 'networkidle' })
-ok((await selectedTab(p)).includes('입력') && (await p.getByRole('heading', { name: '내 조건' }).isVisible()), '처음 오면 입력 탭부터')
+ok((await selectedTab(p)).includes('입력') && (await p.getByRole('button', { name: /자리·호봉/ }).isVisible()), '처음 오면 입력 탭부터')
 const t0 = await typical()
 await go(p, '입력')
 await p.getByLabel(/호봉$/).first().selectOption('30')
+await p.waitForTimeout(300)
+ok(/\+[\d,]+원/.test(await p.locator('.sticky').last().innerText()), '입력을 바꾸면 아래 실시간 결과에 바뀐 금액이 뜬다')
 const t1 = await typical()
 ok(t0 !== t1, '호봉을 바꾸면 보통 달 금액이 바뀐다')
 
@@ -70,15 +72,6 @@ ok((await typical()) !== t2, '처음부터를 누르면 기본값으로')
 await p.getByRole('button', { name: '되돌리기' }).click()
 ok((await typical()) === t2, '되돌리기로 복구된다')
 
-await go(p, '더보기')
-await p.getByRole('button', { name: '지금 확인하기' }).click()
-await p.getByText(/개 중 .*1원까지 같습니다/).waitFor()
-{
-  const t = (await p.getByText(/개 중 [\d,]+개/).first().textContent()) ?? ''
-  const m = /([\d,]+)개 중 ([\d,]+)개/.exec(t)
-  ok(!!m && m[1] === m[2] && Number(m[1].replace(/,/g, '')) >= 14256, `브라우저 검증 ${m?.[2]}/${m?.[1]}`)
-}
-
 await go(p, '한눈에')
 await p.getByRole('button', { name: /3월 실수령/ }).first().click()
 await p.getByRole('link', { name: /명세서 보기/ }).click()
@@ -127,15 +120,15 @@ await p.getByLabel(/호봉$/).first().selectOption('8')
 await p.getByLabel('올해 호봉이 오르는(오른) 달').selectOption('9')
 ok((await p.getByLabel(/호봉$/).first().inputValue()) === '8' && (await p.locator('#basic [role=status]').innerText()).includes('수 없습니다'), '지킬 수 없는 승급 달은 막고 안내')
 
-// 다른 계산 방식으로 바로 보기
+// 단계 묶음: 다음 단계를 열면 지난 단계에 ✓
 await p.getByRole('button', { name: '처음부터' }).click()
-await go(p, '한눈에')
-await p.getByRole('button', { name: /실제 방식\(참고\)으로 보기/ }).click()
-ok(await p.getByText('지금은 실제 방식(참고)으로 계산했습니다').isVisible(), '요약에서 계산 방식을 바꿀 수 있다')
+await go(p, '입력')
+await p.getByRole('button', { name: /다음: 수당/ }).click()
+ok((await p.getByLabel('월 정액급식비').isVisible()) && (await p.getByRole('button', { name: /자리·호봉.*확인함/ }).count()) === 1, '다음 단계를 열면 지난 단계에 ✓가 붙는다')
 
 // 입력 탭의 '결과 한눈에 보기'
 await go(p, '입력')
-await p.getByRole('button', { name: /결과 한눈에 보기/ }).click()
+await p.getByRole('button', { name: '결과 보기 →' }).click()
 ok((await selectedTab(p)).includes('한눈에'), '입력을 마치고 결과 탭으로 넘어간다')
 
 // 브라우저 저장소를 쓸 수 없는 환경(사생활 보호 모드 등)에서도 동작
@@ -153,32 +146,45 @@ ok((await selectedTab(p)).includes('한눈에'), '입력을 마치고 결과 탭
   await c4.close()
 }
 
-// 엑셀처럼 화면: 엑셀과 같은 이름의 칸, 보수인상률, 표 안의 출근일수 칸
+// 한 화면에 모두: 드롭다운 격자, 보수인상률, 표 안의 출근일수 칸
 {
   const c5 = await b.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ko-KR' })
   const p5 = await c5.newPage()
   p5.on('pageerror', (e) => errors.push(e.message))
   await p5.goto(URL, { waitUntil: 'networkidle' })
-  await p5.getByRole('radio', { name: '엑셀처럼 한 화면에' }).click()
-  ok(await p5.getByLabel('1월 1일 기준 본인 호봉은?').isVisible(), '엑셀처럼 화면에 엑셀과 같은 이름의 칸이 보인다')
+  await p5.getByRole('radio', { name: '한 화면에 모두' }).click()
+  ok(await p5.getByLabel('1월 1일 호봉').isVisible(), '한 화면에 모두: 모든 칸이 한 화면에 보인다')
   const net = async () => (await p5.locator('#table tr', { hasText: '실수령액' }).last().innerText())
   const n0 = await net()
-  await p5.getByLabel('1월 1일 기준 본인 호봉은?').selectOption('30')
+  await p5.getByLabel('1월 1일 호봉').selectOption('30')
   const n1 = await net()
-  ok(n0 !== n1, '엑셀처럼 화면에서 호봉을 고르면 12개월 표가 바뀐다')
+  ok(n0 !== n1, '한 화면에 모두: 호봉을 고르면 12개월 표가 바뀐다')
   await p5.getByLabel('보수인상률').fill('5')
   const n2 = await net()
   await go(p5, '한눈에')
   const warned = await p5.getByText(/보수인상률을 5%로 바꿔 계산했습니다/).first().isVisible()
   await go(p5, '입력')
   ok(n2 !== n1 && warned, '보수인상률을 바꾸면 금액과 안내가 바뀐다')
-  await p5.getByLabel('3월 급여의 전월출근일수').selectOption('0')
+  await p5.getByLabel('3월 급여의 지난달 출근일수').selectOption('0')
   ok((await net()) !== n2, '표 안의 출근일수 칸을 바꾸면 그 달 금액이 바뀐다')
   await p5.reload({ waitUntil: 'networkidle' })
   await go(p5, '입력')
-  ok(await p5.getByLabel('1월 1일 기준 본인 호봉은?').isVisible(), '새로고침해도 엑셀처럼 화면이 유지된다')
-  await p5.getByRole('radio', { name: '쉽게 묻고 답하기' }).click()
-  ok(await p5.getByRole('heading', { name: '내 조건' }).isVisible(), '쉽게 화면으로 돌아갈 수 있다')
+  ok(await p5.getByLabel('1월 1일 호봉').isVisible(), '새로고침해도 한 화면에 모두가 유지된다')
+  await p5.getByRole('radio', { name: '차례로 답하기' }).click()
+  ok(await p5.getByRole('button', { name: /자리·호봉/ }).isVisible(), '차례로 답하기로 돌아갈 수 있다')
+  // 화면 어디에도 '엑셀'이라는 말이 없다 (두 입력 화면 × 탭 4개)
+  const found = []
+  for (const v of ['차례로 답하기', '한 화면에 모두']) {
+    await go(p5, '입력')
+    await p5.getByRole('radio', { name: v }).click()
+    for (const t of ['입력', '한눈에', '명세서', '더보기']) {
+      await go(p5, t)
+      await p5.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
+      const text = await p5.evaluate(() => document.body.innerText + document.title)
+      if (/엑셀|ver19/.test(text)) found.push(`${v}/${t}`)
+    }
+  }
+  ok(found.length === 0, `화면에 '엑셀'이 없다 ${found.join(' ')}`)
   await c5.close()
 }
 

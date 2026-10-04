@@ -23,7 +23,7 @@ export const ds = {
   eyebrow: 'text-caption font-semibold tracking-wide text-ink-soft',
 
   button: {
-    base: 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-control px-3.5 text-body-sm font-medium transition duration-150 ease-out active:scale-[0.97] disabled:opacity-50',
+    base: 'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3.5 text-body-sm font-medium transition duration-150 ease-out active:scale-[0.97] disabled:opacity-50',
     primary: 'bg-accent text-on-accent hover:bg-accent-strong',
     secondary: 'bg-surface text-ink ring-1 ring-line hover:bg-sunken hover:ring-line-strong',
     quiet: 'text-ink-soft hover:bg-sunken hover:text-ink',

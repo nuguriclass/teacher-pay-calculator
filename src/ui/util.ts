@@ -1,4 +1,4 @@
-import { calculate, defaultInput, man, MAX_GRADE, MIN_GRADE, monthHighlights, monthlyGrades, monthlyYears, monthlyYearsStandard, SPECIAL_CODE, specialAmount, type CalcMode, type SalaryInput, type SalaryResult, type SpecialAllowanceKind } from '../calc'
+import { calculate, defaultInput, gradeLabel, man, TEACHER_TYPE_LABEL, won, MAX_GRADE, MIN_GRADE, monthHighlights, monthlyGrades, monthlyYears, monthlyYearsStandard, SPECIAL_CODE, specialAmount, type CalcMode, type SalaryInput, type SalaryResult, type SpecialAllowanceKind } from '../calc'
 import type { YearData } from '../calc/data'
 
 /** 오늘이 계산 연도 안이면 이번 달, 아니면 1월 */
@@ -167,4 +167,14 @@ export function specialOptions(yd: YearData): { value: SpecialAllowanceKind; lab
     })),
     { value: 'practical', label: `실과 수당 (호봉별 ${man(Math.min(...amounts))}~${man(Math.max(...amounts))} 원)` },
   ]
+}
+
+const md = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일`
+
+/** 단계 제목 옆에 보이는 한 줄 요약 */
+export function stepSummary(step: 1 | 2 | 3 | 4, input: SalaryInput): string {
+  if (step === 1) return [TEACHER_TYPE_LABEL[input.teacherType], `1월 ${gradeLabel(input.grade)}`, `재직 ${input.years}년`, input.homeroom ? '담임' : '', input.departmentHead ? '부장' : ''].filter(Boolean).join(' · ')
+  if (step === 2) return [input.familyAllowance ? `가족수당 ${won(input.familyAllowance)}` : '가족수당 없음', `급식비 ${won(input.mealAllowance)}`].join(' · ')
+  if (step === 3) return [input.bonusGrade && input.bonusMonth ? `성과급 ${input.bonusGrade} ${input.bonusMonth}월` : '성과급 없음', `설 ${input.seolMonth}월·추석 ${input.chuseokMonth}월`, input.workStart.endsWith('-01-01') && input.workEnd.endsWith('-12-31') ? '1년 내내' : `${md(input.workStart)}~${md(input.workEnd)}`].join(' · ')
+  return [`공제가족 ${input.taxDependents}명`, input.taxChildren ? `자녀 ${input.taxChildren}명` : '', `징수 ${Math.round(input.taxRate * 100)}%`].filter(Boolean).join(' · ')
 }
