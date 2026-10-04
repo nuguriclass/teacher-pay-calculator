@@ -17,6 +17,7 @@
 | 2026-10-04 | **화면에서 엑셀 흔적 제거.** 화면 계산은 실제 방식(standard) 하나만 보여 준다(`App.tsx`의 `MODE`). 엑셀 재현 계산(compat)은 엑셀 1원 일치 테스트로만 유지(계산 엔진·정답지 그대로). 화면 문구·메타·미리보기 그림에 '엑셀'을 쓰지 않는다(`tests/integrity.test.ts`, `tools/e2e.mjs`가 검사) |
 | 2026-10-04 | 화면을 탭 4개(입력·한눈에·명세서·더보기)로 나눔. 입력은 '차례로 답하기'(4단계)와 '한 화면에 모두'(드롭다운 격자) |
 | 2026-10-05 | n년 뒤 예상('앞으로' 카드): 2027년 3.9%·이후 2.5% 기본, 봉급 인상 + 호봉 승급·재직년수만 반영(수당 정액·세율·보험료율 고정), 최대 10년. 계산은 `calc/project.ts`, 가정값은 `data/2026.json`의 `projection` |
+| 2026-10-05 | 정년까지 확장: 태어난 해·월(이 기기에만 저장, 공유 링크 제외) → 만 62세 학기 말 퇴직일까지. 곡선 그래프 + 지금 돈 가치(물가 2%) + 정년까지 실수령 합계. 처음 보이는 해는 1년 뒤. 재직년수 어림 = 지금 호봉 − 8 |
 | 미정 | 서비스 이름·도메인 (가칭 '교사 월급 계산기', src/ui/site.ts) |
 
 ## 3. 작업 규칙 10개
@@ -42,7 +43,7 @@ tests/         Vitest — 검증자 (구현자와 다른 세션)
   standard-snapshot.test.ts  실제 방식 결과 고정 (__snapshots__/). 의도한 규칙 변경이면 `npx vitest run -u`
   integrity.test.ts          전 호봉·직위·방식 무결성, 저장·공유 왕복, 데이터 파일 모양
   ui-logic.test.ts           '지금 호봉' 변환 등 화면 도우미
-  project.test.ts            n년 뒤 예상(인상률·호봉 승급·성과급 증가)
+  project.test.ts            n년 뒤 예상(인상률·호봉 승급·성과급 증가·정년퇴직일·지금 돈 가치)
   excel-random.test.ts       무작위 입력 엑셀 대조 (fixtures/excel_random.json, 화면에는 안 실림)
   fuzz.test.ts               망가진 저장값 무작위 500건
 src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)          — UI/UX 담당
@@ -55,9 +56,9 @@ src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)     
   persist.ts   공유 링크(#s=)·브라우저 저장·값 범위 점검
   ds.ts        디자인 시스템 조합표(입력 칸·버튼·카드·안내 띠) — 토큰은 src/index.css @theme, 규칙은 docs/디자인-시스템.md
   TabBar.tsx·tabs.ts 탭 4개(입력·한눈에·명세서·더보기), Hero.tsx 한눈에 히어로·들어오고 나가는 돈, useCountUp.ts 숫자 굴림
-  FutureCard.tsx 한눈에 탭 '앞으로 내 월급은?'(n년 뒤 예상, 계산은 calc/project.ts)
+  FutureCard.tsx 한눈에 탭 '앞으로 내 월급은?'(정년까지 예상·곡선·표, 계산은 calc/project.ts), useBirth.ts 태어난 해·월 기억(이 기기만)
   GridView.tsx '한 화면에 모두' 입력(드롭다운 격자 + 12개월 표 안 입력 줄), useView.ts 입력 화면 종류(easy/grid) 기억
-tools/         ds-check.mjs(디자인 시스템 밖의 값 검사), make_samples.py·random_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 44항목), a11y.mjs(axe),
+tools/         ds-check.mjs(디자인 시스템 밖의 값 검사), make_samples.py·random_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 50항목), a11y.mjs(axe),
                new-year.mjs·new-year.md(새해 데이터), check_data_vs_excel.py(데이터 ↔ 엑셀 칸 대조), og.html(미리보기 그림 원본)
 docs/          디자인-시스템.md(토큰·컴포넌트·새 기능 체크리스트), beta.md·beta-기록표.csv(동료 베타 검증), 배포-따라하기.md(비개발자용), 검토-요약.md(관리자용 상태·결정 필요 질문)
 docs/rules/    계산규칙.md — 엑셀 규칙·특이점·월별 실제 방식 근거         — 정책 리서처
@@ -93,7 +94,7 @@ LOOP.md        자율 개선 루프 상태판·결정 로그
 | integrity.test.ts | 전 호봉·직위 무결성, 저장 왕복, 데이터 파일 모양·단가·_needs_review, 경계 사례 | 새 입력·새해 데이터 누락 |
 | fuzz.test.ts | 망가진 저장값 500건 × 2방식 항등식 | sanitize·엔진 예외 |
 | ui-logic.test.ts | 지금 호봉 변환, 새해 넘기기, 출근일수 복구 | 화면 도우미 |
-| tools/e2e.mjs · a11y.mjs | 실제 브라우저 44항목, 접근성 | 화면 동작 |
+| tools/e2e.mjs · a11y.mjs | 실제 브라우저 50항목, 접근성 | 화면 동작 |
 
 ## 7. 검증 기준값
 `src/verify/excel_fixtures.json` — 36세트(36 × 33항목 × 12개월 = 14,256값), LibreOffice 재계산값. 다시 만들기: `tools/make_samples.py` → `recalc.py` → `tools/extract_fixtures.py`. 재계산 엔진은 기본 설정에서 엑셀 캐시값 497개 셀과 전부 일치함을 확인(2026-10-03). 엑셀 기본 설정(S01, 정교사 9호봉·14년차·담임 — 웹 첫 화면 기본값 20호봉·10년과는 다름): 연 지급 44,340,990 / 공제 6,561,090 / 실수령 37,779,900 / 월평균 3,148,320.

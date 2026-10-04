@@ -11,7 +11,7 @@ export { payLabel, deductionLabel, explainPay, explainDeduction, monthHighlights
 export { won, num, man, pct, rate, gradeLabel } from './format'
 export { AVAILABLE_YEARS, CURRENT_YEAR, MIN_GRADE, MAX_GRADE, getYearData, baseSalary, performanceBonus } from './data'
 export { calculateCompat, calculateStandard }
-export { projectSalary, projectionRates, type ProjectionYear } from './project'
+export { presentValue, projectSalary, projectionRates, retirementDate, type ProjectionYear } from './project'
 export { monthlyGrades, monthlyYears, monthlyYearsStandard, SPECIAL_CODE, specialAmount } from './compat'
 
 export function calculate(input: SalaryInput, mode: CalcMode = 'compat'): SalaryResult {

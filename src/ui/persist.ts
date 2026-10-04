@@ -159,6 +159,7 @@ export function saveLocal(saved: Saved): void {
 export function clearLocal(): void {
   try {
     window.localStorage.removeItem(STORAGE_KEY)
+    window.localStorage.removeItem('teacher-pay:birth')
   } catch {
     /* noop */
   }

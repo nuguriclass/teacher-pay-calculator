@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculate, CURRENT_YEAR, defaultInput, getYearData, projectSalary, projectionRates, type TeacherType } from '../src/calc'
+import { calculate, CURRENT_YEAR, defaultInput, getYearData, MAX_GRADE, projectSalary, presentValue, projectionRates, retirementDate, type TeacherType } from '../src/calc'
 import { baseSalary } from '../src/calc/data'
 
 const d = getYearData(CURRENT_YEAR)
@@ -56,5 +56,32 @@ describe('n년 뒤 성과상여금', () => {
     const t = d.performance_bonus.regular_teacher
     const lift = baseSalary(d, t.ref_grade) / baseSalary(d, t.ref_grade, 'prev')
     expect(Math.abs(p[0].result.pay.performanceBonus.total - now * lift)).toBeLessThan(20)
+  })
+})
+
+describe('정년까지', () => {
+  it('정년퇴직일: 3~8월생은 그해 8월 31일, 9~12월생은 다음 해 2월 말, 1~2월생은 그해 2월 말', () => {
+    expect(retirementDate(1980, 5)).toBe('2042-08-31')
+    expect(retirementDate(1980, 3)).toBe('2042-08-31')
+    expect(retirementDate(1980, 9)).toBe('2043-02-28')
+    expect(retirementDate(1981, 11)).toBe('2044-02-29')
+    expect(retirementDate(1980, 2)).toBe('2042-02-28')
+  })
+  it('정년 해는 퇴직일까지만 근무하고 거기서 멈춘다(최대 40년 이상도 오류 없음)', () => {
+    const end = retirementDate(2000, 6)
+    const years = Number(end.slice(0, 4)) - d.year
+    const input = { ...defaultInput(), grade: 9, years: 0 }
+    const p = projectSalary(input, d, projectionRates(d, years + 5), end)
+    expect(p).toHaveLength(years)
+    const last = p[p.length - 1]
+    expect(last.input.workEnd).toBe(end)
+    expect(last.result.pay.base.months.slice(8).every((v) => v === 0)).toBe(true)
+    expect(last.result.pay.base.months[7]).toBeGreaterThan(0)
+    for (const y of p) expect(Number.isFinite(y.result.netPay.total)).toBe(true)
+    expect(Math.max(...p.map((y) => y.input.grade))).toBeLessThanOrEqual(MAX_GRADE)
+  })
+  it('지금 돈 가치 = 금액 ÷ (1+물가)^햇수', () => {
+    expect(presentValue(1_000_000, 0, 0.02)).toBe(1_000_000)
+    expect(presentValue(1_040_400, 2, 0.02)).toBe(1_000_000)
   })
 })

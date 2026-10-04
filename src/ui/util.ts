@@ -188,3 +188,13 @@ export function typicalMonthIndex(r: SalaryResult): number {
   if (!regular.length) return -1
   return regular.reduce((best, x) => (Math.abs(x.v - target) < Math.abs(best.v - target) ? x : best)).i
 }
+
+/** 큰 금액을 '21억 4,356만 원'처럼 */
+export function bigWon(n: number): string {
+  if (!Number.isFinite(n)) return '-'
+  const v = Math.round(n / 10000)
+  const eok = Math.floor(v / 10000)
+  const rest = v % 10000
+  if (eok === 0) return `${rest.toLocaleString('ko-KR')}만 원`
+  return rest ? `${eok}억 ${rest.toLocaleString('ko-KR')}만 원` : `${eok}억 원`
+}

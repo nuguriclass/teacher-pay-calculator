@@ -115,10 +115,26 @@ function nextInput(input: SalaryInput, r: SalaryResult, year: number, d: YearDat
 }
 
 /**
- * 올해 조건에서 시작해 years년 뒤까지 해마다 계산한다.
- * rates[k] = (올해+k+1)년 봉급 인상률
+ * 정년퇴직일 (교육공무원법 제47조): 만 62세가 되는 날이 3~8월이면 그해 8월 31일,
+ * 9~12월이면 다음 해 2월 말일, 1~2월이면 그해 2월 말일. 태어난 달만 받으므로 그 달 안에서 생일 차이는 무시한다.
  */
-export function projectSalary(input: SalaryInput, base: YearData, rates: number[]): ProjectionYear[] {
+export function retirementDate(birthYear: number, birthMonth: number, retireAge = 62): string {
+  const y = birthYear + retireAge
+  if (birthMonth >= 3 && birthMonth <= 8) return `${y}-08-31`
+  const ry = birthMonth >= 9 ? y + 1 : y
+  return `${ry}-02-${new Date(ry, 2, 0).getDate()}`
+}
+
+/** k년 뒤 금액을 지금 돈 가치로(물가상승률로 나눔) */
+export function presentValue(amount: number, yearsAhead: number, inflation: number): number {
+  return Math.round(amount / (1 + inflation) ** yearsAhead)
+}
+
+/**
+ * 올해 조건에서 시작해 years년 뒤까지 해마다 계산한다.
+ * rates[k] = (올해+k+1)년 봉급 인상률. endDate(정년퇴직일)가 있으면 그해는 그날까지만 근무하고 거기서 멈춘다.
+ */
+export function projectSalary(input: SalaryInput, base: YearData, rates: number[], endDate?: string): ProjectionYear[] {
   const factors = new Map<number, number>([[base.year, 1]])
   let fx = 1
   rates.forEach((rt, k) => {
@@ -132,9 +148,12 @@ export function projectSalary(input: SalaryInput, base: YearData, rates: number[
   for (let k = 0; k < rates.length; k++) {
     const year = base.year + k + 1
     const d = dataForYear(base, year, factorOf)
-    const inp = nextInput(prevInput, prevResult, year, d)
+    const last = endDate !== undefined && Number(endDate.slice(0, 4)) === year
+    const next = nextInput(prevInput, prevResult, year, d)
+    const inp = last ? { ...next, workEnd: endDate } : next
     const res = calculateStandard(inp, d)
     out.push({ year, factor: factorOf(year), rate: rates[k], input: inp, result: res })
+    if (last) break
     prevInput = inp
     prevResult = res
   }

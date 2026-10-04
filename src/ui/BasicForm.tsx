@@ -114,7 +114,7 @@ export function BasicForm({ input, set, mode }: { input: SalaryInput; set: Set; 
         hint={
           <>
             정근수당·가산금 계산에 씁니다.{' '}
-            <button type="button" className="inline-flex min-h-8 items-center font-medium text-accent underline underline-offset-4" onClick={() => setCurrent({ years: Math.max(0, curGrade - 9) })}>
+            <button type="button" className="inline-flex min-h-8 items-center font-medium text-accent underline underline-offset-4" onClick={() => setCurrent({ years: Math.max(0, curGrade - 8) })}>
               모르면 호봉으로 어림잡기
             </button>
           </>
