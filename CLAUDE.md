@@ -61,7 +61,7 @@ src/ui/        React + Tailwind 화면, 모바일 우선 (계산식 금지)     
   GridView.tsx '한 화면에 모두' 입력(드롭다운 격자 + 12개월 표 안 입력 줄), useView.ts 입력 화면 종류(easy/grid) 기억
 tools/         ds-check.mjs(디자인 시스템 밖의 값 검사), make_samples.py·random_samples.py → (LibreOffice 재계산) → extract_fixtures.py = 정답지, e2e.mjs(브라우저 51항목), a11y.mjs(axe),
                new-year.mjs·new-year.md(새해 데이터), check_data_vs_excel.py(데이터 ↔ 엑셀 칸 대조), og.html(미리보기 그림 원본)
-docs/          디자인-시스템.md(토큰·컴포넌트·새 기능 체크리스트), beta.md·beta-기록표.csv(동료 베타 검증), 배포-따라하기.md(비개발자용), 검토-요약.md(관리자용 상태·결정 필요 질문)
+docs/          디자인-시스템.md(토큰·컴포넌트·새 기능 체크리스트), 깃허브-보관.md(비공개 저장소 teacher-pay-calculator, GitHub Desktop으로 Push), beta.md·beta-기록표.csv(동료 베타 검증), 배포-따라하기.md(비개발자용), 검토-요약.md(관리자용 상태·결정 필요 질문)
 docs/rules/    계산규칙.md — 엑셀 규칙·특이점·월별 실제 방식 근거         — 정책 리서처
 LOOP.md        자율 개선 루프 상태판·결정 로그
 ```

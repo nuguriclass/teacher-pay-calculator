@@ -1,0 +1,22 @@
+name: 검사
+
+# main에 올릴 때마다 테스트·타입·린트·디자인 검사·빌드를 돌린다(배포는 하지 않음)
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run verify

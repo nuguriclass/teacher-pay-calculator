@@ -49,7 +49,7 @@ npm i -D axe-core && node tools/a11y.mjs   # 접근성 (위반 0건이 기준)
 
 | 방법 | 비용 | 하는 일 |
 | --- | --- | --- |
-| **GitHub Pages (권장)** | 무료 | 이 폴더를 GitHub 저장소로 올리고 Settings → Pages → Source를 "GitHub Actions"로 바꾸면 `.github/workflows/deploy.yml`이 자동으로 빌드·배포 |
+| **GitHub Pages (권장)** | 무료 | 이 폴더를 GitHub 저장소로 올리고 Settings → Pages → Source를 "GitHub Actions"로 바꾸면 Actions 탭에서 `.github/workflows/deploy.yml`을 실행(Run workflow)해 빌드·배포. 올릴 때마다 자동 배포하려면 그 파일의 push 주석을 풂. `ci.yml`은 올릴 때마다 검사만 |
 | Netlify | 무료 | app.netlify.com 에서 저장소 연결, Build command `npm run build`, Publish directory `dist` (`netlify.toml` 포함되어 있음) |
 | Vercel | 무료 | vercel.com 에서 저장소 연결, Framework "Vite" 자동 인식 |
 | 수동 | 무료 | `npm run build` 후 `dist/` 폴더를 Netlify Drop(app.netlify.com/drop)에 끌어다 놓기 |
