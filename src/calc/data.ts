@@ -101,6 +101,8 @@ export interface YearData {
     excel_nontaxable_monthly: number
     collection_rate_options: number[]
     simplified_table_year: number
+    /** 본표가 원문과 같음을 확인한 개정판 (화면 표기용, 예: "2026.2.27 개정") */
+    simplified_table_revision: string
     simplified_table: TaxRow[]
     child_deduction: { periods: { from_month: number; one: number; two: number; per_extra: number }[]; source: string }
   }
@@ -137,7 +139,7 @@ const REQUIRED_PATHS = [
   'performance_bonus.rounding',
   'insurance.health_total_rate', 'insurance.health_employee_rate', 'insurance.ltc_rate_of_health', 'insurance.employment_employee_rate',
   'income_tax.local_tax_rate', 'income_tax.excel_monthly_factor', 'income_tax.excel_nontaxable_monthly',
-  'income_tax.collection_rate_options', 'income_tax.simplified_table_year', 'income_tax.simplified_table',
+  'income_tax.collection_rate_options', 'income_tax.simplified_table_year', 'income_tax.simplified_table_revision', 'income_tax.simplified_table',
   'income_tax.child_deduction.periods',
   'calendar.seol_month', 'calendar.chuseok_month', 'calendar.days_in_month', 'calendar.work_recognition_min_days',
   'official.longevity_addon', 'official.longevity_extra', 'official.national_pension.employee_rate',

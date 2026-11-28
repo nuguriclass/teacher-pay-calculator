@@ -30,7 +30,7 @@ export function About() {
               </a>
               ).
             </li>
-            <li>소득세는 근로소득 간이세액표({d.income_tax.simplified_table_year}년)에 그 뒤 개정된 8~20세 자녀 차감액을 더해 계산합니다. 상여가 붙는 달은 소득세법 시행령 제195조 방식으로 계산합니다.</li>
+            <li>소득세는 근로소득 간이세액표({d.income_tax.simplified_table_revision})로 계산하고, 8~20세 자녀 수만큼 그달에 적용되는 차감액을 뺍니다. 상여가 붙는 달은 소득세법 시행령 제195조 방식으로 계산합니다.</li>
           </ul>
         </div>
         <div className="space-y-3">
