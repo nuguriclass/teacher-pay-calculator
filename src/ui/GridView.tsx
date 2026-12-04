@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { getYearData, gradeLabel, MAX_GRADE, MIN_GRADE, num, won, type SalaryInput, type TeacherType } from '../calc'
 import { monthOptions, specialOptions } from './util'
 import { ds } from './ds'
+import { TaxPrecision } from './TaxPrecision'
 
 type Set = (patch: Partial<SalaryInput>) => void
 type Opt<T> = { value: T; label: string }
@@ -271,7 +272,7 @@ export function GridInputs({ input, set }: { input: SalaryInput; set: Set }) {
 
       <div className="grid grid-cols-2 gap-x-3 gap-y-4 border-t border-line pt-5 sm:gap-x-5 lg:grid-cols-4">
         <XSelect label="특수업무 수당" value={input.specialAllowance} options={specialOptions(yd)} onChange={(v) => set({ specialAllowance: v })} />
-        <XSelect<number> label="소득세 공제대상 가족 수(본인 포함)" value={input.taxDependents} options={range(1, 11).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ taxDependents: v })} />
+        <XSelect<number> label="소득세 공제대상 가족 수(본인 포함)" value={input.taxDependents} options={range(1, 20).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ taxDependents: v })} />
         <XSelect<number> label="8세 이상 20세 이하 자녀 수" value={input.taxChildren} options={range(0, 10).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ taxChildren: v })} />
           <XSelect<number> label="6세 이하 자녀 수" value={input.childcareChildren} options={range(0, 10).map((n) => ({ value: n, label: `${n}명` }))} onChange={(v) => set({ childcareChildren: v })} />
         <XMoney label="그 밖의 수당 1(매월)" value={input.otherAllowance1} onChange={(v) => set({ otherAllowance1: v })} />
@@ -280,6 +281,7 @@ export function GridInputs({ input, set }: { input: SalaryInput; set: Set }) {
         <XMoney label="학교 급식비" value={input.deductSchoolMeal} onChange={(v) => set({ deductSchoolMeal: v })} />
         <XMoney label="상조회비" value={input.deductClub} onChange={(v) => set({ deductClub: v })} />
         <XMoney label="그 밖의 공제(장학금 등)" value={input.deductOther} onChange={(v) => set({ deductOther: v })} />
+        <TaxPrecision input={input} set={set} />
       </div>
 
     </div>

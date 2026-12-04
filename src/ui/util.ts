@@ -1,5 +1,6 @@
 import { calculate, defaultInput, gradeLabel, man, TEACHER_TYPE_LABEL, won, MAX_GRADE, MIN_GRADE, monthHighlights, monthlyGrades, monthlyYears, monthlyYearsStandard, SPECIAL_CODE, specialAmount, type CalcMode, type SalaryInput, type SalaryResult, type SpecialAllowanceKind } from '../calc'
 import type { YearData } from '../calc/data'
+import { recurringDecember } from '../calc/monthly'
 
 /** 오늘이 계산 연도 안이면 이번 달, 아니면 1월 */
 export function currentMonthIndex(year: number): number {
@@ -116,6 +117,7 @@ export function rollToYear(input: SalaryInput, toYear: number): SalaryInput {
   const h2 = r.workDays.slice(6).filter((d) => d >= 15).length
   return {
     ...input,
+    ...recurringDecember(input),
     year: toYear,
     grade: Number.isFinite(dec) ? dec : input.grade,
     years: input.years + 1,
@@ -147,7 +149,7 @@ export function attendanceForStart(input: SalaryInput, start: string): number[] 
 
 /** m월에 근무하지 않았으면(본봉 0) 가장 가까운 근무한 달. 근무한 달이 없으면 m 그대로 */
 export function nearestWorkedMonth(r: SalaryResult, m: number): number {
-  const worked = (i: number) => r.pay.base.months[i] > 0
+  const worked = (i: number) => r.grossPay.months[i] !== 0 || r.totalDeductions.months[i] !== 0
   if (worked(m)) return m
   for (let d = 1; d < 12; d++) {
     if (m - d >= 0 && worked(m - d)) return m - d

@@ -10,6 +10,7 @@ import {
   pct,
   slipValue,
   suggestTaxSettings,
+  patchMonths,
   won,
   type ActualSlip,
   type CalcMode,
@@ -63,8 +64,8 @@ function Badge({ now, typical, outgoing }: { now: number; typical?: number; outg
   return <span className={`tabular shrink-0 rounded-pill px-2 py-0.5 text-caption font-semibold ${cls}`}>{text}</span>
 }
 
-function CompareInput({ field, calc, value, onChange, label }: { field: SlipField; calc: number; value?: number; onChange: (v: number) => void; label: string }) {
-  const diff = value ? calc - value : null
+function CompareInput({ field, calc, value, onChange, label }: { field: SlipField; calc: number; value?: number; onChange: (v: number | undefined) => void; label: string }) {
+  const diff = value !== undefined ? calc - value : null
   return (
     <div className="mt-2 flex flex-wrap items-center justify-end gap-2" data-slip={field}>
       <label className="text-caption text-ink-soft" htmlFor={`slip-${field}`}>
@@ -78,16 +79,16 @@ function CompareInput({ field, calc, value, onChange, label }: { field: SlipFiel
           inputMode="numeric"
           placeholder="금액"
           className={`${ds.controlCell} h-9 pr-7 text-right`}
-          value={value ? value.toLocaleString('ko-KR') : ''}
-          onChange={(e) => onChange(Number(e.target.value.replace(/[^\d]/g, '') || 0))}
+          value={value !== undefined ? value.toLocaleString('ko-KR') : ''}
+          onChange={(e) => { const raw = e.target.value.replace(/[^\d]/g, ''); onChange(raw === '' ? undefined : Number(raw)) }}
         />
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-caption text-ink-soft">
           원
         </span>
       </span>
       {diff === null ? null : (
-        <span className={`animate-pop text-caption font-semibold ${Math.abs(diff) < 10 ? 'text-good' : 'text-bad'}`}>
-          {Math.abs(diff) < 10 ? '✓ 일치' : `계산이 ${won(Math.abs(diff))} ${diff > 0 ? '많음' : '적음'}`}
+        <span className={`animate-pop text-caption font-semibold ${diff === 0 ? 'text-good' : 'text-bad'}`}>
+          {diff === 0 ? '✓ 일치' : `계산이 ${won(Math.abs(diff))} ${diff > 0 ? '많음' : '적음'}`}
         </span>
       )}
     </div>
@@ -104,7 +105,7 @@ export function SlipView({ r, month, input, mode, set }: { r: SalaryResult; mont
   const [compare, setCompare] = useState(false)
   const [actual, setActual] = useState<Record<number, ActualSlip>>({})
   const cur = actual[i] ?? {}
-  if (r.pay.base.months[i] === 0) {
+  if (r.grossPay.months[i] === 0 && r.totalDeductions.months[i] === 0) {
     return <p className="rounded-panel bg-sunken p-4 text-body-sm text-ink-soft">{i + 1}월은 근무 기간이 아니어서 받는 급여가 없습니다.</p>
   }
   const t = typicalMonthIndex(r)
@@ -118,8 +119,8 @@ export function SlipView({ r, month, input, mode, set }: { r: SalaryResult; mont
   }))
   // 보통 달에는 있는데 이번 달에 없는 항목도 0원으로 보여 준다(예: 방학 다음 달 시간외 정액)
   const missing: Row[] = tm >= 0 ? PAY_ITEMS.filter((k) => k !== 'overtimeHoursRaw' && r.pay[k].months[i] === 0 && r.pay[k].months[tm] !== 0).map((k) => ({ key: k, label: payLabel(k, r), value: 0, why: explainPay(k, r, i), typical: r.pay[k].months[tm] })) : []
-  const slipOf: Partial<Record<string, SlipField>> = { incomeTax: 'incomeTax', pension: 'pension', health: 'health' }
-  const deds: Row[] = DEDUCTION_ITEMS.filter((k) => r.deductions[k].months[i] !== 0).map((k) => ({
+  const slipOf: Partial<Record<string, SlipField>> = { incomeTax: 'incomeTax', localTax: 'localTax', pension: 'pension', health: 'health', longTermCare: 'longTermCare' }
+  const deds: Row[] = DEDUCTION_ITEMS.filter((k) => r.deductions[k].months[i] !== 0 || compare && slipOf[k]).map((k) => ({
     key: k,
     label: deductionLabel(k, r),
     value: r.deductions[k].months[i],
@@ -129,12 +130,14 @@ export function SlipView({ r, month, input, mode, set }: { r: SalaryResult; mont
   }))
   const gross = r.grossPay.months[i]
   const ded = r.totalDeductions.months[i]
+  const positiveDed = deds.reduce((s, x) => s + Math.max(0, x.value), 0)
+  const refund = deds.reduce((s, x) => s + Math.max(0, -x.value), 0)
   const net = r.netPay.months[i]
-  const setSlip = (f: SlipField, v: number) => setActual((a) => ({ ...a, [i]: { ...a[i], [f]: v } }))
+  const setSlip = (f: SlipField, v: number | undefined) => setActual((a) => ({ ...a, [i]: { ...a[i], [f]: v } }))
 
   // 소득세가 다르면 공제가족·자녀·징수율 조합으로 맞춰 본다
   const taxActual = cur.incomeTax
-  const suggestions = compare && taxActual && taxActual !== slipValue(r, 'incomeTax', i) ? suggestTaxSettings(input, mode, i, taxActual) : []
+  const suggestions = compare && taxActual !== undefined && taxActual !== slipValue(r, 'incomeTax', i) ? suggestTaxSettings(input, mode, i, taxActual) : []
   const best = suggestions[0]
   const canImprove = best && Math.abs(best.diff) < Math.abs(slipValue(r, 'incomeTax', i) - (taxActual ?? 0))
 
@@ -186,7 +189,9 @@ export function SlipView({ r, month, input, mode, set }: { r: SalaryResult; mont
           ))}
         </dl>
         <StackBar key={`in-${i}`} rows={pays} total={gross} palette={SHADES} label="들어오는 돈 구성" />
-        <StackBar key={`out-${i}`} rows={deds} total={ded} palette={OUT_SHADES} label={`나가는 돈 구성 (지급의 ${pct(gross ? ded / gross : 0)})`} />
+        <StackBar key={`out-${i}`} rows={deds.filter(x => x.value > 0)} total={positiveDed} palette={OUT_SHADES} label={`공제 구성${refund ? ' (환급 제외)' : ` (지급의 ${pct(gross ? ded / gross : 0)})`}`} />
+        {refund > 0 ? <p className="text-caption text-ink-soft">환급 {won(refund)}은 실수령액에 더했습니다.</p> : null}
+        <p className="text-caption text-ink-soft">{input.monthlyOverrides?.[i]?.incomeTax !== undefined ? '소득세: 직접 입력한 고지액' : '소득세: 선택한 방식의 예상액'} · 연금·보험: 개인 고지액 미입력 항목은 추정</p>
         <p className="text-caption text-ink-soft">
           {gradeLabel(r.grades[i])} · 재직 {r.years[i]}년{tm >= 0 ? ` · 배지는 보통 달(${tm + 1}월)과 비교한 차이` : ''}
         </p>
@@ -234,8 +239,8 @@ export function SlipView({ r, month, input, mode, set }: { r: SalaryResult; mont
           </p>
           <p className="mt-1 text-caption text-ink-soft">숫자를 맞추려고 실제와 다른 가족 수를 넣지는 마세요. 연말정산 때 내 실제 공제와 달라집니다.</p>
           <div className="mt-3">
-            <Button variant="primary" onClick={() => set({ taxDependents: best.taxDependents, taxChildren: best.taxChildren, taxRate: best.taxRate })}>
-              내 상황이 맞아요, 적용
+            <Button variant="primary" onClick={() => { const patch = { taxDependents: best.taxDependents, taxChildren: best.taxChildren, taxRate: best.taxRate }; set(mode === 'standard' ? { monthlyOverrides: patchMonths(input, i, i, patch) } : patch) }}>
+              내 상황이 맞아요, {i + 1}월에 적용
             </Button>
           </div>
         </Notice>

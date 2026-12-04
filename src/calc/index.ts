@@ -5,6 +5,7 @@ import { DEFAULT_BONUS_MONTH } from './defaults'
 import { MAX_GRADE } from './data'
 
 export * from './types'
+export { monthSettings, patchMonths, recurringDecember } from './monthly'
 export { defaultInput, DEFAULT_BONUS_MONTH } from './defaults'
 export { familyAllowance, familyRuleText, FAMILY_RATES, type FamilyComposition, type FamilyRates } from './family'
 export { payLabel, deductionLabel, explainPay, explainDeduction, monthHighlights, TEACHER_TYPE_LABEL } from './explain'

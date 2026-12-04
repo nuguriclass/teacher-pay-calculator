@@ -8,6 +8,7 @@
 import { calculateStandard, monthlyGrades } from './compat'
 import { baseSalary, MAX_GRADE, type YearData } from './data'
 import { roundDown } from './round'
+import { recurringDecember } from './monthly'
 import type { SalaryInput, SalaryResult } from './types'
 
 export interface ProjectionYear {
@@ -140,6 +141,7 @@ function nextInput(input: SalaryInput, r: SalaryResult, year: number, d: YearDat
   const h2 = r.workDays.slice(6).filter((x) => x >= 15).length
   return {
     ...input,
+    ...recurringDecember(input),
     year,
     grade: Number.isFinite(dec) ? dec : input.grade,
     years: input.years + 1,
@@ -201,7 +203,7 @@ export function projectSalary(
     // 직접 넣은 정액 수당(가족수당·연구비·급식비·보전수당)도 같은 배율로. 기타 수당·공제는 그대로
     const scaled = {
       ...next,
-      familyAllowance: scaleAmt(input.familyAllowance, af),
+      familyAllowance: scaleAmt(recurringDecember(input).familyAllowance ?? input.familyAllowance, af),
       researchAllowance: scaleAmt(input.researchAllowance, af),
       mealAllowance: scaleAmt(input.mealAllowance, af),
       positionSupplement: scaleAmt(input.positionSupplement, af),

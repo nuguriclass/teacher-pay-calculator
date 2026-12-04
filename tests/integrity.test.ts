@@ -9,6 +9,7 @@ import { AVAILABLE_YEARS, getYearData, missingPaths, overtimeUnitFormula, withRa
 import { SITE } from '../src/ui/site'
 import fixtures from '../src/verify/excel_fixtures.json'
 import randomFixtures from './fixtures/excel_random.json'
+import officialTaxCsv from './fixtures/simplified_table_2026-02-27.csv?raw'
 
 const TYPES: TeacherType[] = ['regular', 'fixedTerm', 'vicePrincipal', 'principal']
 const MODES: CalcMode[] = ['compat', 'standard']
@@ -220,7 +221,8 @@ describe('월별 실제 방식: 현행 규정 반영 (2026-10-03 검토 반영)'
     const taxable = s.grossPay.months[i] - Math.min(s.pay.meal.months[i], 200000) - Math.min(s.pay.research.months[i], 200000)
     const naive = [...rows].reverse().find((r) => r.from_krw <= taxable)!.by_dependents[0]
     expect(s.deductions.incomeTax.months[i]).toBeLessThan(naive)
-    expect(s.deductions.incomeTax.months[i]).toBeGreaterThan(s.deductions.incomeTax.months[i + 1])
+    // 나이스는 기지급 상여를 이후 달에도 12분의 1씩 반영한다.
+    expect(s.deductions.incomeTax.months[i]).toBe(s.deductions.incomeTax.months[i + 1])
   })
   it('근무일이 너무 적어 실수령이 마이너스면 안내한다', () => {
     const s = calculate({ ...base, workStart: '2026-03-31', years: 0, grade: 9 }, 'compat')
@@ -241,6 +243,27 @@ describe('저장값 범위 점검', () => {
     expect(r.specialAllowance).toBe('none')
     expect(r.year).toBe(CURRENT_YEAR)
     expect(() => calculate(r)).not.toThrow()
+  })
+})
+
+describe('간이세액표 본표 = 소득세법 시행령 [별표 2] (2026.2.27 개정) 원문', () => {
+  // 원문을 옮긴 CSV와 데이터 파일을 칸 단위로 대조. 새 개정이 나오면 CSV를 바꾸고 다른 칸을 고친다.
+  it('647구간 × 공제가족 1~11명 = 7,117칸이 모두 같다', () => {
+    const d = getYearData(2026)
+    const rows = officialTaxCsv.split('\n').filter((l: string) => l && !l.startsWith('#')).map((l: string) => l.split(',').map(Number))
+    const ours = new Map(d.income_tax.simplified_table.map((r) => [r.from_k, r]))
+    expect(rows.length).toBe(d.income_tax.simplified_table.length)
+    const diffs: string[] = []
+    let cells = 0
+    for (const [from, to, ...tax] of rows) {
+      const r = ours.get(from)
+      if (!r) { diffs.push(`${from} 없음`); continue }
+      if (r.to_k !== to) diffs.push(`${from} 구간 끝 ${r.to_k}≠${to}`)
+      tax.forEach((v: number, i: number) => { cells++; if (r.by_dependents[i] !== v) diffs.push(`${from}천원 ${i + 1}명 ${r.by_dependents[i]}≠${v}`) })
+    }
+    expect(diffs).toEqual([])
+    expect(cells).toBe(7117)
+    expect(d.income_tax.simplified_table_revision).toBe('2026.2.27 개정')
   })
 })
 

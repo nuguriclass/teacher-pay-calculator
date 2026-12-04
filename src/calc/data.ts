@@ -101,6 +101,8 @@ export interface YearData {
     excel_nontaxable_monthly: number
     collection_rate_options: number[]
     simplified_table_year: number
+    /** 본표가 원문과 같음을 확인한 개정판 (화면 표기용, 예: "2026.2.27 개정") */
+    simplified_table_revision: string
     simplified_table: TaxRow[]
     child_deduction: { periods: { from_month: number; one: number; two: number; per_extra: number }[]; source: string }
   }
@@ -137,7 +139,7 @@ const REQUIRED_PATHS = [
   'performance_bonus.rounding',
   'insurance.health_total_rate', 'insurance.health_employee_rate', 'insurance.ltc_rate_of_health', 'insurance.employment_employee_rate',
   'income_tax.local_tax_rate', 'income_tax.excel_monthly_factor', 'income_tax.excel_nontaxable_monthly',
-  'income_tax.collection_rate_options', 'income_tax.simplified_table_year', 'income_tax.simplified_table',
+  'income_tax.collection_rate_options', 'income_tax.simplified_table_year', 'income_tax.simplified_table_revision', 'income_tax.simplified_table',
   'income_tax.child_deduction.periods',
   'calendar.seol_month', 'calendar.chuseok_month', 'calendar.days_in_month', 'calendar.work_recognition_min_days',
   'official.longevity_addon', 'official.longevity_extra', 'official.national_pension.employee_rate',
@@ -251,6 +253,24 @@ export function simplifiedTax(d: YearData, x: number, dependents: number): numbe
   }
   const col = Math.min(Math.max(Math.round(dependents), 1), 11) - 1
   return rows[lo].by_dependents[col] ?? 0
+}
+
+/** standard 전용: 2026 시행령 별표2의 저급여·가족 11명 초과·1천만원 초과 산식. compat 조회는 보존 */
+export function standardSimplifiedTax(d: YearData, x: number, dependents: number): number {
+  if (x < d.income_tax.simplified_table[0].from_krw) return 0
+  const n = Math.max(1, Math.floor(dependents))
+  const at = (wage: number) => {
+    const eleven = simplifiedTax(d, wage, Math.min(11, n))
+    return Math.max(0, eleven - (n > 11 ? (simplifiedTax(d, wage, 10) - eleven) * (n - 11) : 0))
+  }
+  if (x <= 10000000) return at(x)
+  const base = at(10000000)
+  if (x <= 14000000) return base + 25000 + (x - 10000000) * 0.98 * 0.35
+  if (x <= 28000000) return base + 1397000 + (x - 14000000) * 0.98 * 0.38
+  if (x <= 30000000) return base + 6610600 + (x - 28000000) * 0.98 * 0.4
+  if (x <= 45000000) return base + 7394600 + (x - 30000000) * 0.4
+  if (x <= 87000000) return base + 13394600 + (x - 45000000) * 0.42
+  return base + 31034600 + (x - 87000000) * 0.45
 }
 
 const BONUS_KEY: Record<TeacherType, keyof Pick<YearData['performance_bonus'], 'regular_teacher' | 'fixed_term' | 'vice_principal' | 'principal'>> = {

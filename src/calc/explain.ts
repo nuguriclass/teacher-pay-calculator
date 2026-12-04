@@ -5,6 +5,7 @@
 import { baseSalary, overtimeUnit, type YearData } from './data'
 import { dataFor, longevityRate } from './compat'
 import { familyRuleText } from './family'
+import { monthSettings } from './monthly'
 import { man, won, pct, rate } from './format'
 import type { DeductionItem, PayItem, SalaryResult, SpecialAllowanceKind, TeacherType } from './types'
 
@@ -95,6 +96,12 @@ export function deductionLabel(item: DeductionItem, r: SalaryResult): string {
       return '상조회비'
     case 'deductOther':
       return '기타 공제'
+    case 'incomeTaxAdjustment': return '소득세 정산·환급'
+    case 'localTaxAdjustment': return '지방소득세 정산·환급'
+    case 'pensionAdjustment': return '연금 정산·환급'
+    case 'healthAdjustment': return '건강보험 정산·환급'
+    case 'longTermCareAdjustment': return '장기요양 정산·환급'
+    case 'otherAdjustment': return '기타 정산·반납금'
   }
 }
 
@@ -152,7 +159,9 @@ export function explainPay(item: PayItem, r: SalaryResult, i: number): string {
     case 'positionSupplement':
       return `월 ${won(r.input.positionSupplement)}${prorate(r, i)}`
     case 'family':
-      return `월 ${won(r.input.familyAllowance)}${prorate(r, i)} (${familyRuleText(d.official.family_allowance)})`
+      return r.mode === 'standard' && r.input.monthlyOverrides?.[i]?.familyAllowance !== undefined
+        ? `${i + 1}월에 직접 입력한 가족수당 실제 지급액 (소급 포함): ${won(v)}`
+        : `월 ${won(r.input.familyAllowance)}${prorate(r, i)} (${familyRuleText(d.official.family_allowance)})`
     case 'research':
       return y < 5 ? `재직 5년 미만: 월 ${won(d.allowances.research_under_5_years)}${r.mode === 'compat' ? '' : prorate(r, i)}` : `월 ${won(r.input.researchAllowance)}${prorate(r, i)}`
     case 'otherPay':
@@ -182,25 +191,33 @@ export function explainDeduction(item: DeductionItem, r: SalaryResult, i: number
   const d = dataFor(r.input)
   const v = r.deductions[item].months[i]
   if (!v) return ''
+  if (r.mode === 'standard' && r.input.monthlyOverrides?.[i]?.[item] !== undefined)
+    return `${i + 1}월에 직접 입력한 ${item.endsWith('Adjustment') ? (v < 0 ? '환급액 (실수령액에 더함)' : '추가 공제액') : '고지·공제액'}: ${won(v)}. 자동 추정 세액·보험료와 구분합니다`
+  const settings = r.mode === 'standard' ? monthSettings(r.input, i) : r.input
+  const familyNote = `공제가족 ${settings.taxDependents}명`
   const taxNote = (r.input.taxChildren ? `, 자녀 ${r.input.taxChildren}명 차감` : '') + (r.input.taxRate === 1 ? '' : ` × 징수율 ${pct(r.input.taxRate)}`)
   switch (item) {
     case 'incomeTax':
+      if (r.mode === 'standard' && (r.input.bonusTaxMethod ?? 'neis') === 'neis') return `나이스 누계 분할: 이달 과세급여(상여 제외) + 이달까지 반영된 상여누계 ÷ 12 = ${won(r.taxBase[i])}. 간이세액표(${familyNote}, 자녀 ${settings.taxChildren}명) × 징수율 ${pct(settings.taxRate)}. 별도 상여·소급 누계 미입력 시 차이가 날 수 있습니다`
       return r.mode === 'compat'
         ? `(1년 지급액 − 월 ${man(d.income_tax.excel_nontaxable_monthly)} 원×${i === 0 ? 12 : excelTaxMonths(r)}개월 − 연구비·기타 등) ÷ ${i === 0 ? 12 : `근무 ${excelTaxMonths(r)}개월`} = ${won(r.taxBase[i])}을 간이세액표(${d.income_tax.simplified_table_year}년, 공제가족 ${r.input.taxDependents}명)에 넣고 × 월별 계수 ${d.income_tax.excel_monthly_factor[i]}(엑셀 방식)${taxNote}`
         : r.pay.longevity.months[i] || r.pay.holidayBonus.months[i] || r.pay.performanceBonus.months[i]
-          ? `상여(정근수당·명절휴가비·성과상여금)가 있는 달: 직전 상여 다음 달(또는 1월)부터 이달까지 급여와 상여를 평균 낸 금액의 세액 × 개월 수 − 그 기간에 이미 걷은 세액 (공제가족 ${r.input.taxDependents}명${taxNote})`
-          : `이달 과세급여 ${won(r.taxBase[i])}(식대·연구비${r.input.childcareChildren ? '·6세 이하 자녀 보육' : ''} 비과세 제외)을 간이세액표(공제가족 ${r.input.taxDependents}명)에 대입${taxNote}`
+          ? r.input.bonusTaxMethod === 'monthly'
+            ? `매월 분할 특례: 상여 외 과세급여 + 연간 과세상여 ÷ 12 = ${won(r.taxBase[i])}을 간이세액표에 대입 (${familyNote}, 징수율 ${pct(settings.taxRate)})`
+            : `상여가 있는 달: 직전 상여 다음 달(또는 1월)부터 급여와 상여를 평균 낸 세액 × 개월 수 × 이달 징수율 − 앞 달에 걷은 정기급여 세액 (${familyNote}, 징수율 ${pct(settings.taxRate)})`
+          : `이달 소득세 기준액 ${won(r.taxBase[i])}(비과세 제외${r.input.bonusTaxMethod === 'monthly' ? ', 연간 과세상여 ÷ 12 포함' : ''})을 간이세액표(${familyNote}, 자녀 ${settings.taxChildren}명, 징수율 ${pct(settings.taxRate)})에 대입한 예상액`
     case 'localTax':
       return `소득세 × ${rate(d.income_tax.local_tax_rate)}`
     case 'pension':
+      if (r.mode === 'standard' && r.input.pensionMonthlyIncome != null) return `입력한 고지 기준소득월액 ${won(r.input.pensionMonthlyIncome)} × ${rate(r.input.teacherType === 'fixedTerm' ? d.official.national_pension.employee_rate : d.pension_table.contribution_rate)}${r.input.teacherType === 'fixedTerm' ? ' (상·하한 적용)' : ''}`
       if (r.input.teacherType === 'fixedTerm')
         return r.mode === 'compat' ? '국민연금 (엑셀 방식: 1월 호봉 기준 4.5%)' : `기준소득월액(과세급여 평균, 상·하한 적용) × ${rate(d.official.national_pension.employee_rate)} (${d.year}년 국민연금 본인 부담)`
       if (r.mode === 'compat') return `호봉별 기여금표 금액 (기준소득월액 × 9%)${v % 10 !== 0 ? ' — 9월 발령이면 엑셀은 원 단위를 버리지 않습니다' : ''}`
-      return `호봉별 기여금표 금액 (기준소득월액 × 9%, ${i < 4 ? '1~4월' : '5~12월'} 기준)`
+      return `호봉별 기여금표로 추정 (기준소득월액 × 9%, ${i < 4 ? '1~4월' : '5~12월'} 기준). 실제 개인 고지액과 다를 수 있습니다`
     case 'health':
       return r.mode === 'compat'
         ? `건강보험료율 본인 ${rate(d.insurance.health_employee_rate)} (엑셀 방식: ${r.input.teacherType === 'fixedTerm' ? '국민연금' : '연금'} 기준소득으로 보수월액을 어림)`
-        : `보수월액(근무한 달 과세급여 평균) × ${rate(d.insurance.health_employee_rate)}`
+        : `${r.input.healthMonthlyWage == null ? '추정 보수월액(근무월 과세급여 평균)' : `입력한 고지 보수월액 ${won(r.input.healthMonthlyWage)}`} × ${rate(d.insurance.health_employee_rate)}`
     case 'longTermCare':
       return `건강보험료 × ${rate(d.insurance.ltc_rate_of_health)}`
     case 'employment':

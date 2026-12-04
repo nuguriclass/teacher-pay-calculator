@@ -3,14 +3,15 @@
 // 꼭 필요한 예외는 그 줄 끝에 `// ds-allow: 이유` 를 단다.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = new URL('..', import.meta.url).pathname
+const root = fileURLToPath(new URL('..', import.meta.url))
 const files = []
 const walk = (d) => {
   for (const f of readdirSync(d)) {
     const p = join(d, f)
     if (statSync(p).isDirectory()) walk(p)
-    else if (/\.tsx$/.test(f) || (/\.ts$/.test(f) && p.includes('/src/ui/'))) files.push(p)
+    else if (/\.tsx$/.test(f) || (/\.ts$/.test(f) && p.replaceAll('\\', '/').includes('/src/ui/'))) files.push(p)
   }
 }
 walk(join(root, 'src'))

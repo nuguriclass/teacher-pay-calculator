@@ -1,10 +1,9 @@
 name: 검사 후 GitHub Pages 배포
 
-# 지금은 비공개 저장소에 보관만 하므로 손으로 실행할 때만 배포한다(Actions 탭 → Run workflow).
-# 배포를 시작하면 아래 push 두 줄의 주석을 풀어 main에 올릴 때마다 자동 배포한다.
+# main 변경을 검증한 뒤 웹앱에 반영한다. 수동 실행도 가능하다.
 on:
-  # push:
-  #   branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +26,8 @@ jobs:
           cache: npm
       - id: pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - run: npm ci
       # SITE_URL: 미리보기 그림(og:image)을 절대 주소로 넣기 위한 배포 주소
       - run: npm run verify

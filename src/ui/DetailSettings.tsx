@@ -4,6 +4,7 @@ import { currentMonthIndex, monthOptions, reanchor, specialOptions } from './uti
 import { ds } from './ds'
 import { WorkPeriodFields } from './WorkPeriod'
 import { BonusTable, FamilyHelper, MonthlyGrid, OtherPayGrid } from './SettingsParts'
+import { TaxPrecision } from './TaxPrecision'
 
 type Set = (patch: Partial<SalaryInput>) => void
 
@@ -127,10 +128,10 @@ export function TaxStep({ input, set, mode }: { input: SalaryInput; set: Set; mo
     <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
       <Select<number>
         label="소득세 공제대상 가족 수 (본인 포함)"
-        hint="연말정산 때 기본공제 받는 가족 수. 급여명세서 소득세가 다르면 이 값을 조정하세요"
+        hint="기본공제 요건과 학교 신고 내용을 기준으로 입력하세요. 가족수당 대상과 다를 수 있습니다"
         value={input.taxDependents}
         onChange={(v) => set({ taxDependents: v })}
-        options={Array.from({ length: 11 }, (_, i) => ({ value: i + 1, label: `${i + 1}명` }))}
+        options={Array.from({ length: 20 }, (_, i) => ({ value: i + 1, label: `${i + 1}명` }))}
       />
       <NumberInput
         label="8세 이상 20세 이하 자녀 수"
@@ -177,7 +178,7 @@ export function TaxStep({ input, set, mode }: { input: SalaryInput; set: Set; mo
       <MoneyInput label="월 학교 급식비" value={input.deductSchoolMeal} onChange={(v) => set({ deductSchoolMeal: v })} />
       <MoneyInput label="월 상조회비" value={input.deductClub} onChange={(v) => set({ deductClub: v })} />
       <MoneyInput label="그 밖의 월 공제" hint="교직원 장학금 등 학교별 공제" value={input.deductOther} onChange={(v) => set({ deductOther: v })} />
+      <TaxPrecision input={input} set={set} />
     </div>
   )
 }
-

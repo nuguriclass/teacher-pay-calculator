@@ -17,14 +17,17 @@ import {
   pensionContribution,
   performanceBonus,
   simplifiedTax,
+  standardSimplifiedTax,
   childTaxDeduction,
   withRaiseRate,
   type YearData,
 } from './data'
 import { round, roundDown, sum, xl } from './round'
+import { monthSettings } from './monthly'
 import {
   DEDUCTION_ITEMS,
   PAY_ITEMS,
+  SETTLEMENT_ITEMS,
   type CalcWarning,
   type DeductionItem,
   type Monthly,
@@ -296,7 +299,8 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     // 24 보전및직책 — [엑셀 특이점] 2월 칸(D24)에 수식이 없다
     pay.positionSupplement[i] = excel && i === 1 ? 0 : roundDown(input.positionSupplement * r, -1)
     // 25 가족수당
-    pay.family[i] = roundDown(input.familyAllowance * r, -1)
+    pay.family[i] = !excel && input.monthlyOverrides?.[i]?.familyAllowance !== undefined
+      ? input.monthlyOverrides[i].familyAllowance! : roundDown(input.familyAllowance * r, -1)
     // 26 교원연구비
     // [엑셀 특이점] 5년 미만 75,000원은 일할하지 않는다
     if (b[i] !== 0) pay.research[i] = y[i] < 5 ? (excel ? A.research_under_5_years : roundDown(A.research_under_5_years * r, -1)) : roundDown(input.researchAllowance * r, -1)
@@ -311,8 +315,8 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
       // 월별 실제 방식은 지난달에 근무한 경우에만. 정액분은 출근 15일 이상이면 10시간 전부 (엑셀 입력칸은 0~15 선택식이라 상한이 없다)
       const att = excel ? (input.attendance[i] ?? 0) : Math.min(MIN_RECOGNIZED_DAYS, input.attendance[i] ?? 0)
       const unit = overtimeUnit(d, type, g[i - 1])
-      // 6월 ×2는 엑셀 작성자가 6월 열에만 일부러 넣은 값이라 두 방식 모두 따른다 (근거 확인 필요)
-      const mult = i === 5 ? 2 : 1
+      // 6월 ×2는 엑셀 특이점. 실제 명세서는 다른 달과 같은 단가·일수 산식이다.
+      const mult = excel && i === 5 ? 2 : 1
       pay.overtimeFixed[i] = round(unit * 10 * mult * att / 15, -1)
     }
     // 32 [엑셀 특이점] 초과근무 '시간' 입력칸이 지급합계 SUM 범위에 들어가 시간 수가 원으로 더해진다
@@ -347,11 +351,13 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
   // 비과세: 식대·연구보조비 각 월 20만, 6세 이하 자녀 보육 관련 급여(가족수당 중) 자녀 1명당 월 20만 (엑셀 방식 소득세는 이 값을 쓰지 않음)
   // 가족수당 중 자녀분만 (첫째·둘째·셋째부터 금액) — 배우자·부모 몫은 비과세가 아님
   const fa = d.official.family_allowance
-  const kids = Math.max(0, Math.floor(input.childcareChildren))
-  const childPart = (kids >= 1 ? fa.child1 : 0) + (kids >= 2 ? fa.child2 : 0) + Math.max(0, kids - 2) * fa.child3plus
-  const childcareLimit = Math.min(d.official.nontaxable_childcare_per_child * kids, childPart)
+  const childcareLimit = (i: number) => {
+    const kids = Math.max(0, Math.floor((excel ? input : monthSettings(input, i)).childcareChildren))
+    const childPart = (kids >= 1 ? fa.child1 : 0) + (kids >= 2 ? fa.child2 : 0) + Math.max(0, kids - 2) * fa.child3plus
+    return Math.min(d.official.nontaxable_childcare_per_child * kids, childPart)
+  }
   const nontaxable = zeros().map((_, i) =>
-    Math.min(pay.meal[i], NONTAXABLE_MEAL_LIMIT) + Math.min(pay.research[i], NONTAXABLE_RESEARCH_LIMIT) + Math.min(pay.family[i], childcareLimit),
+    Math.min(pay.meal[i], NONTAXABLE_MEAL_LIMIT) + Math.min(pay.research[i], NONTAXABLE_RESEARCH_LIMIT) + Math.min(pay.family[i], childcareLimit(i)),
   )
   const taxable = gross.map((x, i) => Math.max(0, x - nontaxable[i]))
   const c: DedCtx = { input, d, g, b, pay, ded, taxable, warnings }
@@ -363,6 +369,20 @@ function calculateCore(input: SalaryInput, d: YearData, excel: boolean): SalaryR
     ded.deductSchoolMeal[i] = input.deductSchoolMeal
     ded.deductClub[i] = input.deductClub
     ded.deductOther[i] = input.deductOther
+    if (!excel) {
+      const m = input.monthlyOverrides?.[i] ?? {}
+      // 고지·직접 입력 > 기준액 산식 > 자동 추정. 0원도 유효한 고지액이다.
+      for (const k of ['pension', 'health', 'employment', 'deductMutual', 'deductSchoolMeal', 'deductClub', 'deductOther'] as const)
+        if (m[k] !== undefined) ded[k][i] = m[k]
+      if (m.health !== undefined) ded.longTermCare[i] = roundDown(m.health * d.insurance.ltc_rate_of_health, -1)
+      if (m.longTermCare !== undefined) ded.longTermCare[i] = m.longTermCare
+      for (const k of SETTLEMENT_ITEMS) ded[k][i] = m[k] ?? 0
+    }
+  }
+  if (!excel) {
+    if (b.some((v, i) => v > 0 && ((!input.pensionDone && input.pensionMonthlyIncome == null && input.monthlyOverrides?.[i]?.pension === undefined) || (input.healthMonthlyWage == null && input.monthlyOverrides?.[i]?.health === undefined))))
+      warnings.push({ code: 'insurance-estimate', message: '고지 기준액이나 월별 고지액을 넣지 않은 연금·보험은 추정값입니다. 개인별 전년도 보수·정산에 따라 달라집니다' })
+    warnings.push({ code: 'tax-estimate', message: '소득세는 선택한 상여 원천징수 방식의 예상액입니다. 학교의 상여 분할·별도 지급·소급 처리에 따라 달라질 수 있습니다' })
   }
 
   // 47·48 공제합계, 실수령
@@ -477,36 +497,42 @@ function incomeTaxExcel(c: DedCtx, annual: number): Monthly {
   return taxBase
 }
 
-/** 37·38 소득세·지방소득세 — 실제 방식(소득세법 제136조 상여 등의 원천징수). 반환값은 월별 정기 급여 */
+/** 실제 방식: 기본은 나이스 기지급 상여누계/12. 지급월 원천징수·연간 확정 상여/12도 선택 가능 */
 function incomeTaxStandard(c: DedCtx): Monthly {
-  const { input, d, b, pay, ded, taxable, warnings } = c
+  const { input, d, b, pay, ded, taxable } = c
   const taxBase = zeros()
-  // 월별 실제 방식: 소득세법 제136조, 시행령 제195조 (상여 등에 대한 징수세액). 징수율 80·100·120%는 시행령 제194조
+  // 지급월 방식 선택 시: 소득세법 제136조, 시행령 제195조. 징수율은 시행령 제194조
   // ① 상여가 없는 달: 그 달 과세급여를 간이세액표에 넣은 세액
   // ② 상여(정근수당·명절휴가비·성과상여금)가 있는 달:
-  //    교원의 상여는 모두 '지급대상기간의 마지막 달이 아닌 달에 지급'되므로 지급대상기간이 없는 상여로 본다(시행령 제195조①1).
+  //    이 선택지는 지급대상기간이 없는 상여를 가정한다. 나이스 기본방식과 구분한다.
   //    → 기간 = 그해 1월(또는 직전 상여를 받은 달의 다음 달)부터 이번 달까지 P개월 (근무하지 않은 달도 셈)
   //    → 세액 = T((상여 + 기간 중 상여 외 급여 합) ÷ P) × P − 기간 중 앞 달들에 이미 걷은 세액
-  //    (국세청 서면인터넷방문상담1팀-1239 해석. 나이스가 실제로 이렇게 걷는지는 베타 명세서로 확인할 것)
-  let over = false
-  let childCut = 0
-  const T = (x: number) => {
-    if (x > 10000000) over = true
-    const t = simplifiedTax(d, x, input.taxDependents)
-    return Number.isNaN(t) ? 0 : Math.max(0, t - childCut)
-  }
+  // 나이스 기본은 교육청 배포 사용자설명서에 따라 기지급 상여만 월별 1/12씩 반영한다.
   const regular = zeros() // 상여 외 과세급여
-  const regularTax = zeros() // 상여 외 급여에 걷은 세액 (징수율 적용 전)
+  const regularTax = zeros() // 상여 외 급여에 실제 걷은 세액 (각 달 징수율·절사 적용 후)
+  const annualBonus = input.annualTaxableBonus ?? sum(pay.longevity) + sum(pay.performanceBonus) + sum(pay.holidayBonus)
+  let bonusCumulative = 0
   let periodStart = 0
   for (let i = 0; i < M; i++) {
-    if (b[i] === 0) continue
-    childCut = childTaxDeduction(d, input.taxChildren, i)
+    const settings = monthSettings(input, i)
+    const m = input.monthlyOverrides?.[i] ?? {}
+    const childCut = childTaxDeduction(d, Math.min(settings.taxChildren, settings.taxDependents - 1), i)
+    const T = (x: number) => Math.max(0, standardSimplifiedTax(d, x, settings.taxDependents) - childCut)
     const bonus = pay.longevity[i] + pay.performanceBonus[i] + pay.holidayBonus[i]
+    bonusCumulative += pay.longevity[i] + pay.holidayBonus[i] + (input.performanceTaxNextMonth ? (pay.performanceBonus[i - 1] ?? 0) : pay.performanceBonus[i])
+    bonusCumulative = m.neisBonusCumulative ?? bonusCumulative
     regular[i] = Math.max(0, taxable[i] - bonus)
     taxBase[i] = regular[i]
-    regularTax[i] = T(regular[i])
-    let raw = regularTax[i]
-    if (bonus > 0) {
+    regularTax[i] = b[i] === 0 ? 0 : roundDown(T(regular[i]) * settings.taxRate, -1)
+    let tax = regularTax[i]
+    if ((input.bonusTaxMethod ?? 'neis') === 'neis' && b[i] !== 0) {
+      // 나이스 사용자설명서: 정기 과세급여 + 기지급 상여누계 / 12. 지급 이전 달에는 소급하지 않는다.
+      taxBase[i] += bonusCumulative / 12
+      tax = roundDown(T(taxBase[i]) * settings.taxRate, -1)
+    } else if (input.bonusTaxMethod === 'monthly' && b[i] !== 0) {
+      taxBase[i] += annualBonus / 12
+      tax = roundDown(T(taxBase[i]) * settings.taxRate, -1)
+    } else if (bonus > 0 && b[i] !== 0) {
       const P = i - periodStart + 1
       let regSum = 0
       let paid = 0
@@ -514,13 +540,13 @@ function incomeTaxStandard(c: DedCtx): Monthly {
         regSum += regular[k]
         paid += regularTax[k]
       }
-      raw = Math.max(regularTax[i], T((bonus + regSum + regular[i]) / P) * P - paid)
+      tax = Math.max(regularTax[i], roundDown(T((bonus + regSum + regular[i]) / P) * P * settings.taxRate - paid, -1))
       periodStart = i + 1
     }
-    ded.incomeTax[i] = roundDown(raw * input.taxRate, -1)
-    ded.localTax[i] = roundDown(ded.incomeTax[i] * d.income_tax.local_tax_rate, -1)
+    ded.incomeTax[i] = m.incomeTax ?? tax
+    ded.localTax[i] = m.localTax ?? roundDown(ded.incomeTax[i] * d.income_tax.local_tax_rate, -1)
+    if (bonus === 0 && m.incomeTax !== undefined) regularTax[i] = m.incomeTax
   }
-  if (over) warnings.push({ code: 'tax-over-table', message: '월 과세급여가 1,000만 원을 넘는 달은 간이세액표 최고 구간 세액으로 계산해 실제보다 적을 수 있습니다' })
   return taxBase
 }
 
@@ -587,7 +613,9 @@ function pensionInsuranceStandard(c: DedCtx): void {
   for (let i = 0; i < M; i++) {
     // 실제 방식: 1~4월은 1~4월 기여금, 5~12월은 인상률 반영된 5~12월 기여금 (기여금표의 두 열을 모두 사용)
     if (b[i] === 0 || input.pensionDone) ded.pension[i] = 0
-    else if (type !== 'fixedTerm') ded.pension[i] = roundDown(pensionContribution(d, g[i], i < 4 ? 'janApr' : 'mayDec'), -1)
+    else if (type !== 'fixedTerm') ded.pension[i] = roundDown(input.pensionMonthlyIncome == null
+      ? pensionContribution(d, g[i], i < 4 ? 'janApr' : 'mayDec')
+      : input.pensionMonthlyIncome * d.pension_table.contribution_rate, -1)
     else {
       // 국민연금: 기준소득월액(근무월 과세급여 평균, 천원 미만 절사, 상·하한 적용) × 근로자 4.75%
       // 취득일이 1일이 아니면 취득한 달은 내지 않는다 (건강보험과 같은 원칙)
@@ -595,7 +623,7 @@ function pensionInsuranceStandard(c: DedCtx): void {
       if (i === sm && Number(input.workStart.slice(8, 10)) !== 1) ded.pension[i] = 0
       else {
         const npr = d.official.national_pension
-        const base = Math.min(npr.income_cap_by_month[i], Math.max(npr.income_floor_by_month[i], Math.floor(monthlyWage / 1000) * 1000))
+        const base = Math.min(npr.income_cap_by_month[i], Math.max(npr.income_floor_by_month[i], Math.floor((input.pensionMonthlyIncome ?? monthlyWage) / 1000) * 1000))
         ded.pension[i] = roundDown(base * npr.employee_rate, -1)
       }
     }
@@ -607,7 +635,7 @@ function pensionInsuranceStandard(c: DedCtx): void {
     const startDay = Number(input.workStart.slice(8, 10))
     ded.employment[i] = type !== 'fixedTerm' ? 0 : roundDown(taxable[i] * d.insurance.employment_employee_rate, -1)
     if (i === startMonth && startDay !== 1) continue
-    ded.health[i] = roundDown(monthlyWage * d.insurance.health_employee_rate, -1)
+    ded.health[i] = roundDown((input.healthMonthlyWage ?? monthlyWage) * d.insurance.health_employee_rate, -1)
     // 41 장기요양
     ded.longTermCare[i] = roundDown(ded.health[i] * d.insurance.ltc_rate_of_health, -1)
   }

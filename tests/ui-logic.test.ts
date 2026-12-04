@@ -65,8 +65,8 @@ describe('3차 검토 반영: 실제 방식 세부', () => {
     const r = calculate({ ...base, teacherType: 'fixedTerm', pensionDone: true }, 'standard')
     expect(r.deductions.pension.total).toBe(0)
   })
-  it('추석 명절휴가비 세금은 7월 정근수당 이후 기간으로 나눠 계산한다 (1월부터 나눌 때보다 많다)', () => {
-    const r = calculate(base, 'standard')
+  it('지급월 원천징수 선택 시 추석 세금은 7월 정근수당 이후 기간으로 나눈다', () => {
+    const r = calculate({ ...base, bonusTaxMethod: 'payment' }, 'standard')
     expect(r.pay.holidayBonus.months[8]).toBeGreaterThan(0)
     expect(r.deductions.incomeTax.months[8]).toBeGreaterThan(r.deductions.incomeTax.months[9])
   })

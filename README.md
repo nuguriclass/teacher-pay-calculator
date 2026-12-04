@@ -1,18 +1,25 @@
-# 교사 월급 계산기 (가칭)
+# 교사 월급 계산기
 
-교사들이 써 온 엑셀 「2026년 교원봉급표 급여명세서프로그램 ver19」를 서버 없는 웹사이트로 옮긴 것입니다. 호봉·재직년수·담임 여부만 넣으면 2026년 달마다 받을 실수령액이 나오고, 엑셀과 1원까지 같은 결과를 냅니다.
+## [웹앱 바로 실행](https://nuguriclass.github.io/teacher-pay-calculator/)
 
-## 지금 상태
+**접속 주소: https://nuguriclass.github.io/teacher-pay-calculator/**
 
-빌드·배포 직전입니다. 아래 "처음 실행" 3줄이면 내 컴퓨터에서 바로 띄워 볼 수 있고, "배포" 절 중 하나를 고르면 인터넷 주소가 생깁니다.
+설치 없이 PC·휴대폰 브라우저에서 사용할 수 있습니다. 호봉·재직년수·수당 조건으로 월별 실수령 예상액을 확인하세요.
 
-- 엑셀 정답지 36세트 × 33개 항목 × 12개월 = 14,256개 값 1원 일치 (`npm test`)
-- 무작위 입력 240세트도 엑셀(LibreOffice 재계산)과 1원 일치 (`tests/excel-random.test.ts`, 만들기: `tools/random_samples.py`)
-- 데이터(본봉·기여금표·간이세액표 7,418칸)가 엑셀 원본과 같음 (`tools/check_data_vs_excel.py`)
-- '실제 방식' 결과 고정(스냅숏) 36건 — 규칙을 바꾸면 무엇이 바뀌었는지 테스트가 보여 줌
-- 무결성 테스트: 8~50호봉 × 4개 직위 × 2개 계산 방식에서 NaN·음수 없음, 호봉 단조성, 공유 링크 왕복 등
-- 타입 검사·린트·프로덕션 빌드 통과 (`npm run verify`, GitHub 배포 때도 같은 검사)
-- 실제 브라우저 동작 점검 51항목 통과 (`tools/e2e.mjs`)
+[![검사 후 GitHub Pages 배포](https://github.com/nuguriclass/teacher-pay-calculator/actions/workflows/deploy.yml/badge.svg)](https://github.com/nuguriclass/teacher-pay-calculator/actions/workflows/deploy.yml)
+
+### 이번에 바뀐 점
+
+- 나이스 상여누계 / 12 방식으로 소득세 예상액 계산
+- 월별 가족수당·공제가족·징수율 변경
+- 개인 연금·보험 고지액, 월별 공제와 추징·환급 입력
+- 6월 시간외 정액수당 계산 오류 수정
+
+새 설정: **입력 → 세금·공제 → 월별 가족·고지액·정산 설정**
+
+계산은 예상값입니다. 실제 원천징수는 학교 세금내역·고지액을 확인하세요. [검증 요약](docs/세금공제_검증결과_2026-12-04.md)
+
+입력은 브라우저에 저장되며 서버로 보내지 않습니다. 조건 공유 링크에는 입력값이 포함됩니다.
 
 ## 처음 실행 (내 컴퓨터에서 보기)
 
@@ -49,7 +56,7 @@ npm i -D axe-core && node tools/a11y.mjs   # 접근성 (위반 0건이 기준)
 
 | 방법 | 비용 | 하는 일 |
 | --- | --- | --- |
-| **GitHub Pages (권장)** | 무료 | 이 폴더를 GitHub 저장소로 올리고 Settings → Pages → Source를 "GitHub Actions"로 바꾸면 Actions 탭에서 `.github/workflows/deploy.yml`을 실행(Run workflow)해 빌드·배포. 올릴 때마다 자동 배포하려면 그 파일의 push 주석을 풂. `ci.yml`은 올릴 때마다 검사만 |
+| **GitHub Pages (권장)** | 무료 | 이 폴더를 GitHub 저장소로 올리고 Settings → Pages → Source를 "GitHub Actions"로 바꾸면 Actions 탭에서 `.github/workflows/deploy.yml`을 실행(Run workflow)해 빌드·배포. main 변경 시 자동 검사·배포합니다. `ci.yml`은 올릴 때마다 검사만 |
 | Netlify | 무료 | app.netlify.com 에서 저장소 연결, Build command `npm run build`, Publish directory `dist` (`netlify.toml` 포함되어 있음) |
 | Vercel | 무료 | vercel.com 에서 저장소 연결, Framework "Vite" 자동 인식 |
 | 수동 | 무료 | `npm run build` 후 `dist/` 폴더를 Netlify Drop(app.netlify.com/drop)에 끌어다 놓기 |

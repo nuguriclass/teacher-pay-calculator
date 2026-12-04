@@ -5,7 +5,7 @@ export function MonthPicker({ selected, onSelect, r }: { selected: number; onSel
     <div className="no-print grid grid-cols-6 gap-1 sm:grid-cols-12" role="group" aria-label="월 선택">
       {r.netPay.months.map((_, i) => {
         const active = i === selected
-        const off = r.pay.base.months[i] === 0
+        const off = r.grossPay.months[i] === 0 && r.totalDeductions.months[i] === 0
         return (
           <button
             key={i}

@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# 개인 명세서·추출물은 공개 소스와 분리
+.private-tax/
+.local-tools/
+.publish-work/
+급여명세서/

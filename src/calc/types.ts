@@ -84,7 +84,25 @@ export interface SalaryInput {
   deductSchoolMeal: number
   deductClub: number
   deductOther: number
+  /** 실제 방식의 개인 고지 기준액. null/생략 = 추정 */
+  pensionMonthlyIncome?: number | null
+  healthMonthlyWage?: number | null
+  /** 금액·기간이 정해진 상여의 매월 분할 원천징수 특례 */
+  bonusTaxMethod?: 'neis' | 'payment' | 'monthly'
+  performanceTaxNextMonth?: boolean
+  annualTaxableBonus?: number | null
+  /** index 0 = 1월. 생략한 칸은 공통 입력/자동 계산, 0은 확정 0원 */
+  monthlyOverrides?: MonthlyOverride[]
 }
+
+export type MonthlyOverride = Partial<Pick<SalaryInput,
+  'familyAllowance' | 'taxDependents' | 'taxChildren' | 'childcareChildren' | 'taxRate'
+>> & Partial<Record<DeductionItem, number>> & {
+  /** 학교 세금내역에서 확인한 상여누계 (당월 반영분 포함). 뒤 달에도 이어서 사용 */
+  neisBonusCumulative?: number
+}
+
+export const SETTLEMENT_ITEMS = ['incomeTaxAdjustment', 'localTaxAdjustment', 'pensionAdjustment', 'healthAdjustment', 'longTermCareAdjustment', 'otherAdjustment'] as const
 
 export const PAY_ITEMS = [
   'base',
@@ -122,6 +140,7 @@ export const DEDUCTION_ITEMS = [
   'deductSchoolMeal',
   'deductClub',
   'deductOther',
+  ...SETTLEMENT_ITEMS,
 ] as const
 export type DeductionItem = (typeof DEDUCTION_ITEMS)[number]
 

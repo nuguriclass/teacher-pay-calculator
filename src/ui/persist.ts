@@ -2,7 +2,7 @@
  * 입력값 보관: URL(공유 링크)과 브라우저 저장소(다시 열었을 때 복원).
  * 서버로는 아무것도 보내지 않는다 (CLAUDE.md 규칙 5).
  */
-import { AVAILABLE_YEARS, CURRENT_YEAR, defaultInput, getYearData, type CalcMode, type SalaryInput } from '../calc'
+import { AVAILABLE_YEARS, CURRENT_YEAR, DEDUCTION_ITEMS, SETTLEMENT_ITEMS, defaultInput, getYearData, type CalcMode, type MonthlyOverride, type SalaryInput } from '../calc'
 
 const STORAGE_KEY = 'teacher-pay:v1'
 
@@ -80,7 +80,7 @@ export function sanitize(partial: unknown, year?: number): SalaryInput {
   r.positionSupplement = money('positionSupplement', base.positionSupplement)
   const kinds = ['none', 'special', 'counselor', 'health', 'nutrition', 'librarian', 'practical']
   if (kinds.includes(src.specialAllowance as string)) r.specialAllowance = src.specialAllowance as SalaryInput['specialAllowance']
-  r.taxDependents = numOr('taxDependents', 1, 11, base.taxDependents)
+  r.taxDependents = numOr('taxDependents', 1, 20, base.taxDependents)
   r.taxChildren = numOr('taxChildren', 0, 10, base.taxChildren)
   r.childcareChildren = numOr('childcareChildren', 0, 10, base.childcareChildren)
   r.taxRate = getYearData(y).income_tax.collection_rate_options.includes(src.taxRate as number) ? (src.taxRate as number) : base.taxRate
@@ -99,6 +99,29 @@ export function sanitize(partial: unknown, year?: number): SalaryInput {
   r.deductSchoolMeal = money('deductSchoolMeal', base.deductSchoolMeal)
   r.deductClub = money('deductClub', base.deductClub)
   r.deductOther = money('deductOther', base.deductOther)
+  for (const k of ['pensionMonthlyIncome', 'healthMonthlyWage', 'annualTaxableBonus'] as const) {
+    const v = src[k]
+    if (v === null || typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100000000)
+      r[k] = v === null ? null : Math.round(v)
+  }
+  if (src.bonusTaxMethod === 'neis' || src.bonusTaxMethod === 'monthly' || src.bonusTaxMethod === 'payment') r.bonusTaxMethod = src.bonusTaxMethod
+  if (typeof src.performanceTaxNextMonth === 'boolean') r.performanceTaxNextMonth = src.performanceTaxNextMonth
+  if (Array.isArray(src.monthlyOverrides) && src.monthlyOverrides.length === 12) {
+    r.monthlyOverrides = src.monthlyOverrides.map((item): MonthlyOverride => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return {}
+      const m: MonthlyOverride = {}
+      for (const k of ['familyAllowance', 'taxDependents', 'taxChildren', 'childcareChildren', 'taxRate', 'neisBonusCumulative', ...DEDUCTION_ITEMS] as const) {
+        const v = item[k]
+        if (typeof v !== 'number' || !Number.isFinite(v)) continue
+        if (k === 'taxRate') { if (getYearData(y).income_tax.collection_rate_options.includes(v)) m[k] = v; continue }
+        const lo = (SETTLEMENT_ITEMS as readonly string[]).includes(k) ? -100000000 : k === 'taxDependents' ? 1 : 0
+        const hi = k === 'taxDependents' ? 20 : k === 'taxChildren' || k === 'childcareChildren' ? 10 : 100000000
+        m[k] = clamp(Math.round(v), lo, hi)
+      }
+      if (m.taxChildren !== undefined) m.taxChildren = Math.min(m.taxChildren, (m.taxDependents ?? r.taxDependents) - 1)
+      return m
+    })
+  }
   return r
 }
 
